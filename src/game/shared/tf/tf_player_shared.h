@@ -738,6 +738,12 @@ public:
 	void SetBestOverhealDecayMult( float fValue )	{ m_flBestOverhealDecayMult = fValue; }
 	float GetBestOverhealDecayMult() const			{ return m_flBestOverhealDecayMult; }
 
+	// Healing salve. Banks the bonus (10% of a heal, 50% of a kit) and
+	// turns whole hit points into overheal. Base healing does not come through here.
+	void AddSalveBonusHealing( float flAmount )		{ if ( flAmount > 0.f ) m_flSalveBonusFraction += flAmount; }
+	int  ApplySalveBonusHealing( void );
+	void ClearSalveBonusHealing( void )				{ m_flSalveBonusFraction = 0.f; }
+
 	void	SetPeeAttacker( CTFPlayer *pPlayer )	{ m_hPeeAttacker = pPlayer; }
 	CTFPlayer *GetPeeAttacker() const				{ return m_hPeeAttacker; }
 
@@ -1066,6 +1072,7 @@ private:
 	CUtlVector< healers_t >	m_aHealers;	
 	float					m_flHealFraction;	// Store fractional health amounts
 	float					m_flDisguiseHealFraction;	// Same for disguised healing
+	float					m_flSalveBonusFraction;	// Fractional salve bonus waiting to become overheal
 	float					m_flBestOverhealDecayMult;
 	float					m_flHealedPerSecondTimer;
 

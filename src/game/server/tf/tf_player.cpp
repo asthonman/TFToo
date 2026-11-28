@@ -2633,12 +2633,19 @@ void CTFPlayer::RegenThink( void )
 	}
 	m_flAccumulatedHealthRegen += flRegenAmount;
 
-	// Allies coated in healing salve regen like a Medic, and it can overheal.
+	// Coating regen matches a Medic. The base stops at full health.
+	// TakeHealth puts only the salve's 10% bonus into overheal.
 	if ( HasHealingSalveCoat() && m_Shared.InCond( TF_COND_HEALING_SALVE ) )
 	{
-		float flTimeSinceDamage = gpGlobals->curtime - GetLastDamageReceivedTime();
-		float flScale = RemapValClamped( flTimeSinceDamage, 5.0f, 10.0f, 1.0f, 2.0f );
-		m_flAccumulatedHealthRegen += TF_REGEN_AMOUNT * flScale;
+		const int nBuff = m_Shared.GetMaxBuffedHealth( false, true );
+		if ( GetHealth() < nBuff )
+		{
+			float flTimeSinceDamage = gpGlobals->curtime - GetLastDamageReceivedTime();
+			float flScale = RemapValClamped( flTimeSinceDamage, 5.0f, 10.0f, 1.0f, 2.0f );
+			float flRegen = TF_REGEN_AMOUNT * flScale;
+			if ( flRegen >= 1.f )
+				TakeHealth( flRegen, DMG_GENERIC | DMG_IGNORE_DEBUFFS );
+		}
 	}
 
 // 	if ( m_Shared.InCond( TF_COND_HEALING_DEBUFF ) )
@@ -4752,6 +4759,7 @@ void CTFPlayer::Spawn()
 	m_Shared.SetWitchManaExhausted( false );
 	m_Shared.ResetChemist();
 	m_flSalveCoatUntil = 0.f;
+	m_Shared.ClearSalveBonusHealing();
 	m_flResupplyThrowMeter = TF_RESUPPLY_THROW_MAX;
 	m_bBrickGrown = false;
 	m_flBrickGrowMeter = TF_BRICK_GROW_MAX;
@@ -9485,9 +9493,12 @@ int CTFPlayer::TakeHealth( float flHealth, int bitsDamageType )
 		flHealth *= flHealingBonus;
 	}
 
-	if ( m_Shared.InCond( TF_COND_HEALING_SALVE ) && !m_bSalveHealthKit && !( bitsDamageType & DMG_IGNORE_MAXHEALTH ) )
+	if ( m_Shared.InCond( TF_COND_HEALING_SALVE ) && flHealth > 0.f && !( bitsDamageType & DMG_IGNORE_MAXHEALTH ) )
 	{
-		flHealth *= 1.1f;
+		// Kits are +50%. Every other source is +10%. Only this bonus may
+		// pass max health. The base amount below stays clamped to it.
+		const float flBonusScale = m_bSalveHealthKit ? 0.5f : 0.1f;
+		m_Shared.AddSalveBonusHealing( flHealth * flBonusScale );
 	}
 
 	// Medigun healing and player/class regen use an accumulator, so they've already factored in debuffs.
@@ -9508,13 +9519,7 @@ int CTFPlayer::TakeHealth( float flHealth, int bitsDamageType )
 	{
 		float flHealthToAdd = flHealth;
 		float flMaxHealth = GetMaxHealth();
-		if ( m_Shared.InCond( TF_COND_HEALING_SALVE ) )
-		{
-			const int nBuff = m_Shared.GetMaxBuffedHealth( false, true );
-			if ( nBuff > flMaxHealth )
-				flMaxHealth = nBuff;
-		}
-		
+
 		// don't want to add more than we're allowed to have
 		if ( flHealthToAdd > flMaxHealth - m_iHealth )
 		{
@@ -9529,6 +9534,8 @@ int CTFPlayer::TakeHealth( float flHealth, int bitsDamageType )
 		{
 			nResult = BaseClass::TakeHealth( flHealthToAdd, bitsDamageType );
 		}
+
+		nResult += m_Shared.ApplySalveBonusHealing();
 	}
 
 	return nResult;

@@ -96,7 +96,8 @@ bool CHealthKit::MyTouch( CBasePlayer *pPlayer )
 
 			if ( pTFPlayer->m_Shared.InCond( TF_COND_HEALING_SALVE ) )
 			{
-				flHealth *= 1.5f;
+				// TakeHealth keeps the pack's normal heal under max health
+				// and turns the +50% into overheal.
 				pTFPlayer->SetSalveHealthKit( true );
 			}
 

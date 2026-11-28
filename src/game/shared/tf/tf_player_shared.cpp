@@ -905,6 +905,7 @@ CTFPlayerShared::CTFPlayerShared()
 	m_flPoisonNextDamage = 0.f;
 	m_hPoisonAttacker = NULL;
 	m_hNitricAttacker = NULL;
+	m_flSalveBonusFraction = 0.f;
 #endif
 
 	m_iItemFindBonus = 0;
@@ -2370,6 +2371,11 @@ void CTFPlayerShared::OnConditionRemoved( ETFCond eCond )
 		OnRemoveHalloweenHellHeal();
 		break;
 
+	case TF_COND_HEALING_SALVE:
+#ifdef GAME_DLL
+		ClearSalveBonusHealing();
+#endif
+		break;
 
 	default:
 		break;
@@ -2474,6 +2480,38 @@ int CTFPlayerShared::GetDisguiseMaxBuffedHealth( bool bIgnoreAttributes /*= fals
 	return iRoundDown;
 }
 
+#ifdef GAME_DLL
+//-----------------------------------------------------------------------------
+// Whole points of salve bonus become health, up to a normal overheal.
+// The fraction stays banked so a 10% regen tick is not thrown away.
+//-----------------------------------------------------------------------------
+int CTFPlayerShared::ApplySalveBonusHealing( void )
+{
+	if ( !InCond( TF_COND_HEALING_SALVE ) )
+	{
+		m_flSalveBonusFraction = 0.f;
+		return 0;
+	}
+
+	int nWhole = (int)m_flSalveBonusFraction;
+	if ( nWhole <= 0 )
+		return 0;
+
+	m_flSalveBonusFraction -= nWhole;
+
+	const int nBuff = GetMaxBuffedHealth( false, true );
+	int nRoom = nBuff - m_pOuter->GetHealth();
+	if ( nRoom <= 0 )
+		return 0;
+
+	if ( nWhole > nRoom )
+		nWhole = nRoom;
+
+	m_pOuter->SetHealth( m_pOuter->GetHealth() + nWhole );
+	return nWhole;
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose: Runs SERVER SIDE only Condition Think
 // If a player needs something to be updated no matter what do it here (invul, etc).
@@ -2569,7 +2607,6 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 		float flCurDisguiseOverheal = ( GetDisguiseMaxHealth() != 0 ) ? ( (float)GetDisguiseHealth() / (float)GetDisguiseMaxHealth() ) : ( flCurOverheal );
 
 		float fTotalHealAmount = 0.0f;
-		const float flSalveMult = InCond( TF_COND_HEALING_SALVE ) ? 1.1f : 1.f;
 		for ( int i = 0; i < m_aHealers.Count(); i++ )
 		{
 			Assert( m_aHealers[i].pHealer );
@@ -2590,15 +2627,10 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 				AddToSpyCloakMeter( gpGlobals->frametime * m_aHealers[i].flAmount );	
 			}
 
-			// Don't heal over the healer's overheal bonus. Healing salve lets
-			// every source keep going until a full overheal.
+			// Don't heal over the healer's own overheal bonus. Salve does not
+			// raise that cap. The extra 10% is banked separately, and only
+			// that extra can keep going once the source would have stopped.
 			float flOverhealCap = m_aHealers[i].flOverhealBonus;
-			if ( InCond( TF_COND_HEALING_SALVE ) && m_pOuter->GetMaxHealth() > 0 )
-			{
-				const float flSalveCap = (float)GetMaxBuffedHealth( false, true ) / (float)m_pOuter->GetMaxHealth();
-				if ( flSalveCap > flOverhealCap )
-					flOverhealCap = flSalveCap;
-			}
 			if ( flCurOverheal >= flOverhealCap )
 			{
 				bHealActual = false;
@@ -2611,8 +2643,14 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 				bHealDisguise = false;
 			}
 
+			const bool bSalve = InCond( TF_COND_HEALING_SALVE );
+			float flSalveCap = flOverhealCap;
+			if ( bSalve && m_pOuter->GetMaxHealth() > 0 )
+				flSalveCap = (float)GetMaxBuffedHealth( false, true ) / (float)m_pOuter->GetMaxHealth();
+			const bool bSalveBonus = bSalve && flCurOverheal < flSalveCap;
+
 			CTFPlayer *pTFHealer = ToTFPlayer( m_aHealers[i].pHealer );
-			if ( !bHealActual && !bHealDisguise )
+			if ( !bHealActual && !bHealDisguise && !bSalveBonus )
 			{
 				if ( pTFHealer )
 				{
@@ -2629,7 +2667,7 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 			}
 
 			// Being healed by a medigun, don't decay our health
-			if ( bHealActual )
+			if ( bHealActual || bSalveBonus )
 			{
 				bDecayHealth = false;
 			}
@@ -2654,30 +2692,41 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 			if ( m_aHealers[i].bDispenserHeal )
 			{
 				// Dispensers heal at a slower rate, but ignore flScale
+				float flBaseFraction = gpGlobals->frametime * m_aHealers[i].flAmount * flAttribModScale;
 				if ( bHealActual )
 				{
-					float flDispenserFraction = gpGlobals->frametime * m_aHealers[i].flAmount * flAttribModScale * flSalveMult;
-					m_flHealFraction += flDispenserFraction;
+					m_flHealFraction += flBaseFraction;
 
 					// track how much this healer has actually done so far
-					m_aHealers[i].flHealAccum += clamp( flDispenserFraction, 0.f, (float) GetMaxBuffedHealth() - m_pOuter->GetHealth() );
+					m_aHealers[i].flHealAccum += clamp( flBaseFraction, 0.f, (float) GetMaxBuffedHealth() - m_pOuter->GetHealth() );
 				}
+				if ( bSalveBonus )
+					m_flSalveBonusFraction += flBaseFraction * 0.1f;
 				if ( bHealDisguise )
 				{
-					m_flDisguiseHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flAttribModScale * flSalveMult;
+					float flDisguiseFraction = bSalve ? flBaseFraction * 1.1f : flBaseFraction;
+					m_flDisguiseHealFraction += flDisguiseFraction;
 				}
 			}
 			else	// player heals are affected by the last damage time
 			{
-				if ( bHealActual )
+				float flBaseFraction = 0.f;
+				if ( bHealActual || bSalveBonus )
 				{
 					// Scale this if needed
 					CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( m_pOuter, flScale, mult_healing_from_medics );
-					m_flHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale * flSalveMult;
+					flBaseFraction = gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale;
 				}
+				if ( bHealActual )
+					m_flHealFraction += flBaseFraction;
+				if ( bSalveBonus )
+					m_flSalveBonusFraction += flBaseFraction * 0.1f;
 				if ( bHealDisguise )
 				{
-					m_flDisguiseHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale * flSalveMult;
+					float flDisguiseFraction = gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale;
+					if ( bSalve )
+						flDisguiseFraction *= 1.1f;
+					m_flDisguiseHealFraction += flDisguiseFraction;
 				}
 			}
 
@@ -2693,6 +2742,7 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 		if ( InCond( TF_COND_HEALING_DEBUFF ) )
 		{
 			m_flHealFraction *= ( 1.f - PYRO_AFTERBURN_HEALING_REDUCTION );
+			m_flSalveBonusFraction *= ( 1.f - PYRO_AFTERBURN_HEALING_REDUCTION );
 		}
 
 		int nHealthToAdd = (int)m_flHealFraction;
@@ -2846,6 +2896,11 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 		}
 	}
 
+	// Salve bonus is not part of the healer fraction. Apply it after the
+	// base heal so only the extra crosses max health, including when the
+	// source itself has already stopped (a dispenser at full health).
+	ApplySalveBonusHealing();
+
 	if ( !InCond( TF_COND_HEALTH_OVERHEALED ) && m_pOuter->GetHealth() > ( m_pOuter->GetMaxHealth() - m_pOuter->GetRuneHealthBonus() ) )
 	{
 		AddCond( TF_COND_HEALTH_OVERHEALED, PERMANENT_CONDITION );
@@ -2853,6 +2908,14 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 	else if ( InCond( TF_COND_HEALTH_OVERHEALED ) && m_pOuter->GetHealth() <= ( m_pOuter->GetMaxHealth() - m_pOuter->GetRuneHealthBonus() ) )
 	{
 		RemoveCond( TF_COND_HEALTH_OVERHEALED );
+	}
+
+	// The bonus is a few points a second. Let it sit for the salve's
+	// duration instead of draining it off before the next point lands.
+	if ( InCond( TF_COND_HEALING_SALVE ) )
+	{
+		bDecayHealth = false;
+		bDecayDisguiseHealth = false;
 	}
 
 	if ( bDecayHealth )

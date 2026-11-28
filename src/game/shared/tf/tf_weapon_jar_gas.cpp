@@ -604,8 +604,8 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		// Green puddle. Anyone standing in it gets the heal buff. Allies
 		// splashed by it keep that buff longer than the puddle, and regen.
 		const int team = pPlayer ? pPlayer->GetTeamNumber() : 0;
-		const float flPuddleTime = 20.f;
-		const float flCoatTime = 30.f;
+		const float flPuddleTime = 15.f;
+		const float flCoatTime = 20.f;
 		TFPaint_PaintSphere( pos, n, EIGHTH_POWER, 80.f, flPuddleTime, team, false );
 		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
 			return;
