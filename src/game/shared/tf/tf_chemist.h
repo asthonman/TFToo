@@ -20,6 +20,8 @@ enum
 	CHEM_PROPULSION,
 	CHEM_SALVE,
 	CHEM_PUTTY,
+	CHEM_JARATE,
+	CHEM_MILK,
 	CHEM_TYPE_COUNT
 };
 
@@ -81,6 +83,10 @@ int		ChemDefaultForMenuSlot( int menuSlot );
 int		ChemTypeFromLogName( const char *pszLog );
 const char *ChemBlueprintLogName( int chem, int menuSlot );
 class CEconItemView;
+class CEconItemDefinition;
+// Jarate, Mad Milk, and their reskins. Not the cleaver or the gas passer.
+bool	ChemDefIsJarFamily( const CEconItemDefinition *pDef );
+int		ChemTypeFromItem( const CEconItemView *pItem );
 int		ChemForMenuSlotItem( const CEconItemView *pItem, int menuSlot );
 
 // VGUI image name (materials/vgui/<name>). The effects/ SpriteCards are particle
@@ -97,6 +103,8 @@ inline const char *ChemIconVguiImage( int slot, bool bRed )
 	case CHEM_PROPULSION:	return "chemicon_propulsion_gel";
 	case CHEM_SALVE:		return "chemicon_healingsalve";
 	case CHEM_PUTTY:		return bRed ? "chemicon_power_putty_red" : "chemicon_power_putty_blu";
+	case CHEM_JARATE:		return "chemicon_jarate";
+	case CHEM_MILK:			return "chemicon_madmilk";
 	default:				return bRed ? "chemicon_poison_red" : "chemicon_poison_blu";
 	}
 }

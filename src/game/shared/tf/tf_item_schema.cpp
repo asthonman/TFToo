@@ -1665,6 +1665,17 @@ int CTFItemDefinition::GetLoadoutSlot( int iLoadoutClass ) const
 	return m_iLoadoutSlots[iLoadoutClass];
 }
 
+void CTFItemDefinition::RestrictToChemistBlueprint( void )
+{
+	m_vbClassUsability.ClearAll();
+	for ( int i = 0; i < LOADOUT_COUNT; ++i )
+		m_iLoadoutSlots[i] = LOADOUT_POSITION_INVALID;
+
+	m_vbClassUsability.Set( TF_CLASS_CHEMIST );
+	m_iLoadoutSlots[TF_CLASS_CHEMIST] = LOADOUT_POSITION_PDA_SLOT1;
+	m_iDefaultLoadoutSlot = LOADOUT_POSITION_PDA_SLOT1;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Returns true if this item is in a wearable slot, or is acting as a wearable
 //-----------------------------------------------------------------------------
@@ -2187,6 +2198,22 @@ bool CTFItemSchema::BPostSchemaInit( CUtlVector<CUtlString> *pVecErrors )
 {
 	bool bAllSuccessful = true;
 	bAllSuccessful &= CEconItemSchema::BPostSchemaInit( pVecErrors );
+
+	// Jarate, Mad Milk, and every reskin of either. They are chemist
+	// blueprints now, not sniper or scout secondaries.
+	const CEconItemSchema::ItemDefinitionMap_t &mapItems = GetItemDefinitionMap();
+	FOR_EACH_MAP_FAST( mapItems, i )
+	{
+		CTFItemDefinition *pDef = static_cast<CTFItemDefinition *>( mapItems[i] );
+		if ( !pDef )
+			continue;
+		const char *pszClass = pDef->GetItemClass();
+		if ( !pszClass )
+			continue;
+		if ( V_stricmp( pszClass, "tf_weapon_jar" ) && V_stricmp( pszClass, "tf_weapon_jar_milk" ) )
+			continue;
+		pDef->RestrictToChemistBlueprint();
+	}
 
 	return bAllSuccessful;
 }

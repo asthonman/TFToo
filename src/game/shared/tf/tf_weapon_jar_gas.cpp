@@ -809,7 +809,31 @@ void Chemist_Throw( CTFPlayer *pPlayer, int slot )
 		return;
 	}
 
-	// Same toss as a stock jarate jar.
+	// Same toss as a stock jarate jar. Jarate and Mad Milk keep that jar,
+	// including the 20.1s recharge, the splash, and reskin projectiles.
+	if ( chem == CHEM_JARATE || chem == CHEM_MILK )
+	{
+		const char *pszJar = ( chem == CHEM_MILK ) ? "tf_weapon_jar_milk" : "tf_weapon_jar";
+		hWpn = LookupWeaponInfoSlot( pszJar );
+		if ( hWpn == GetInvalidWeaponInfoHandle() )
+			return;
+		pInfo = static_cast< CTFWeaponInfo * >( GetFileWeaponInfoFromHandle( hWpn ) );
+		if ( !pInfo )
+			return;
+
+		Vector vecVel = ( vecForward * 1000.f ) + ( vecUp * 200.f )
+			+ ( random->RandomFloat( -10.f, 10.f ) * vecRight )
+			+ ( random->RandomFloat( -10.f, 10.f ) * vecUp );
+		CEconItemView *pThrown = pPlayer->GetLoadoutItem( TF_CLASS_CHEMIST, LOADOUT_POSITION_PDA_SLOT1 + slot );
+		TFJar_SetThrowItem( pThrown );
+		if ( chem == CHEM_MILK )
+			CTFProjectile_JarMilk::Create( vecSrc, pPlayer->EyeAngles(), vecVel, ang, pPlayer, *pInfo );
+		else
+			CTFProjectile_Jar::Create( vecSrc, pPlayer->EyeAngles(), vecVel, ang, pPlayer, *pInfo );
+		TFJar_SetThrowItem( NULL );
+		return;
+	}
+
 	Vector vecVel = ( vecForward * 1000.f ) + ( vecUp * 200.f )
 		+ ( random->RandomFloat( -10.f, 10.f ) * vecRight )
 		+ ( random->RandomFloat( -10.f, 10.f ) * vecUp );

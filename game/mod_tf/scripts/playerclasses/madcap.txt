@@ -6,8 +6,9 @@
 // Shields moved to the Guard Dog. Eyelander, Shiv, Zatoichi, Wrap Assassin,
 // and Warrior's Spirit are shared melees. Persian Persuader and
 // Claidheamh Mòr are Madcap melees only. Equalizer and Escape Plan
-// are shared melees with Soldier. Cleaver and
-// Mad Milk are shared secondaries. Blutsauger is a shared primary.
+// are shared melees with Soldier. Cleaver is a shared secondary.
+// Jarate and Mad Milk are chemist blueprints, not scout weapons.
+// Blutsauger is a shared primary.
 // Adrenaline. Each point of damage he deals or takes adds one point,
 // including damage he deals to himself, up to 100. It then holds and
 // fades: held for 5 seconds, then 10% of that peak per second, empty at 15.

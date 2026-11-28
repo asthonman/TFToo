@@ -36,6 +36,7 @@
 	#include "vgui/IScheme.h"
 	#include "vgui/IVGui.h"
 	#include "fmtstr.h"
+	#include "tf_item_inventory.h"
 	#ifdef SIXENSE
 		#include "sixense/in_sixense.h"
 	#endif
@@ -1218,6 +1219,21 @@ CHudMenuChemistry::CHudMenuChemistry( const char *pElementName )
 	RegisterForRenderGroup( "mid" );
 }
 
+static const char *ChemSlotLabel( int menuSlot, int chem )
+{
+	if ( ( chem == CHEM_JARATE || chem == CHEM_MILK ) && TFInventoryManager() )
+	{
+		CEconItemView *pItem = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_CHEMIST, LOADOUT_POSITION_PDA_SLOT1 + menuSlot );
+		if ( pItem && pItem->GetStaticData() )
+		{
+			const char *pszName = pItem->GetStaticData()->GetItemBaseName();
+			if ( pszName && pszName[0] )
+				return pszName;
+		}
+	}
+	return ChemConcoctionName( chem );
+}
+
 static void ChemMenu_SetDebuffIcon( vgui::Panel *pPanel, int slot, bool bRed )
 {
 	if ( !pPanel )
@@ -1252,7 +1268,7 @@ void CHudMenuChemistry::ApplySchemeSettings( IScheme *pScheme )
 			const int chem = pPlayer ? pPlayer->m_Shared.GetChemInSlot( i ) : i;
 			CExLabel *pName = dynamic_cast< CExLabel * >( pStates[s]->FindChildByName( "ItemNameLabel" ) );
 			if ( pName )
-				pName->SetText( ChemConcoctionName( chem ) );
+				pName->SetText( ChemSlotLabel( i, chem ) );
 			ChemMenu_SetDebuffIcon( pStates[s], chem, bRed );
 			vgui::Panel *pMetal = pStates[s]->FindChildByName( "MetalIcon" );
 			if ( pMetal )
@@ -1281,7 +1297,7 @@ void CHudMenuChemistry::UpdateSlots( void )
 
 	vgui::Label *pSelected = dynamic_cast< vgui::Label * >( FindChildByName( "SelectedLabel" ) );
 	if ( pSelected )
-		pSelected->SetText( ChemConcoctionName( pPlayer->m_Shared.GetChemInSlot( iSelected ) ) );
+		pSelected->SetText( ChemSlotLabel( iSelected, pPlayer->m_Shared.GetChemInSlot( iSelected ) ) );
 
 	for ( int i = 0; i < CHEM_MENU_SLOTS; ++i )
 	{
@@ -1303,7 +1319,7 @@ void CHudMenuChemistry::UpdateSlots( void )
 		{
 			CExLabel *pName = dynamic_cast< CExLabel * >( pStates[s]->FindChildByName( "ItemNameLabel" ) );
 			if ( pName )
-				pName->SetText( ChemConcoctionName( chem ) );
+				pName->SetText( ChemSlotLabel( i, chem ) );
 		}
 
 		vgui::Panel *pMeter = m_pUnavailable[i]->FindChildByName( "BrewMeter" );

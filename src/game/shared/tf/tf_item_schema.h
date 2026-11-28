@@ -275,6 +275,8 @@ public:
 
 	int			GetLoadoutSlot( int iLoadoutClass ) const;
 	bool		IsAWearable() const;
+	// Jarate / Mad Milk and reskins. One chemist blueprint slot, any of the four.
+	void		RestrictToChemistBlueprint( void );
 	bool		IsContentStreamable() const;
 	const char* GetAdTextToken() const { return m_pszAdText; }
 	const char* GetAdResFile() const { return m_pszAdResFile; }

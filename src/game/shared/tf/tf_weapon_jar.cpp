@@ -255,6 +255,26 @@ void CTFJar::GetProjectileEntityName( CAttribute_String *attrProjectileEntityNam
 
 #ifdef GAME_DLL
 
+static CEconItemView *s_pChemistThrowItem = NULL;
+
+void TFJar_SetThrowItem( CEconItemView *pItem )
+{
+	s_pChemistThrowItem = pItem;
+}
+
+static int JarProjectileOverride( CEconItemView *pItem )
+{
+	if ( !pItem )
+		return 0;
+	static CSchemaAttributeDefHandle pAttr( "override_projectile_type" );
+	if ( !pAttr )
+		return 0;
+	int iProjectile = 0;
+	if ( !FindAttribute_UnsafeBitwiseCast<int>( pItem, pAttr, &iProjectile ) )
+		return 0;
+	return iProjectile;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
@@ -274,26 +294,27 @@ void CTFProjectile_Jar::Precache()
 //-----------------------------------------------------------------------------
 void CTFProjectile_Jar::SetCustomPipebombModel()
 {
-	// Check for Model Override
+	// Check for Model Override. A chemist throw has the PDA out, so the
+	// festive and bread attributes live on the equipped blueprint instead.
 	int iProjectile = 0;
 	CTFPlayer *pThrower = ToTFPlayer( GetThrower() );
 	if ( pThrower && pThrower->GetActiveWeapon() )
-	{
 		CALL_ATTRIB_HOOK_INT_ON_OTHER( pThrower->GetActiveWeapon(), iProjectile, override_projectile_type );
-		switch ( iProjectile )
-		{
-		case TF_PROJECTILE_FESTIVE_JAR :
-			m_iProjectileType = iProjectile;
-			SetModel( TF_WEAPON_FESTIVE_PEEJAR_MODEL );
-			return;
-		case TF_PROJECTILE_BREADMONSTER_JARATE:
-		case TF_PROJECTILE_BREADMONSTER_MADMILK:
-			m_iProjectileType = iProjectile;
-			SetModel( "models/weapons/c_models/c_breadmonster/c_breadmonster.mdl" );
-			return;
-		}
+	if ( !iProjectile )
+		iProjectile = JarProjectileOverride( s_pChemistThrowItem );
+	switch ( iProjectile )
+	{
+	case TF_PROJECTILE_FESTIVE_JAR :
+		m_iProjectileType = iProjectile;
+		SetModel( TF_WEAPON_FESTIVE_PEEJAR_MODEL );
+		return;
+	case TF_PROJECTILE_BREADMONSTER_JARATE:
+	case TF_PROJECTILE_BREADMONSTER_MADMILK:
+		m_iProjectileType = iProjectile;
+		SetModel( "models/weapons/c_models/c_breadmonster/c_breadmonster.mdl" );
+		return;
 	}
-	
+
 	SetModel( TF_WEAPON_PEEJAR_MODEL );
 }
 
@@ -950,20 +971,19 @@ CTFProjectile_JarMilk* CTFProjectile_JarMilk::Create( const Vector &position, co
 //-----------------------------------------------------------------------------
 void CTFProjectile_JarMilk::SetCustomPipebombModel()
 {
-	// Check for Model Override
 	int iProjectile = 0;
 	CTFPlayer *pThrower = ToTFPlayer( GetThrower() );
 	if ( pThrower && pThrower->GetActiveWeapon() )
-	{
 		CALL_ATTRIB_HOOK_INT_ON_OTHER( pThrower->GetActiveWeapon(), iProjectile, override_projectile_type );
-		switch ( iProjectile )
-		{
-		case TF_PROJECTILE_BREADMONSTER_JARATE:
-		case TF_PROJECTILE_BREADMONSTER_MADMILK:
-			m_iProjectileType = iProjectile;
-			SetModel( "models/weapons/c_models/c_breadmonster/c_breadmonster_milk.mdl" );
-			return;
-		}
+	if ( !iProjectile )
+		iProjectile = JarProjectileOverride( s_pChemistThrowItem );
+	switch ( iProjectile )
+	{
+	case TF_PROJECTILE_BREADMONSTER_JARATE:
+	case TF_PROJECTILE_BREADMONSTER_MADMILK:
+		m_iProjectileType = iProjectile;
+		SetModel( "models/weapons/c_models/c_breadmonster/c_breadmonster_milk.mdl" );
+		return;
 	}
 
 	SetModel( TF_WEAPON_MILKJAR_MODEL );

@@ -14886,6 +14886,32 @@ int ChemTypeFromLogName( const char *pszLog )
 	return -1;
 }
 
+bool ChemDefIsJarFamily( const CEconItemDefinition *pDef )
+{
+	if ( !pDef )
+		return false;
+	const char *pszClass = pDef->GetItemClass();
+	if ( !pszClass )
+		return false;
+	// Exact class. The gas passer is tf_weapon_jar_gas and the cleaver is
+	// tf_weapon_cleaver, so a prefix match would steal those.
+	if ( !Q_stricmp( pszClass, "tf_weapon_jar" ) )
+		return true;
+	return !Q_stricmp( pszClass, "tf_weapon_jar_milk" );
+}
+
+int ChemTypeFromItem( const CEconItemView *pItem )
+{
+	if ( !pItem || !pItem->GetItemDefinition() )
+		return ChemTypeFromLogName( TFInventoryItemLogName( pItem ) );
+	const char *pszClass = pItem->GetItemDefinition()->GetItemClass();
+	if ( pszClass && !Q_stricmp( pszClass, "tf_weapon_jar_milk" ) )
+		return CHEM_MILK;
+	if ( pszClass && !Q_stricmp( pszClass, "tf_weapon_jar" ) )
+		return CHEM_JARATE;
+	return ChemTypeFromLogName( TFInventoryItemLogName( pItem ) );
+}
+
 const char *ChemBlueprintLogName( int chem, int menuSlot )
 {
 	if ( menuSlot < 0 || menuSlot >= CHEM_COUNT )
@@ -14899,6 +14925,9 @@ const char *ChemBlueprintLogName( int chem, int menuSlot )
 		{ "chem_propulsion_1", "chem_propulsion_2", "chem_propulsion_3", "chem_propulsion_4" },
 		{ "chem_salve_1", "chem_salve_2", "chem_salve_3", "chem_salve_4" },
 		{ "chem_putty_1", "chem_putty_2", "chem_putty_3", "chem_putty_4" },
+		// Real backpack items. These names are not schema entries.
+		{ "chem_jarate_1", "chem_jarate_2", "chem_jarate_3", "chem_jarate_4" },
+		{ "chem_milk_1", "chem_milk_2", "chem_milk_3", "chem_milk_4" },
 	};
 	if ( chem < 0 || chem >= CHEM_TYPE_COUNT )
 		chem = ChemDefaultForMenuSlot( menuSlot );
@@ -14907,7 +14936,7 @@ const char *ChemBlueprintLogName( int chem, int menuSlot )
 
 int ChemForMenuSlotItem( const CEconItemView *pItem, int menuSlot )
 {
-	const int chem = ChemTypeFromLogName( TFInventoryItemLogName( pItem ) );
+	const int chem = ChemTypeFromItem( pItem );
 	if ( chem < 0 )
 		return ChemDefaultForMenuSlot( menuSlot );
 	return chem;
@@ -14940,6 +14969,9 @@ float ChemBrewSeconds( int slot )
 	case CHEM_PROPULSION:	return 30.f;
 	case CHEM_SALVE:		return 20.f;
 	case CHEM_PUTTY:		return 45.f;
+	// Stock jar effect bar. InternalGetEffectBarRechargeTime is 20.1.
+	case CHEM_JARATE:		return 20.1f;
+	case CHEM_MILK:			return 20.1f;
 	default:				return 45.f;
 	}
 }
@@ -14955,6 +14987,8 @@ int ChemUsesPerBrew( int slot )
 	case CHEM_PROPULSION:	return 3;
 	case CHEM_SALVE:		return 1;
 	case CHEM_PUTTY:		return 1;
+	case CHEM_JARATE:		return 1;
+	case CHEM_MILK:			return 1;
 	default:				return 1;
 	}
 }
@@ -14970,6 +15004,8 @@ const char *ChemConcoctionName( int slot )
 	case CHEM_PROPULSION:	return "#TF_Chem_Propulsion";
 	case CHEM_SALVE:		return "#TF_Chem_Salve";
 	case CHEM_PUTTY:		return "#TF_Chem_Putty";
+	case CHEM_JARATE:		return "#TF_Chem_Jarate";
+	case CHEM_MILK:			return "#TF_Chem_MadMilk";
 	default:				return "#TF_Chem_Poison";
 	}
 }

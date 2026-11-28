@@ -267,10 +267,21 @@ void CTFInventoryManager::GenerateBaseItems( void )
 // The stock chemical for a slot is the first base item, stored by clearing
 // the slot. Every other chemical is a blueprint with a fake item id. Putting
 // a chemical that is already equipped into another slot swaps the two.
-static void ChemistEquip_WriteSlot( CTFInventoryManager *pMgr, int iClass, int iSlot, int menuSlot, int chem )
+static void ChemistEquip_WriteSlot( CTFInventoryManager *pMgr, int iClass, int iSlot, int menuSlot, int chem, CEconItemView *pSpecific )
 {
 	if ( !pMgr )
 		return;
+
+	if ( chem == CHEM_JARATE || chem == CHEM_MILK )
+	{
+		if ( !pSpecific )
+			return;
+		const itemid_t id = pSpecific->GetItemID();
+		if ( id == INVALID_ITEM_ID || id == 0 )
+			return;
+		pMgr->UpdateInventoryEquippedState( pMgr->GetLocalTFInventory(), id, iClass, iSlot );
+		return;
+	}
 
 	if ( chem == ChemDefaultForMenuSlot( menuSlot ) )
 	{
@@ -300,6 +311,7 @@ bool CTFInventoryManager::EquipItemInLoadout( int iClass, int iSlot, itemid_t iI
 	if ( iClass == TF_CLASS_CHEMIST && IsPdaBlueprintSlot( iSlot ) )
 	{
 		const int menuSlot = iSlot - LOADOUT_POSITION_PDA_SLOT1;
+		CEconItemView *pEquip = NULL;
 		int chem = -1;
 		if ( iItemID == INVALID_ITEM_ID )
 		{
@@ -307,22 +319,26 @@ bool CTFInventoryManager::EquipItemInLoadout( int iClass, int iSlot, itemid_t iI
 		}
 		else
 		{
-			CEconItemView *pItem = m_LocalInventory.GetInventoryItemByItemID( iItemID );
-			if ( !pItem )
+			pEquip = m_LocalInventory.GetInventoryItemByItemID( iItemID );
+			if ( !pEquip )
 				return false;
 
-			chem = ChemTypeFromLogName( TFInventoryItemLogName( pItem ) );
+			chem = ChemTypeFromItem( pEquip );
 			if ( chem < 0 )
 				return false;
 		}
 
 		CEconItemView *pHere = m_LocalInventory.GetItemInLoadout( iClass, iSlot );
 		const int hereChem = ChemForMenuSlotItem( pHere, menuSlot );
-		if ( hereChem == chem )
+		if ( pEquip && pHere && pEquip->GetItemID() != INVALID_ITEM_ID && pEquip->GetItemID() == pHere->GetItemID() )
+			return true;
+		// Another reskin of the same jar still has to replace the one in this slot.
+		const bool bJarFamily = ( chem == CHEM_JARATE || chem == CHEM_MILK );
+		if ( !bJarFamily && hereChem == chem )
 			return true;
 
-		int otherSlot = -1;
-		int otherMenu = -1;
+		int moveSlot = -1;
+		int moveMenu = -1;
 		for ( int s = 0; s < CHEM_COUNT; ++s )
 		{
 			if ( s == menuSlot )
@@ -330,17 +346,25 @@ bool CTFInventoryManager::EquipItemInLoadout( int iClass, int iSlot, itemid_t iI
 
 			const int loadoutSlot = LOADOUT_POSITION_PDA_SLOT1 + s;
 			CEconItemView *pOther = m_LocalInventory.GetItemInLoadout( iClass, loadoutSlot );
-			if ( ChemForMenuSlotItem( pOther, s ) == chem )
+			if ( ChemForMenuSlotItem( pOther, s ) != chem )
+				continue;
+
+			// Same family already equipped. A different chemical swaps into
+			// the first of those slots. Further reskins just come off.
+			if ( hereChem != chem && moveSlot < 0 )
 			{
-				otherSlot = loadoutSlot;
-				otherMenu = s;
-				break;
+				moveSlot = loadoutSlot;
+				moveMenu = s;
+			}
+			else
+			{
+				ChemistEquip_WriteSlot( this, iClass, loadoutSlot, s, ChemDefaultForMenuSlot( s ), NULL );
 			}
 		}
 
-		ChemistEquip_WriteSlot( this, iClass, iSlot, menuSlot, chem );
-		if ( otherSlot >= 0 )
-			ChemistEquip_WriteSlot( this, iClass, otherSlot, otherMenu, hereChem );
+		if ( moveSlot >= 0 )
+			ChemistEquip_WriteSlot( this, iClass, moveSlot, moveMenu, hereChem, pHere );
+		ChemistEquip_WriteSlot( this, iClass, iSlot, menuSlot, chem, pEquip );
 		return true;
 	}
 
@@ -403,7 +427,10 @@ int	CTFInventoryManager::GetAllUsableItemsForSlot( int iClass, int iSlot, CUtlVe
 
 		// Passing in iSlot of -1 finds all items usable by the class
 		if ( iSlot >= 0 && pItem->GetStaticData()->GetLoadoutSlot( iClass ) != iSlot )
-			continue;
+		{
+			if ( !( iClass == TF_CLASS_CHEMIST && IsPdaBlueprintSlot( iSlot ) && ChemDefIsJarFamily( pItemData ) ) )
+				continue;
+		}
 
 		// Ignore unpack'd items
 		if ( IsUnacknowledged( pItem->GetInventoryPosition() ) )
@@ -1839,6 +1866,16 @@ CEconItemView *CTFPlayerInventory::GetFirstItemOfItemDef( item_definition_index_
 	return NULL;
 }
 
+static bool ItemFitsLoadoutSlot( const CTFItemDefinition *pDef, int iClass, int iSlot )
+{
+	if ( !pDef )
+		return false;
+	if ( AreSlotsConsideredIdentical( pDef->GetEquipType(), pDef->GetLoadoutSlot( iClass ), iSlot ) )
+		return true;
+	// Jarate and Mad Milk have one definition and may sit in any blueprint slot.
+	return iClass == TF_CLASS_CHEMIST && IsPdaBlueprintSlot( iSlot ) && ChemDefIsJarFamily( pDef );
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Returns the item in the specified loadout slot for a given class
 //-----------------------------------------------------------------------------
@@ -1863,7 +1900,7 @@ CEconItemView *CTFPlayerInventory::GetItemInLoadout( int iClass, int iSlot )
 
 			// To protect against users lying to the backend about the position of their items,
 			// we need to validate their position on the server when we retrieve them.
-			if ( pItem && AreSlotsConsideredIdentical( pItem->GetStaticData()->GetEquipType(), pItem->GetStaticData()->GetLoadoutSlot( iClass ), iSlot ) )
+			if ( pItem && ItemFitsLoadoutSlot( pItem->GetStaticData(), iClass, iSlot ) )
 				return pItem;
 		}
 	}
@@ -1886,7 +1923,7 @@ CEconItemView *CTFPlayerInventory::GetCacheServerItemInLoadout( int iClass, int 
 
 		// To protect against users lying to the backend about the position of their items,
 		// we need to validate their position on the server when we retrieve them.
-		if ( pItem && AreSlotsConsideredIdentical( pItem->GetStaticData()->GetEquipType(), pItem->GetStaticData()->GetLoadoutSlot( iClass ), iSlot ) )
+		if ( pItem && ItemFitsLoadoutSlot( pItem->GetStaticData(), iClass, iSlot ) )
 			return pItem;
 	}
 

@@ -265,4 +265,8 @@ private:
 
 void JarExplode( int iEntIndex, CTFPlayer *pAttacker, CBaseEntity *pOriginalWeapon, CBaseEntity *pWeapon, const Vector& vContactPoint, int iTeam, float flRadius, ETFCond cond, float flDuration, const char *pszImpactEffect, const char *pszExplodeSound );
 
+class CEconItemView;
+// Chemist throws read festive / bread overrides off the blueprint, not the PDA.
+void TFJar_SetThrowItem( CEconItemView *pItem );
+
 #endif // TF_WEAPON_JAR_H
