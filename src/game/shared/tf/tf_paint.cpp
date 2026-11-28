@@ -103,15 +103,15 @@ void TFPaint_GetColor( int type, int &r, int &g, int &b, int team )
 	case PORTAL_POWER:	r = 0;   g = 200; b = 33;  break;
 	case FIFTH_POWER:	r = 0;   g = 0;   b = 0;   break;
 	case SIXTH_POWER:
-		// Grease, not propulsion gel. Red is a red-brown, BLU a blue-brown.
-		// Propulsion stays the orange above and is never used for this gel.
+		// Grease, not propulsion gel. Team colors are the paint
+		// "An Air of Debonair" (RED #654740, BLU #28394D).
 		if ( team == TF_TEAM_BLUE )
 		{
-			r = 74; g = 68; b = 122;
+			r = 40; g = 57; b = 77;
 		}
 		else if ( team == TF_TEAM_RED )
 		{
-			r = 158; g = 52; b = 40;
+			r = 101; g = 71; b = 64;
 		}
 		else
 		{
