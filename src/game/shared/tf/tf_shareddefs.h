@@ -1017,6 +1017,7 @@ enum ETFCond
 	TF_COND_HALLOWEEN_HELL_HEAL              = 128,
 	TF_COND_POWERUPMODE_DOMINANT			 = 129,
 	TF_COND_IMMUNE_TO_PUSHBACK				 = 130,
+	TF_COND_HEALING_SALVE					 = 131, // Chemist healing salve. Healing overheals.
 		//
 	// ADD NEW ITEMS HERE TO AVOID BREAKING DEMOS
 	//

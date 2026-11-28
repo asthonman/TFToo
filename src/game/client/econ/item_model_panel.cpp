@@ -3414,6 +3414,9 @@ static bool ItemWantsBlueprintIcon( const CEconItemView *pItem )
 	const CEconItemDefinition *pDef = pItem->GetItemDefinition();
 	const char *pszLog = pDef->GetLogClassname();
 	const char *pszName = pDef->GetDefinitionName();
+	// Any chemist concoction, including the copies that move it between slots.
+	if ( ChemTypeFromLogName( pszLog ) >= 0 || ChemTypeFromLogName( pszName ) >= 0 )
+		return true;
 	const char *pszKeys[] =
 	{
 		"pda_sentry", "pda_dispenser", "pda_tele_entrance", "pda_tele_exit",
@@ -3495,6 +3498,9 @@ static const char *BlueprintVguiImage( const char *pszLog, bool bRed )
 {
 	// Scheme GetImage() always prepends "vgui/". The effects/ chemicons are
 	// SpriteCards, so the loadout uses the UnlitGeneric copies under vgui/.
+	const int chem = ChemTypeFromLogName( pszLog );
+	if ( chem >= 0 )
+		return ChemIconVguiImage( chem, bRed );
 	if ( BlueprintLogName( pszLog, "chem_poison" ) || BlueprintLogName( pszLog, "b26" ) )
 		return ChemIconVguiImage( CHEM_POISON, bRed );
 	if ( BlueprintLogName( pszLog, "chem_repulsion" ) || BlueprintLogName( pszLog, "b27" ) )

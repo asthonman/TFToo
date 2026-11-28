@@ -844,6 +844,15 @@ public:
 	bool				IsViewingCYOAPDA( void ) const { return m_bViewingCYOAPDA; }
 	bool				IsRegenerating( void ) const { return m_bRegenerating; }
 
+	// Healing salve. The coat outlives the puddle and adds medic regen.
+	void				ApplyHealingSalveCoat( float flSeconds );
+	void				ClearHealingSalveCoat( void ) { m_flSalveCoatUntil = 0.f; }
+	bool				HasHealingSalveCoat( void ) const { return m_flSalveCoatUntil > 0.f && gpGlobals->curtime < m_flSalveCoatUntil; }
+	void				SetSalveHealthKit( bool bKit ) { m_bSalveHealthKit = bKit; }
+	bool				IsSalveHealthKit( void ) const { return m_bSalveHealthKit; }
+	float				m_flSalveCoatUntil;
+	bool				m_bSalveHealthKit;
+
 	HSCRIPT				ScriptGetActiveWeapon( void ) { return ToHScript( GetActiveTFWeapon() ); }
 
 	void				ScriptAddCond( int nCond );

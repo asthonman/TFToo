@@ -24,6 +24,8 @@ enum PaintPowerType
 	FIFTH_POWER,
 	SIXTH_POWER,
 	SEVENTH_POWER,
+	EIGHTH_POWER,		// healing salve
+	// Not a count. Left as the last emulsion power so old compares stay put.
 	PAINT_POWER_TYPE_COUNT = SEVENTH_POWER
 };
 

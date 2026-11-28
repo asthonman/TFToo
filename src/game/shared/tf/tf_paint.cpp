@@ -119,6 +119,7 @@ void TFPaint_GetColor( int type, int &r, int &g, int &b, int team )
 		}
 		break;
 	case SEVENTH_POWER:	r = 255; g = 255; b = 255; break;
+	case EIGHTH_POWER:	r = 60;  g = 200; b = 60;  break;
 	case NO_POWER:		r = 16;  g = 16;  b = 16;  break;
 	default:			r = 255; g = 255; b = 255; break;
 	}
@@ -134,6 +135,7 @@ const char *TFPaint_Name( int type )
 	case FIFTH_POWER:	return "Nitric fluid";
 	case SIXTH_POWER:	return "Grease";
 	case SEVENTH_POWER:	return "Glue";
+	case EIGHTH_POWER:	return "Healing salve";
 	case NO_POWER:		return "Cleansing gel";
 	default:			return "Gel";
 	}

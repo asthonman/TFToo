@@ -1019,6 +1019,8 @@ CTFPlayer::CTFPlayer()
 	m_flNextChangeTeamTime = 0.0f;
 	m_flNextResupplyPulse = 0.0f;
 	m_flResupplyThrowMeter = TF_RESUPPLY_THROW_MAX;
+	m_flSalveCoatUntil = 0.f;
+	m_bSalveHealthKit = false;
 	m_bBrickGrown = false;
 	m_flBrickGrowMeter = TF_BRICK_GROW_MAX;
 	m_bBrickGrowDuck = false;
@@ -1257,6 +1259,19 @@ bool CTFPlayer::CanBeForcedToLaugh( void )
 		return false;
 
 	return true;
+}
+
+//-----------------------------------------------------------------------------
+// Healing salve coat. Longer than the puddle, and the medic-style regen.
+//-----------------------------------------------------------------------------
+void CTFPlayer::ApplyHealingSalveCoat( float flSeconds )
+{
+	if ( flSeconds < 0.f )
+		flSeconds = 0.f;
+	const float flUntil = gpGlobals->curtime + flSeconds;
+	if ( flUntil > m_flSalveCoatUntil )
+		m_flSalveCoatUntil = flUntil;
+	m_Shared.AddCond( TF_COND_HEALING_SALVE, flSeconds );
 }
 
 //-----------------------------------------------------------------------------
@@ -2618,6 +2633,14 @@ void CTFPlayer::RegenThink( void )
 	}
 	m_flAccumulatedHealthRegen += flRegenAmount;
 
+	// Allies coated in healing salve regen like a Medic, and it can overheal.
+	if ( HasHealingSalveCoat() && m_Shared.InCond( TF_COND_HEALING_SALVE ) )
+	{
+		float flTimeSinceDamage = gpGlobals->curtime - GetLastDamageReceivedTime();
+		float flScale = RemapValClamped( flTimeSinceDamage, 5.0f, 10.0f, 1.0f, 2.0f );
+		m_flAccumulatedHealthRegen += TF_REGEN_AMOUNT * flScale;
+	}
+
 // 	if ( m_Shared.InCond( TF_COND_HEALING_DEBUFF ) )
 // 	{
 // 		m_flAccumulatedHealthRegen *= ( 1.f - PYRO_AFTERBURN_HEALING_REDUCTION );
@@ -2627,7 +2650,8 @@ void CTFPlayer::RegenThink( void )
 	if ( m_flAccumulatedHealthRegen >= 1.f )
 	{
 		nHealAmount = floor( m_flAccumulatedHealthRegen );
-		if ( GetHealth() < GetMaxHealth() )
+		const int nRegenCap = m_Shared.InCond( TF_COND_HEALING_SALVE ) ? m_Shared.GetMaxBuffedHealth( false, true ) : GetMaxHealth();
+		if ( GetHealth() < nRegenCap )
 		{
 			int nHealedAmount = TakeHealth( nHealAmount, DMG_GENERIC | DMG_IGNORE_DEBUFFS );
 			if ( nHealedAmount > 0 )
@@ -4727,6 +4751,7 @@ void CTFPlayer::Spawn()
 	m_Shared.SetSpyCloakMeter( 100.0f );
 	m_Shared.SetWitchManaExhausted( false );
 	m_Shared.ResetChemist();
+	m_flSalveCoatUntil = 0.f;
 	m_flResupplyThrowMeter = TF_RESUPPLY_THROW_MAX;
 	m_bBrickGrown = false;
 	m_flBrickGrowMeter = TF_BRICK_GROW_MAX;
@@ -5167,6 +5192,14 @@ void CTFPlayer::Regenerate( bool bRefillHealthAndAmmo /*= true*/ )
 			{
 				SetAmmoCount( GetMaxAmmo( iAmmo ), iAmmo );
 			}
+		}
+
+		// A cabinet or the Resupply pulse fills a salved player to a full overheal.
+		if ( m_Shared.InCond( TF_COND_HEALING_SALVE ) )
+		{
+			const int nBuff = m_Shared.GetMaxBuffedHealth( false, true );
+			if ( GetHealth() < nBuff )
+				SetHealth( nBuff );
 		}
 	}
 	else
@@ -9452,6 +9485,11 @@ int CTFPlayer::TakeHealth( float flHealth, int bitsDamageType )
 		flHealth *= flHealingBonus;
 	}
 
+	if ( m_Shared.InCond( TF_COND_HEALING_SALVE ) && !m_bSalveHealthKit && !( bitsDamageType & DMG_IGNORE_MAXHEALTH ) )
+	{
+		flHealth *= 1.1f;
+	}
+
 	// Medigun healing and player/class regen use an accumulator, so they've already factored in debuffs.
 // 	if ( m_Shared.InCond( TF_COND_HEALING_DEBUFF ) && !( bitsDamageType & DMG_IGNORE_DEBUFFS ) )
 // 	{
@@ -9470,6 +9508,12 @@ int CTFPlayer::TakeHealth( float flHealth, int bitsDamageType )
 	{
 		float flHealthToAdd = flHealth;
 		float flMaxHealth = GetMaxHealth();
+		if ( m_Shared.InCond( TF_COND_HEALING_SALVE ) )
+		{
+			const int nBuff = m_Shared.GetMaxBuffedHealth( false, true );
+			if ( nBuff > flMaxHealth )
+				flMaxHealth = nBuff;
+		}
 		
 		// don't want to add more than we're allowed to have
 		if ( flHealthToAdd > flMaxHealth - m_iHealth )

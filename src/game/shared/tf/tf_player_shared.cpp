@@ -2569,6 +2569,7 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 		float flCurDisguiseOverheal = ( GetDisguiseMaxHealth() != 0 ) ? ( (float)GetDisguiseHealth() / (float)GetDisguiseMaxHealth() ) : ( flCurOverheal );
 
 		float fTotalHealAmount = 0.0f;
+		const float flSalveMult = InCond( TF_COND_HEALING_SALVE ) ? 1.1f : 1.f;
 		for ( int i = 0; i < m_aHealers.Count(); i++ )
 		{
 			Assert( m_aHealers[i].pHealer );
@@ -2589,14 +2590,22 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 				AddToSpyCloakMeter( gpGlobals->frametime * m_aHealers[i].flAmount );	
 			}
 
-			// Don't heal over the healer's overheal bonus
-			if ( flCurOverheal >= m_aHealers[i].flOverhealBonus )
+			// Don't heal over the healer's overheal bonus. Healing salve lets
+			// every source keep going until a full overheal.
+			float flOverhealCap = m_aHealers[i].flOverhealBonus;
+			if ( InCond( TF_COND_HEALING_SALVE ) && m_pOuter->GetMaxHealth() > 0 )
+			{
+				const float flSalveCap = (float)GetMaxBuffedHealth( false, true ) / (float)m_pOuter->GetMaxHealth();
+				if ( flSalveCap > flOverhealCap )
+					flOverhealCap = flSalveCap;
+			}
+			if ( flCurOverheal >= flOverhealCap )
 			{
 				bHealActual = false;
 			}
 
 			// Same overheal check, but for fake health
-			if ( InCond( TF_COND_DISGUISED ) && flCurDisguiseOverheal >= m_aHealers[i].flOverhealBonus )
+			if ( InCond( TF_COND_DISGUISED ) && flCurDisguiseOverheal >= flOverhealCap )
 			{
 				// Fake over-heal
 				bHealDisguise = false;
@@ -2647,7 +2656,7 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 				// Dispensers heal at a slower rate, but ignore flScale
 				if ( bHealActual )
 				{
-					float flDispenserFraction = gpGlobals->frametime * m_aHealers[i].flAmount * flAttribModScale;
+					float flDispenserFraction = gpGlobals->frametime * m_aHealers[i].flAmount * flAttribModScale * flSalveMult;
 					m_flHealFraction += flDispenserFraction;
 
 					// track how much this healer has actually done so far
@@ -2655,7 +2664,7 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 				}
 				if ( bHealDisguise )
 				{
-					m_flDisguiseHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flAttribModScale;
+					m_flDisguiseHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flAttribModScale * flSalveMult;
 				}
 			}
 			else	// player heals are affected by the last damage time
@@ -2664,11 +2673,11 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 				{
 					// Scale this if needed
 					CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( m_pOuter, flScale, mult_healing_from_medics );
-					m_flHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale;
+					m_flHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale * flSalveMult;
 				}
 				if ( bHealDisguise )
 				{
-					m_flDisguiseHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale;
+					m_flDisguiseHealFraction += gpGlobals->frametime * m_aHealers[i].flAmount * flScale * flAttribModScale * flPerHealerAttribModScale * flSalveMult;
 				}
 			}
 
@@ -14799,6 +14808,8 @@ int ChemTypeFromLogName( const char *pszLog )
 		return -1;
 	if ( !Q_strnicmp( pszLog, "chem_propulsion", 15 ) )
 		return CHEM_PROPULSION;
+	if ( !Q_strnicmp( pszLog, "chem_salve", 10 ) )
+		return CHEM_SALVE;
 	if ( !Q_strnicmp( pszLog, "chem_repulsion", 14 ) )
 		return CHEM_REPULSION;
 	if ( !Q_strnicmp( pszLog, "chem_neutral", 12 ) )
@@ -14821,6 +14832,7 @@ const char *ChemBlueprintLogName( int chem, int menuSlot )
 		{ "chem_nitric_1", "chem_nitric_2", "chem_nitric", "chem_nitric_4" },
 		{ "chem_neutral_1", "chem_neutral_2", "chem_neutral_3", "chem_neutral" },
 		{ "chem_propulsion_1", "chem_propulsion_2", "chem_propulsion_3", "chem_propulsion_4" },
+		{ "chem_salve_1", "chem_salve_2", "chem_salve_3", "chem_salve_4" },
 	};
 	if ( chem < 0 || chem >= CHEM_TYPE_COUNT )
 		chem = ChemDefaultForMenuSlot( menuSlot );
@@ -14860,6 +14872,7 @@ float ChemBrewSeconds( int slot )
 	case CHEM_NITRIC:		return 45.f;
 	case CHEM_NEUTRAL:		return 10.f;
 	case CHEM_PROPULSION:	return 30.f;
+	case CHEM_SALVE:		return 20.f;
 	default:				return 45.f;
 	}
 }
@@ -14873,6 +14886,7 @@ int ChemUsesPerBrew( int slot )
 	case CHEM_NITRIC:		return 1;
 	case CHEM_NEUTRAL:		return 5;
 	case CHEM_PROPULSION:	return 3;
+	case CHEM_SALVE:		return 1;
 	default:				return 1;
 	}
 }
@@ -14886,6 +14900,7 @@ const char *ChemConcoctionName( int slot )
 	case CHEM_NITRIC:		return "#TF_Chem_Nitric";
 	case CHEM_NEUTRAL:		return "#TF_Chem_Neutral";
 	case CHEM_PROPULSION:	return "#TF_Chem_Propulsion";
+	case CHEM_SALVE:		return "#TF_Chem_Salve";
 	default:				return "#TF_Chem_Poison";
 	}
 }

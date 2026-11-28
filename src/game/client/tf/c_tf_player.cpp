@@ -2002,9 +2002,9 @@ public:
 		CTFProjectile_Jar *pJar = dynamic_cast< CTFProjectile_Jar * >( pEntity );
 		if ( pJar )
 		{
-			// poison, repulsion, nitric, neutralizer, propulsion.
+			// poison, repulsion, nitric, neutralizer, propulsion, healing salve.
 			// Nitric matches the puddle (black). Neutralizer is white.
-			// Propulsion is the orange gel, not grease.
+			// Propulsion is the orange gel, not grease. Salve is green.
 			static const int s_rgb[CHEM_TYPE_COUNT][3] =
 			{
 				{ 179, 0, 226 },
@@ -2012,6 +2012,7 @@ public:
 				{ 0, 0, 0 },
 				{ 255, 255, 255 },
 				{ 255, 106, 0 },
+				{ 60, 200, 60 },
 			};
 			const int slot = pJar->GetChemSlot();
 			if ( slot >= 0 && slot < CHEM_TYPE_COUNT )

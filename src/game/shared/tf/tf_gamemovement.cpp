@@ -335,6 +335,22 @@ void CTFGameMovement::PlayerMove()
 			if ( team < TF_TEAM_RED || team != m_pTFPlayer->GetTeamNumber() )
 				m_pTFPlayer->m_Shared.AddGlue( 0.35f );
 		}
+		else if ( m_nPaintPower == EIGHTH_POWER && m_pTFPlayer )
+		{
+#ifdef GAME_DLL
+			// Healing salve. Standing in the puddle is the effect. A coat
+			// applied on splash lasts longer and is not shortened here.
+			if ( m_pTFPlayer->m_Shared.InCond( TF_COND_HEALING_SALVE ) )
+			{
+				if ( m_pTFPlayer->m_Shared.GetConditionDuration( TF_COND_HEALING_SALVE ) < 0.35f )
+					m_pTFPlayer->m_Shared.SetConditionDuration( TF_COND_HEALING_SALVE, 0.35f );
+			}
+			else
+			{
+				m_pTFPlayer->m_Shared.AddCond( TF_COND_HEALING_SALVE, 0.35f );
+			}
+#endif
+		}
 	}
 
 	// Half move speed while glued, including an absolute gel cap written above.

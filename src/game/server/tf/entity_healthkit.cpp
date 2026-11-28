@@ -94,7 +94,14 @@ bool CHealthKit::MyTouch( CBasePlayer *pPlayer )
 
 			CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pPlayer, flHealth, mult_health_frompacks );
 
+			if ( pTFPlayer->m_Shared.InCond( TF_COND_HEALING_SALVE ) )
+			{
+				flHealth *= 1.5f;
+				pTFPlayer->SetSalveHealthKit( true );
+			}
+
 			int nHealthGiven = pPlayer->TakeHealth( flHealth, DMG_GENERIC );
+			pTFPlayer->SetSalveHealthKit( false );
 
 			if ( nHealthGiven > 0 )
 			{

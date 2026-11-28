@@ -18,6 +18,7 @@ enum
 	CHEM_NITRIC,
 	CHEM_NEUTRAL,
 	CHEM_PROPULSION,
+	CHEM_SALVE,
 	CHEM_TYPE_COUNT
 };
 
@@ -82,7 +83,8 @@ class CEconItemView;
 int		ChemForMenuSlotItem( const CEconItemView *pItem, int menuSlot );
 
 // VGUI image name (materials/vgui/<name>). The effects/ SpriteCards are particle
-// sprites and do not draw in an ImagePanel. Neutralizer uses the white cross.
+// sprites and do not draw in an ImagePanel. Neutralizer is the blank vial.
+// Healing salve uses the green cross.
 inline const char *ChemIconVguiImage( int slot, bool bRed )
 {
 	switch ( slot )
@@ -90,8 +92,9 @@ inline const char *ChemIconVguiImage( int slot, bool bRed )
 	case CHEM_POISON:		return bRed ? "chemicon_poison_red" : "chemicon_poison_blu";
 	case CHEM_REPULSION:	return "chemicon_repulsiongel";
 	case CHEM_NITRIC:		return bRed ? "chemicon_nitricfluid_red" : "chemicon_nitricfluid_blu";
-	case CHEM_NEUTRAL:		return "chemicon_healingsalve";
+	case CHEM_NEUTRAL:		return bRed ? "chemicon_blank_red" : "chemicon_blank_blu";
 	case CHEM_PROPULSION:	return "chemicon_propulsion_gel";
+	case CHEM_SALVE:		return "chemicon_healingsalve";
 	default:				return bRed ? "chemicon_poison_red" : "chemicon_poison_blu";
 	}
 }

@@ -710,6 +710,7 @@ CTFHudPlayerHealth::CTFHudPlayerHealth( Panel *parent, const char *name ) : Edit
 	m_pMarkedForDeathImageSilent = new ImagePanel( this, "PlayerStatusMarkedForDeathSilentImage" );
 	m_pMilkImage = new ImagePanel( this, "PlayerStatusMilkImage" );
 	m_pGasImage = new ImagePanel( this, "PlayerStatusGasImage" );
+	m_pSalveImage = new ImagePanel( this, "PlayerStatusSalveImage" );
 	m_pSlowedImage = new ImagePanel( this, "PlayerStatusSlowed" );
 
 	m_pWheelOfDoomImage = new ImagePanel( this, "PlayerStatus_WheelOfDoom" );
@@ -788,6 +789,20 @@ void CTFHudPlayerHealth::ApplySchemeSettings( IScheme *pScheme )
 	BaseClass::ApplySchemeSettings( pScheme );
 
 	m_pBuildingHealthImageBG->SetVisible( m_bBuilding );
+
+	if ( m_pSalveImage )
+	{
+		m_pSalveImage->SetImage( "chemicon_healingsalve" );
+		m_pSalveImage->SetShouldScaleImage( true );
+		m_pSalveImage->SetVisible( false );
+		if ( m_pMilkImage )
+		{
+			int x, y, w, h;
+			m_pMilkImage->GetBounds( x, y, w, h );
+			if ( w > 0 && h > 0 )
+				m_pSalveImage->SetBounds( x, y, w, h );
+		}
+	}
 
 	m_pPlayerLevelLabel = dynamic_cast<CExLabel*>( FindChildByName( "PlayerStatusPlayerLevel" ) );
 }
@@ -1049,6 +1064,8 @@ void CTFHudPlayerHealth::OnThink()
 			m_pHookBleedImage->SetVisible( false );
 			m_pMilkImage->SetVisible( false );
 			m_pGasImage->SetVisible( false );
+			if ( m_pSalveImage )
+				m_pSalveImage->SetVisible( false );
 			m_pMarkedForDeathImage->SetVisible( false );
 			m_pMarkedForDeathImageSilent->SetVisible( false );
 			m_pSlowedImage->SetVisible( false );
@@ -1063,6 +1080,8 @@ void CTFHudPlayerHealth::OnThink()
 			SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_PASSTIME_PENALTY_DEBUFF,	m_pMarkedForDeathImageSilent,	nXOffset,	Color( 125 - color_fade, 255 - color_fade, 255 - color_fade, 255 ) );
 			SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_STUNNED,					m_pSlowedImage,					nXOffset,	Color( color_fade, color_fade, 0, 255 ) );
 			SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_GAS,						m_pGasImage,					nXOffset,	Color( color_fade, color_fade, color_fade, 255 ) );
+			if ( m_pSalveImage )
+				SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_HEALING_SALVE,	m_pSalveImage,					nXOffset,	Color( 255, 255, 255, 255 ) );
 			
 			UpdateHalloweenStatus();
 		}
