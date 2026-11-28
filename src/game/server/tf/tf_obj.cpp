@@ -696,11 +696,24 @@ bool CBaseObject::HasAllySpeedGel( void ) const
 	return m_iLubricantTeam < TF_TEAM_RED || m_iLubricantTeam == GetTeamNumber();
 }
 
+bool CBaseObject::HasSentryFireGel( void ) const
+{
+	// 20% sentry fire and turn. Propulsion is ally-only here too: the puddle
+	// speeds players of either team, but it does not buff an enemy sentry.
+	if ( HasAllySpeedGel() )
+		return true;
+	return HasAllyGel( SPEED_POWER );
+}
+
 bool CBaseObject::HasAnySpeedGel( void ) const
 {
+	// Enemy grease still speeds construction, so a sapper and the red tape
+	// are faster. Lubricant never does that to an enemy building.
 	if ( HasAnyGel( SIXTH_POWER ) )
 		return true;
-	return m_flLubricantUntil > gpGlobals->curtime;
+	if ( m_flLubricantUntil <= gpGlobals->curtime )
+		return false;
+	return m_iLubricantTeam < TF_TEAM_RED || m_iLubricantTeam == GetTeamNumber();
 }
 
 float CBaseObject::SpeedGelBuildScale( void ) const

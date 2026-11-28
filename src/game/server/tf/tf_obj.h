@@ -135,9 +135,11 @@ public:
 	bool			HasAllyGel( int type ) const;
 	// Any team's coat, including enemy grease on a building a spy wants to sap.
 	bool			HasAnyGel( int type ) const;
-	// Allied grease or allied lubricant. Sentry, dispenser, and teleporter speeds.
+	// Allied grease or allied lubricant. Dispenser, teleporter, and pad speeds.
 	bool			HasAllySpeedGel( void ) const;
-	// Grease or lubricant from either team. Construction, upgrades, sappers.
+	// Allied grease, allied lubricant, or allied propulsion. Sentry fire and turn.
+	bool			HasSentryFireGel( void ) const;
+	// Any grease, or allied lubricant. Construction, upgrades, sappers.
 	bool			HasAnySpeedGel( void ) const;
 	// 2 while a speed gel should double build, upgrade, and sapper rate.
 	float			SpeedGelBuildScale( void ) const;

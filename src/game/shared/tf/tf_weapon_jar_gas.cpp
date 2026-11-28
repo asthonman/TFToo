@@ -579,11 +579,17 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 			CBaseObject *pObj = static_cast< CBaseObject * >( IBaseObjectAutoList::AutoList()[o] );
 			if ( !pObj || !pObj->IsAlive() || pObj->IsPlacing() || pObj->IsCarried() )
 				continue;
-			if ( pObj->GetTeamNumber() == team )
-				continue;
 			if ( Chemist_DistSqr( pObj, pos ) > r2 )
 				continue;
 			if ( Chemist_Blocked( src, pObj->WorldSpaceCenter() ) )
+				continue;
+			// Allied sentries in the splash get the same 20% fire and turn as grease.
+			if ( pObj->GetTeamNumber() == team && pObj->ObjectType() == OBJ_SENTRYGUN )
+			{
+				TFPaint_PaintSphere( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, 30.f, team, true );
+				TFPaint_PaintSphere( pObj->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, 30.f, team, true );
+			}
+			if ( pObj->GetTeamNumber() == team )
 				continue;
 			TFPaint_CoatWithPropulsion( pObj, pPlayer );
 		}
@@ -659,9 +665,10 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 	}
 	else if ( slot == CHEM_LUBRICANT )
 	{
-		// No puddle. The splash coats nearby buildings and allied players.
-		// Buildings keep grease's speed buffs for 10s. Allies fire and reload
-		// twice as fast for the same 10s (medigun, disguise, and sapper too).
+		// No puddle. Allied buildings only: the same speeds as grease, including
+		// construction and upgrades, for 10 seconds. Enemies are not coated.
+		// Allies in the splash fire and reload twice as fast for those 10s
+		// (medigun, disguise, and sapper too).
 		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
 			return;
 
@@ -693,6 +700,8 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 			if ( Chemist_DistSqr( pObj, pos ) > r2 )
 				continue;
 			if ( Chemist_Blocked( src, pObj->WorldSpaceCenter() ) )
+				continue;
+			if ( team >= TF_TEAM_RED && pObj->GetTeamNumber() != team )
 				continue;
 			pObj->ApplyLubricant( team, flTime );
 		}

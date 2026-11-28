@@ -1212,6 +1212,15 @@ void CObjectTeleporter::TeleporterThink( void )
 
 		if ( GetState() == TELEPORTER_STATE_RECHARGING )
 		{
+			// Grease and lubricant halve the recharge, same as a teleporter.
+			// Each think is 0.05s, so shaving another 0.05s doubles the clock.
+			if ( HasAllySpeedGel() )
+			{
+				const float flStep = BUILD_TELEPORTER_NEXT_THINK;
+				if ( m_flRechargeTime > gpGlobals->curtime )
+					m_flRechargeTime = Max( gpGlobals->curtime, m_flRechargeTime - flStep );
+			}
+
 			if ( gpGlobals->curtime < m_flRechargeTime )
 				return;
 
