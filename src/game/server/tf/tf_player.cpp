@@ -10005,6 +10005,23 @@ int CTFPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 		}
 	}
 
+	// Power putty is the strength rune's 2x, but only up close. It fades
+	// out through mid range and never touches a sniper rifle.
+	if ( !bIsObject && pTFAttacker && pTFAttacker != this && !bCrit && pTFAttacker->m_Shared.InCond( TF_COND_POWER_PUTTY ) )
+	{
+		const int iWeaponID = pWeapon ? pWeapon->GetWeaponID() : TF_WEAPON_NONE;
+		const bool bSniperRifle = ( iWeaponID == TF_WEAPON_SNIPERRIFLE
+			|| iWeaponID == TF_WEAPON_SNIPERRIFLE_DECAP
+			|| iWeaponID == TF_WEAPON_SNIPERRIFLE_CLASSIC );
+		if ( !bSniperRifle )
+		{
+			const float flDist = ( WorldSpaceCenter() - pTFAttacker->WorldSpaceCenter() ).Length();
+			const float flBoost = RemapValClamped( flDist, 512.f, 1024.f, 1.f, 0.f );
+			if ( flBoost > 0.f )
+				info.ScaleDamage( 1.f + flBoost );
+		}
+	}
+
 	// Make sure the player can take damage from the attacking entity
 	if ( !g_pGameRules->FPlayerCanTakeDamage( this, pAttacker, info ) )
 	{

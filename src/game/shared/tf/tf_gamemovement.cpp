@@ -351,6 +351,26 @@ void CTFGameMovement::PlayerMove()
 			}
 #endif
 		}
+		else if ( m_nPaintPower == NINTH_POWER && m_pTFPlayer )
+		{
+#ifdef GAME_DLL
+			// Power putty. Only the team that threw it. A splash coat is
+			// longer and is not shortened by standing here.
+			const int team = TFPaint_QueryStampTeam( mv->GetAbsOrigin(), NINTH_POWER );
+			if ( team >= TF_TEAM_RED && team == m_pTFPlayer->GetTeamNumber() )
+			{
+				if ( m_pTFPlayer->m_Shared.InCond( TF_COND_POWER_PUTTY ) )
+				{
+					if ( m_pTFPlayer->m_Shared.GetConditionDuration( TF_COND_POWER_PUTTY ) < 0.35f )
+						m_pTFPlayer->m_Shared.SetConditionDuration( TF_COND_POWER_PUTTY, 0.35f );
+				}
+				else
+				{
+					m_pTFPlayer->m_Shared.AddCond( TF_COND_POWER_PUTTY, 0.35f );
+				}
+			}
+#endif
+		}
 	}
 
 	// Half move speed while glued, including an absolute gel cap written above.

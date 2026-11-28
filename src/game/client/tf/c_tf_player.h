@@ -119,6 +119,7 @@ public:
 	void	UpdateJetBootParticles();
 	void	UpdateGlueParticles();
 	void	UpdateRepulseParticles();
+	void	UpdatePuttyParticles();
 
 	void	UpdateTimers();
 
@@ -764,6 +765,9 @@ public:
 
 	// Repulsion gel coat. Same attachments, blue blobs.
 	HPARTICLEFFECT		m_pRepulseStuck[5];
+
+	// Power putty coat. Same attachments, Australium-gold blobs.
+	HPARTICLEFFECT		m_pPuttyStuck[5];
 
 	// Urine
 	HPARTICLEFFECT		m_pUrineEffect;

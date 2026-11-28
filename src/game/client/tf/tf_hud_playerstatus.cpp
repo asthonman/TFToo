@@ -735,6 +735,7 @@ CTFHudPlayerHealth::CTFHudPlayerHealth( Panel *parent, const char *name ) : Edit
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_REGENONDAMAGEBUFF, BUFF_CLASS_SOLDIER_HEALTHONHIT, new ImagePanel( this, "PlayerStatus_SoldierHealOnHitBuff" ),			"../Effects/soldier_buff_healonhit_blue",	"../Effects/soldier_buff_healonhit_red" ) );
 	// Powerup Rune status
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_RUNE_STRENGTH, RUNE_CLASS_STRENGTH, new ImagePanel( this, "PlayerStatus_RuneStrength" ), "../Effects/powerup_strength_hud", "../Effects/powerup_strength_hud" ) );
+	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_POWER_PUTTY, RUNE_CLASS_STRENGTH, new ImagePanel( this, "PlayerStatus_PowerPutty" ), "../Effects/powerup_strength_hud", "../Effects/powerup_strength_hud" ) );
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_RUNE_HASTE, RUNE_CLASS_HASTE, new ImagePanel( this, "PlayerStatus_RuneHaste" ), "../Effects/powerup_haste_hud", "../Effects/powerup_haste_hud" ) );
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_RUNE_REGEN, RUNE_CLASS_REGEN, new ImagePanel( this, "PlayerStatus_RuneRegen" ), "../Effects/powerup_regen_hud", "../Effects/powerup_regen_hud" ) );
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_RUNE_RESIST, RUNE_CLASS_RESIST, new ImagePanel( this, "PlayerStatus_RuneResist" ), "../Effects/powerup_resist_hud", "../Effects/powerup_resist_hud" ) );
@@ -802,6 +803,20 @@ void CTFHudPlayerHealth::ApplySchemeSettings( IScheme *pScheme )
 			if ( w > 0 && h > 0 )
 				m_pSalveImage->SetBounds( x, y, w, h );
 		}
+	}
+
+	vgui::ImagePanel *pPutty = dynamic_cast< vgui::ImagePanel * >( FindChildByName( "PlayerStatus_PowerPutty" ) );
+	vgui::ImagePanel *pStrength = dynamic_cast< vgui::ImagePanel * >( FindChildByName( "PlayerStatus_RuneStrength" ) );
+	if ( pPutty )
+	{
+		pPutty->SetShouldScaleImage( true );
+		int x = 0, y = 0, w = 0, h = 0;
+		if ( pStrength )
+			pStrength->GetBounds( x, y, w, h );
+		if ( ( w <= 0 || h <= 0 ) && m_pMilkImage )
+			m_pMilkImage->GetBounds( x, y, w, h );
+		if ( w > 0 && h > 0 )
+			pPutty->SetBounds( x, y, w, h );
 	}
 
 	m_pPlayerLevelLabel = dynamic_cast<CExLabel*>( FindChildByName( "PlayerStatusPlayerLevel" ) );
@@ -1079,6 +1094,15 @@ void CTFHudPlayerHealth::OnThink()
 			SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_MARKEDFORDEATH_SILENT,	m_pMarkedForDeathImageSilent,	nXOffset,	Color( 125 - color_fade, 255 - color_fade, 255 - color_fade, 255 ) );
 			SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_PASSTIME_PENALTY_DEBUFF,	m_pMarkedForDeathImageSilent,	nXOffset,	Color( 125 - color_fade, 255 - color_fade, 255 - color_fade, 255 ) );
 			SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_STUNNED,					m_pSlowedImage,					nXOffset,	Color( color_fade, color_fade, 0, 255 ) );
+			if ( pPlayer->m_Shared.InGlue() && m_pSlowedImage && !m_pSlowedImage->IsVisible() )
+			{
+				m_pSlowedImage->SetVisible( true );
+				m_pSlowedImage->SetDrawColor( Color( color_fade, color_fade, 0, 255 ) );
+				int x, y;
+				m_pSlowedImage->GetPos( x, y );
+				m_pSlowedImage->SetPos( nXOffset, y );
+				nXOffset += 100.f;
+			}
 			SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_GAS,						m_pGasImage,					nXOffset,	Color( color_fade, color_fade, color_fade, 255 ) );
 			if ( m_pSalveImage )
 				SetPlayerHealthImagePanelVisibility( pPlayer, TF_COND_HEALING_SALVE,	m_pSalveImage,					nXOffset,	Color( 255, 255, 255, 255 ) );

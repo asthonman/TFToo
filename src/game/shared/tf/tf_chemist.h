@@ -19,6 +19,7 @@ enum
 	CHEM_NEUTRAL,
 	CHEM_PROPULSION,
 	CHEM_SALVE,
+	CHEM_PUTTY,
 	CHEM_TYPE_COUNT
 };
 
@@ -95,6 +96,7 @@ inline const char *ChemIconVguiImage( int slot, bool bRed )
 	case CHEM_NEUTRAL:		return bRed ? "chemicon_blank_red" : "chemicon_blank_blu";
 	case CHEM_PROPULSION:	return "chemicon_propulsion_gel";
 	case CHEM_SALVE:		return "chemicon_healingsalve";
+	case CHEM_PUTTY:		return bRed ? "chemicon_power_putty_red" : "chemicon_power_putty_blu";
 	default:				return bRed ? "chemicon_poison_red" : "chemicon_poison_blu";
 	}
 }

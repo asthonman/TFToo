@@ -628,6 +628,35 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		}
 		return;
 	}
+	else if ( slot == CHEM_PUTTY )
+	{
+		// Australium-gold puddle. Teammates standing in it, or splashed by
+		// it, get a short close-range damage boost. Enemies get nothing.
+		const int team = pPlayer ? pPlayer->GetTeamNumber() : 0;
+		const float flPuddleTime = 10.f;
+		const float flCoatTime = 12.f;
+		TFPaint_PaintSphere( pos, n, NINTH_POWER, 80.f, flPuddleTime, team, false );
+		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
+			return;
+
+		const float radius = 80.f;
+		const float r2 = radius * radius;
+		const Vector src = pos + n * 8.f;
+		for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+		{
+			CTFPlayer *pAlly = ToTFPlayer( UTIL_PlayerByIndex( i ) );
+			if ( !pAlly || !pAlly->IsAlive() )
+				continue;
+			if ( pAlly->GetTeamNumber() != team )
+				continue;
+			if ( Chemist_DistSqr( pAlly, pos ) > r2 )
+				continue;
+			if ( Chemist_Blocked( src, pAlly->WorldSpaceCenter() ) )
+				continue;
+			pAlly->m_Shared.AddCond( TF_COND_POWER_PUTTY, flCoatTime );
+		}
+		return;
+	}
 	else if ( slot == CHEM_NITRIC )
 		TFPaint_AddTimedCoat( pos, n, FIFTH_POWER, 80.f, TF_GAS_LIFETIME, true, pPlayer );
 	else if ( slot == CHEM_NEUTRAL )

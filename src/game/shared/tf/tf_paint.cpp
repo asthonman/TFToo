@@ -120,6 +120,7 @@ void TFPaint_GetColor( int type, int &r, int &g, int &b, int team )
 		break;
 	case SEVENTH_POWER:	r = 255; g = 255; b = 255; break;
 	case EIGHTH_POWER:	r = 60;  g = 200; b = 60;  break;
+	case NINTH_POWER:	r = 231; g = 181; b = 59;  break;
 	case NO_POWER:		r = 16;  g = 16;  b = 16;  break;
 	default:			r = 255; g = 255; b = 255; break;
 	}
@@ -136,6 +137,7 @@ const char *TFPaint_Name( int type )
 	case SIXTH_POWER:	return "Grease";
 	case SEVENTH_POWER:	return "Glue";
 	case EIGHTH_POWER:	return "Healing salve";
+	case NINTH_POWER:	return "Power putty";
 	case NO_POWER:		return "Cleansing gel";
 	default:			return "Gel";
 	}
@@ -431,6 +433,7 @@ void CTFPaintMap::Spawn( void )
 	PrecacheParticleSystem( "glue_stuck_blob" );
 	PrecacheParticleSystem( "glue_blob_pop" );
 	PrecacheParticleSystem( "repulse_stuck_blob" );
+	PrecacheParticleSystem( "putty_stuck_blob" );
 
 	SetSolid( SOLID_NONE );
 	SetMoveType( MOVETYPE_NONE );

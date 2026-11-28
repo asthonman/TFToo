@@ -2002,9 +2002,10 @@ public:
 		CTFProjectile_Jar *pJar = dynamic_cast< CTFProjectile_Jar * >( pEntity );
 		if ( pJar )
 		{
-			// poison, repulsion, nitric, neutralizer, propulsion, healing salve.
+			// poison, repulsion, nitric, neutralizer, propulsion, healing salve, power putty.
 			// Nitric matches the puddle (black). Neutralizer is white.
 			// Propulsion is the orange gel, not grease. Salve is green.
+			// Putty is Australium gold.
 			static const int s_rgb[CHEM_TYPE_COUNT][3] =
 			{
 				{ 179, 0, 226 },
@@ -2013,6 +2014,7 @@ public:
 				{ 255, 255, 255 },
 				{ 255, 106, 0 },
 				{ 60, 200, 60 },
+				{ 231, 181, 59 },
 			};
 			const int slot = pJar->GetChemSlot();
 			if ( slot >= 0 && slot < CHEM_TYPE_COUNT )
@@ -3970,6 +3972,7 @@ C_TFPlayer::C_TFPlayer() :
 	{
 		m_pGlueStuck[iGlue] = NULL;
 		m_pRepulseStuck[iGlue] = NULL;
+		m_pPuttyStuck[iGlue] = NULL;
 	}
 	m_pUrineEffect = NULL;
 	m_pMilkEffect = NULL;
@@ -7059,6 +7062,43 @@ void C_TFPlayer::UpdateRepulseParticles( void )
 	}
 }
 
+void C_TFPlayer::UpdatePuttyParticles( void )
+{
+	const bool bOn = IsAlive() && m_Shared.InCond( TF_COND_POWER_PUTTY );
+	if ( !bOn )
+	{
+		for ( int i = 0; i < 5; ++i )
+		{
+			if ( m_pPuttyStuck[i] )
+			{
+				ParticleProp()->StopEmissionAndDestroyImmediately( m_pPuttyStuck[i] );
+				m_pPuttyStuck[i] = NULL;
+			}
+		}
+		return;
+	}
+
+	static const char *const s_pszAttach[5] = { "head", "back_upper", "foot_L", "foot_R", "flag" };
+	static const Vector s_vecOffset[5] =
+	{
+		Vector( 5.f, 0.f, 2.f ),
+		Vector( -6.f, 0.f, 1.f ),
+		Vector( 2.f, 0.f, 3.f ),
+		Vector( 2.f, 0.f, 3.f ),
+		Vector( 0.f, 6.f, 3.f ),
+	};
+
+	for ( int i = 0; i < 5; ++i )
+	{
+		if ( m_pPuttyStuck[i] )
+			continue;
+		const int iAttach = LookupAttachment( s_pszAttach[i] );
+		if ( iAttach <= 0 )
+			continue;
+		m_pPuttyStuck[i] = ParticleProp()->Create( "putty_stuck_blob", PATTACH_POINT_FOLLOW, iAttach, s_vecOffset[i] );
+	}
+}
+
 void C_TFPlayer::ClientThink()
 {
 	// Pass on through to the base class.
@@ -7150,6 +7190,7 @@ void C_TFPlayer::ClientThink()
 	UpdateJetBootParticles();
 	UpdateGlueParticles();
 	UpdateRepulseParticles();
+	UpdatePuttyParticles();
 
 	if ( m_bWaterExitEffectActive && !IsAlive() )
 	{

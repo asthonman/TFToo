@@ -59,7 +59,7 @@ static bool NewItem_IsFirstStockBaseItem( CTFItemDefinition *pDef )
 
 static bool NewItem_IsChemistPropulsionUnlock( CTFItemDefinition *pDef )
 {
-	// Propulsion gel and healing salve are not weapons and not base items.
+	// Propulsion gel, healing salve, and power putty are not weapons and not base items.
 	// Each still has to be equippable in a chemist blueprint slot, one copy per slot.
 	if ( !pDef || pDef->IsBaseItem() )
 		return false;
@@ -69,7 +69,9 @@ static bool NewItem_IsChemistPropulsionUnlock( CTFItemDefinition *pDef )
 		return false;
 	if ( !Q_strnicmp( pszLog, "chem_propulsion", 15 ) )
 		return true;
-	return !Q_strnicmp( pszLog, "chem_salve", 10 );
+	if ( !Q_strnicmp( pszLog, "chem_salve", 10 ) )
+		return true;
+	return !Q_strnicmp( pszLog, "chem_putty", 10 );
 }
 
 static CTFItemDefinition *NewItem_Definition( item_definition_index_t iIndex )

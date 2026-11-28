@@ -14871,6 +14871,8 @@ int ChemTypeFromLogName( const char *pszLog )
 		return -1;
 	if ( !Q_strnicmp( pszLog, "chem_propulsion", 15 ) )
 		return CHEM_PROPULSION;
+	if ( !Q_strnicmp( pszLog, "chem_putty", 10 ) )
+		return CHEM_PUTTY;
 	if ( !Q_strnicmp( pszLog, "chem_salve", 10 ) )
 		return CHEM_SALVE;
 	if ( !Q_strnicmp( pszLog, "chem_repulsion", 14 ) )
@@ -14896,6 +14898,7 @@ const char *ChemBlueprintLogName( int chem, int menuSlot )
 		{ "chem_neutral_1", "chem_neutral_2", "chem_neutral_3", "chem_neutral" },
 		{ "chem_propulsion_1", "chem_propulsion_2", "chem_propulsion_3", "chem_propulsion_4" },
 		{ "chem_salve_1", "chem_salve_2", "chem_salve_3", "chem_salve_4" },
+		{ "chem_putty_1", "chem_putty_2", "chem_putty_3", "chem_putty_4" },
 	};
 	if ( chem < 0 || chem >= CHEM_TYPE_COUNT )
 		chem = ChemDefaultForMenuSlot( menuSlot );
@@ -14936,6 +14939,7 @@ float ChemBrewSeconds( int slot )
 	case CHEM_NEUTRAL:		return 10.f;
 	case CHEM_PROPULSION:	return 30.f;
 	case CHEM_SALVE:		return 20.f;
+	case CHEM_PUTTY:		return 45.f;
 	default:				return 45.f;
 	}
 }
@@ -14950,6 +14954,7 @@ int ChemUsesPerBrew( int slot )
 	case CHEM_NEUTRAL:		return 5;
 	case CHEM_PROPULSION:	return 3;
 	case CHEM_SALVE:		return 1;
+	case CHEM_PUTTY:		return 1;
 	default:				return 1;
 	}
 }
@@ -14964,6 +14969,7 @@ const char *ChemConcoctionName( int slot )
 	case CHEM_NEUTRAL:		return "#TF_Chem_Neutral";
 	case CHEM_PROPULSION:	return "#TF_Chem_Propulsion";
 	case CHEM_SALVE:		return "#TF_Chem_Salve";
+	case CHEM_PUTTY:		return "#TF_Chem_Putty";
 	default:				return "#TF_Chem_Poison";
 	}
 }
