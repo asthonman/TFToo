@@ -1286,7 +1286,7 @@ void CObjectSentrygun::Attack()
 			m_flFireRate *= 0.4f;
 		}
 
-		if ( HasAllyGel( SIXTH_POWER ) )
+		if ( HasAllySpeedGel() )
 			m_flFireRate *= 0.55f;
 
 		if ( m_iUpgradeLevel == 1 )
@@ -1372,12 +1372,12 @@ bool CObjectSentrygun::FireRocket()
 		if ( m_bPlayerControlled )
 		{
 			AddGesture( ACT_RANGE_ATTACK2, 2.25, true );
-			m_flNextRocketAttack = gpGlobals->curtime + ( HasAllyGel( SIXTH_POWER ) ? 1.25f : 2.25f );
+			m_flNextRocketAttack = gpGlobals->curtime + ( HasAllySpeedGel() ? 1.25f : 2.25f );
 		}
 		else
 		{
 			AddGesture( ACT_RANGE_ATTACK2 );
-			m_flNextRocketAttack = gpGlobals->curtime + ( HasAllyGel( SIXTH_POWER ) ? 1.65f : 3.f );
+			m_flNextRocketAttack = gpGlobals->curtime + ( HasAllySpeedGel() ? 1.65f : 3.f );
 		}
 
 		if ( !tf_sentrygun_ammocheat.GetBool() && !HasSpawnFlags( SF_SENTRY_INFINITE_AMMO ) )
@@ -1833,7 +1833,7 @@ bool CObjectSentrygun::MoveTurret( void )
 		iBaseTurnRate *= 1.35f;
 	}
 
-	if ( HasAllyGel( SIXTH_POWER ) )
+	if ( HasAllySpeedGel() )
 		iBaseTurnRate = (int)( iBaseTurnRate * 1.75f );
 
 	// any x movement?

@@ -728,6 +728,7 @@ static const char *g_aConditionNames[] =
 	"TF_COND_IMMUNE_TO_PUSHBACK",				// = 130
 	"TF_COND_HEALING_SALVE",					// = 131
 	"TF_COND_POWER_PUTTY",						// = 132
+	"TF_COND_LUBRICANT",						// = 133
 
 	//
 	// ADD NEW ITEMS HERE TO AVOID BREAKING DEMOS

@@ -71,7 +71,9 @@ static bool NewItem_IsChemistPropulsionUnlock( CTFItemDefinition *pDef )
 		return true;
 	if ( !Q_strnicmp( pszLog, "chem_salve", 10 ) )
 		return true;
-	return !Q_strnicmp( pszLog, "chem_putty", 10 );
+	if ( !Q_strnicmp( pszLog, "chem_putty", 10 ) )
+		return true;
+	return !Q_strnicmp( pszLog, "chem_lubricant", 15 );
 }
 
 static CTFItemDefinition *NewItem_Definition( item_definition_index_t iIndex )

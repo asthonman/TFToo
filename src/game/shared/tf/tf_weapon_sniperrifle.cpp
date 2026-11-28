@@ -627,6 +627,10 @@ void CTFSniperRifle::ApplyScopeSpeedModifications( float &flBaseRef )
 		{
 			flBaseRef *= 0.75f;
 		}
+
+		// Sniper rifles have no clip. This is the bolt.
+		if ( pPlayer->m_Shared.InCond( TF_COND_LUBRICANT ) )
+			flBaseRef *= 0.5f;
 		
 		int iMaster = 0;
 		CALL_ATTRIB_HOOK_INT_ON_OTHER( pPlayer, iMaster, ability_master_sniper );

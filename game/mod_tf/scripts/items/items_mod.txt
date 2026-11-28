@@ -1833,6 +1833,118 @@
 				"chemist"		"1"
 			}
 		}
+		// Lubricant. One charge, 40s to refill. No puddle. Not a stock slot.
+		"b59"
+		{
+			"name"				"b59"
+			"item_class"		"no_entity"
+			"item_name"			"#TF_Chem_Lubricant"
+			"item_type_name"	"#TF_Loadout_Blueprint"
+			"item_logname"		"chem_lubricant_1"
+			"item_iconname"	"chem_lubricant_1"
+			"item_slot"			"pda_slot1"
+			"anim_slot"			"FORCE_NOT_USED"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"act_as_weapon"		"0"
+			"attach_to_hands"	"0"
+			"image_inventory"	"backpack/crafting/chemistry_set"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"128"
+			"used_by_classes"
+			{
+				"chemist"		"1"
+			}
+		}
+		// Lubricant. One charge, 40s to refill. No puddle. Not a stock slot.
+		"b60"
+		{
+			"name"				"b60"
+			"item_class"		"no_entity"
+			"item_name"			"#TF_Chem_Lubricant"
+			"item_type_name"	"#TF_Loadout_Blueprint"
+			"item_logname"		"chem_lubricant_2"
+			"item_iconname"	"chem_lubricant_2"
+			"item_slot"			"pda_slot2"
+			"anim_slot"			"FORCE_NOT_USED"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"act_as_weapon"		"0"
+			"attach_to_hands"	"0"
+			"image_inventory"	"backpack/crafting/chemistry_set"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"128"
+			"used_by_classes"
+			{
+				"chemist"		"1"
+			}
+		}
+		// Lubricant. One charge, 40s to refill. No puddle. Not a stock slot.
+		"b61"
+		{
+			"name"				"b61"
+			"item_class"		"no_entity"
+			"item_name"			"#TF_Chem_Lubricant"
+			"item_type_name"	"#TF_Loadout_Blueprint"
+			"item_logname"		"chem_lubricant_3"
+			"item_iconname"	"chem_lubricant_3"
+			"item_slot"			"pda_slot3"
+			"anim_slot"			"FORCE_NOT_USED"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"act_as_weapon"		"0"
+			"attach_to_hands"	"0"
+			"image_inventory"	"backpack/crafting/chemistry_set"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"128"
+			"used_by_classes"
+			{
+				"chemist"		"1"
+			}
+		}
+		// Lubricant. One charge, 40s to refill. No puddle. Not a stock slot.
+		"b62"
+		{
+			"name"				"b62"
+			"item_class"		"no_entity"
+			"item_name"			"#TF_Chem_Lubricant"
+			"item_type_name"	"#TF_Loadout_Blueprint"
+			"item_logname"		"chem_lubricant_4"
+			"item_iconname"	"chem_lubricant_4"
+			"item_slot"			"pda_slot4"
+			"anim_slot"			"FORCE_NOT_USED"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"act_as_weapon"		"0"
+			"attach_to_hands"	"0"
+			"image_inventory"	"backpack/crafting/chemistry_set"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"128"
+			"used_by_classes"
+			{
+				"chemist"		"1"
+			}
+		}
 
 	}
 }

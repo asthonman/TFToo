@@ -68,8 +68,8 @@ BEGIN_NETWORK_TABLE( CTFProjectile_Jar, DT_TFProjectile_Jar )
 #ifdef CLIENT_DLL
 	RecvPropInt( RECVINFO( m_nChemSlot ) ),
 #else
-	// Signed so -1 (a stock jar) fits. Chemist chemicals are 0..CHEM_PROPULSION.
-	SendPropInt( SENDINFO( m_nChemSlot ), 4 ),
+	// Signed so -1 (a stock jar) fits. Chemist chemicals run through lubricant.
+	SendPropInt( SENDINFO( m_nChemSlot ), 5 ),
 #endif
 END_NETWORK_TABLE()
 

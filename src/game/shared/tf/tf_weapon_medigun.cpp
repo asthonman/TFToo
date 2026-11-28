@@ -507,6 +507,10 @@ float CWeaponMedigun::GetHealRate( void )
 	float flHealRate = m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_nDamage;
 	CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( GetOwnerEntity(), flHealRate, mult_medigun_healrate );
 
+	CTFPlayer *pMedic = ToTFPlayer( GetOwnerEntity() );
+	if ( pMedic && pMedic->m_Shared.InCond( TF_COND_LUBRICANT ) )
+		flHealRate *= 2.f;
+
 	// This attribute represents a bucket of attributes.
 	int iHealingMastery = 0;
 	CALL_ATTRIB_HOOK_INT_ON_OTHER( GetOwnerEntity(), iHealingMastery, healing_mastery );

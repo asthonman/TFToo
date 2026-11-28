@@ -60,8 +60,8 @@ ConVar tf_paint_stick_speed( "tf_paint_stick_speed", "150", FCVAR_REPLICATED, "M
 ConVar tf_paint_bounce_min( "tf_paint_bounce_min", "500", FCVAR_REPLICATED, "Minimum launch speed off repulsion gel." );
 ConVar tf_paint_bounce_wall( "tf_paint_bounce_wall", "150", FCVAR_REPLICATED, "Minimum launch speed off a repulsion-gel wall." );
 ConVar tf_paint_splat_radius( "tf_paint_splat_radius", "48", FCVAR_REPLICATED, "Radius of a blob splat. Emulsion uses 48." );
-ConVar tf_paint_grease_lifetime( "tf_paint_grease_lifetime", "10", FCVAR_REPLICATED, "Seconds a grease-gun splat stays before it is removed." );
-ConVar tf_paint_ice_time( "tf_paint_ice_time", "3", FCVAR_REPLICATED, "Seconds of ice physics after a grease blob hits an enemy." );
+ConVar tf_paint_grease_lifetime( "tf_paint_grease_lifetime", "5", FCVAR_REPLICATED, "Seconds a grease-gun splat stays before it is removed." );
+ConVar tf_paint_ice_time( "tf_paint_ice_time", "2", FCVAR_REPLICATED, "Seconds of ice physics after a grease blob hits an enemy." );
 ConVar tf_paint_ice_friction( "tf_paint_ice_friction", "0.05", FCVAR_REPLICATED, "Ground friction scale while iced." );
 ConVar tf_paint_ice_accel( "tf_paint_ice_accel", "0.2", FCVAR_REPLICATED, "Ground acceleration scale while iced." );
 ConVar tf_paint_glue_time( "tf_paint_glue_time", "2", FCVAR_REPLICATED, "Seconds an enemy stays glued after a direct hit. Must stay shorter than the glue gun attack interval. Puddles refresh a shorter coat." );
@@ -1692,8 +1692,9 @@ void CTFPaintMap::Think( void )
 				}
 				else if ( entTr.m_pEnt->IsBaseObject() )
 				{
-					// Grease coats allied buildings. Glue only sticks to players.
-					if ( type == SIXTH_POWER && ( team < TF_TEAM_RED || entTr.m_pEnt->GetTeamNumber() == team ) )
+					// Grease coats every building it hits. Allied coats speed the
+					// building. Enemy coats speed sappers and the red tape.
+					if ( type == SIXTH_POWER )
 					{
 						const float flLife = m_flBlobCoatLife[i];
 						PaintSphere( entTr.m_pEnt->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), type, 96.f, flLife, team, true );

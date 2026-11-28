@@ -1019,6 +1019,7 @@ enum ETFCond
 	TF_COND_IMMUNE_TO_PUSHBACK				 = 130,
 	TF_COND_HEALING_SALVE					 = 131, // Chemist healing salve. Only the salve bonus overheals.
 	TF_COND_POWER_PUTTY						 = 132, // Chemist power putty. Close-range damage boost.
+	TF_COND_LUBRICANT						 = 133, // Chemist lubricant. Double gun fire and reload.
 		//
 	// ADD NEW ITEMS HERE TO AVOID BREAKING DEMOS
 	//

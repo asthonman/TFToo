@@ -133,6 +133,15 @@ public:
 	bool			IsCarried( void ) const { return m_bCarried; }
 	// True when an allied coat of this paint type covers the building. Team 0 counts.
 	bool			HasAllyGel( int type ) const;
+	// Any team's coat, including enemy grease on a building a spy wants to sap.
+	bool			HasAnyGel( int type ) const;
+	// Allied grease or allied lubricant. Sentry, dispenser, and teleporter speeds.
+	bool			HasAllySpeedGel( void ) const;
+	// Grease or lubricant from either team. Construction, upgrades, sappers.
+	bool			HasAnySpeedGel( void ) const;
+	// 2 while a speed gel should double build, upgrade, and sapper rate.
+	float			SpeedGelBuildScale( void ) const;
+	void			ApplyLubricant( int team, float duration );
 	virtual void	OnEndBeingCarried( CBaseEntity *pBuilder ) {}
 
 	// Returns information about the various control panels
@@ -524,6 +533,9 @@ private:
 	float	m_flRepulseUntil;
 	Vector	m_vecRepulseVel;
 	bool	m_bRepulsePhysics;
+
+	float	m_flLubricantUntil;
+	int		m_iLubricantTeam;
 };
 
 extern short g_sModelIndexFireball;		// holds the index for the fireball

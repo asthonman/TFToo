@@ -8539,6 +8539,9 @@ void CTFPlayerShared::Disguise( int nTeam, int nClass, CTFPlayer* pDesiredTarget
 		flTimeToDisguise = TF_TIME_TO_QUICK_DISGUISE;
 	}
 
+	if ( InCond( TF_COND_LUBRICANT ) )
+		flTimeToDisguise *= 0.5f;
+
 	if ( pDesiredTarget )
 	{
 		flTimeToDisguise = 0;
@@ -14869,6 +14872,8 @@ int ChemTypeFromLogName( const char *pszLog )
 {
 	if ( !pszLog || !pszLog[0] )
 		return -1;
+	if ( !Q_strnicmp( pszLog, "chem_lubricant", 15 ) )
+		return CHEM_LUBRICANT;
 	if ( !Q_strnicmp( pszLog, "chem_propulsion", 15 ) )
 		return CHEM_PROPULSION;
 	if ( !Q_strnicmp( pszLog, "chem_putty", 10 ) )
@@ -14928,6 +14933,7 @@ const char *ChemBlueprintLogName( int chem, int menuSlot )
 		// Real backpack items. These names are not schema entries.
 		{ "chem_jarate_1", "chem_jarate_2", "chem_jarate_3", "chem_jarate_4" },
 		{ "chem_milk_1", "chem_milk_2", "chem_milk_3", "chem_milk_4" },
+		{ "chem_lubricant_1", "chem_lubricant_2", "chem_lubricant_3", "chem_lubricant_4" },
 	};
 	if ( chem < 0 || chem >= CHEM_TYPE_COUNT )
 		chem = ChemDefaultForMenuSlot( menuSlot );
@@ -14972,6 +14978,7 @@ float ChemBrewSeconds( int slot )
 	// Stock jar effect bar. InternalGetEffectBarRechargeTime is 20.1.
 	case CHEM_JARATE:		return 20.1f;
 	case CHEM_MILK:			return 20.1f;
+	case CHEM_LUBRICANT:	return 40.f;
 	default:				return 45.f;
 	}
 }
@@ -14989,6 +14996,7 @@ int ChemUsesPerBrew( int slot )
 	case CHEM_PUTTY:		return 1;
 	case CHEM_JARATE:		return 1;
 	case CHEM_MILK:			return 1;
+	case CHEM_LUBRICANT:	return 1;
 	default:				return 1;
 	}
 }
@@ -15006,6 +15014,7 @@ const char *ChemConcoctionName( int slot )
 	case CHEM_PUTTY:		return "#TF_Chem_Putty";
 	case CHEM_JARATE:		return "#TF_Chem_Jarate";
 	case CHEM_MILK:			return "#TF_Chem_MadMilk";
+	case CHEM_LUBRICANT:	return "#TF_Chem_Lubricant";
 	default:				return "#TF_Chem_Poison";
 	}
 }

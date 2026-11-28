@@ -1928,6 +1928,38 @@ bool CTFWeaponBase::CanOverload( void ) const
 	return ( nCanOverload != 0 );
 }
 
+static bool LubricantSpeedsThisGun( const CTFWeaponBase *pWeapon )
+{
+	if ( !pWeapon )
+		return false;
+	// Melee, mediguns, and tools are not guns. Medigun healing is separate.
+	if ( pWeapon->GetSlot() == LOADOUT_POSITION_MELEE )
+		return false;
+	switch ( pWeapon->GetWeaponID() )
+	{
+	case TF_WEAPON_MEDIGUN:
+	case TF_WEAPON_BUILDER:
+	case TF_WEAPON_PDA_ENGINEER_BUILD:
+	case TF_WEAPON_PDA_ENGINEER_DESTROY:
+	case TF_WEAPON_PDA_SPY:
+	case TF_WEAPON_PDA_SPY_BUILD:
+	case TF_WEAPON_PDA_SPELLBOOK:
+	case TF_WEAPON_INVIS:
+	case TF_WEAPON_JAR:
+	case TF_WEAPON_JAR_MILK:
+	case TF_WEAPON_JAR_GAS:
+	case TF_WEAPON_CLEAVER:
+	case TF_WEAPON_LUNCHBOX:
+	case TF_WEAPON_GRAPPLINGHOOK:
+	case TF_WEAPON_PASSTIME_GUN:
+	case TF_WEAPON_SPELLBOOK:
+	case TF_WEAPON_SPELLBOOK_PROJECTILE:
+		return false;
+	default:
+		return true;
+	}
+}
+
 float CTFWeaponBase::ApplyFireDelay( float flDelay ) const
 {
 	float flDelayMult = 1.0f;
@@ -1960,6 +1992,9 @@ float CTFWeaponBase::ApplyFireDelay( float flDelay ) const
 	{
 		flDelayMult *= 0.75f;
 	}
+
+	if ( pPlayer && pPlayer->m_Shared.InCond( TF_COND_LUBRICANT ) && LubricantSpeedsThisGun( this ) )
+		flDelayMult *= 0.5f;
 
 	if ( pPlayer && pPlayer->m_Shared.InGlue() )
 		flDelayMult *= 2.f;
@@ -2345,6 +2380,9 @@ void CTFWeaponBase::SetReloadTimer( float flReloadTime )
 	{
 		flReloadTime *= 0.75f;
 	}
+
+	if ( pPlayer->m_Shared.InCond( TF_COND_LUBRICANT ) && LubricantSpeedsThisGun( this ) )
+		flReloadTime *= 0.5f;
 
 	if ( pPlayer->m_Shared.InGlue() )
 		flReloadTime *= 2.f;

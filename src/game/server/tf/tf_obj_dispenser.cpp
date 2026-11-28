@@ -597,7 +597,7 @@ void CObjectDispenser::RefillThink( void )
 	if ( IsCarried() )
 		return;
 
-	SetContextThink( &CObjectDispenser::RefillThink, gpGlobals->curtime + ( HasAllyGel( SIXTH_POWER ) ? 3.f : 6.f ), REFILL_CONTEXT );
+	SetContextThink( &CObjectDispenser::RefillThink, gpGlobals->curtime + ( HasAllySpeedGel() ? 3.f : 6.f ), REFILL_CONTEXT );
 
 	if ( IsDisabled() )
 	{
@@ -728,7 +728,7 @@ void CObjectDispenser::DispenseThink( void )
 	{
 		// Try to dispense more often when no players are around so we 
 		// give it as soon as possible when a new player shows up
-		float flNextAmmoDelay = HasAllyGel( SIXTH_POWER ) ? 0.5f : 1.0f;
+		float flNextAmmoDelay = HasAllySpeedGel() ? 0.5f : 1.0f;
 		m_flNextAmmoDispense = gpGlobals->curtime + ( bPlayerReceivedAmmo ? flNextAmmoDelay : 0.1 );
 	}
 
@@ -851,7 +851,7 @@ float CObjectDispenser::GetHealRate() const
 {
 	float flHealRate = g_flDispenserHealRates[GetUpgradeLevel()];
 	CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( GetBuilder(), flHealRate, mult_dispenser_rate );
-	if ( HasAllyGel( SIXTH_POWER ) )
+	if ( HasAllySpeedGel() )
 		flHealRate *= 2.f;
 
 	return flHealRate;

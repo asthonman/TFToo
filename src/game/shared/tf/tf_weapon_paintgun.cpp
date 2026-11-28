@@ -285,7 +285,9 @@ void CTFWeaponGreasegun::PrimaryAttack( void )
 	float flDelay = GetTFWpnData().m_WeaponData[TF_WEAPON_PRIMARY_MODE].m_flTimeFireDelay;
 	if ( flDelay < 0.05f )
 		flDelay = 0.05f;
-	// This gun does not go through ApplyFireDelay. Glue still slows the shot.
+	// This gun does not go through ApplyFireDelay.
+	if ( pOwner->m_Shared.InCond( TF_COND_LUBRICANT ) )
+		flDelay *= 0.5f;
 	if ( pOwner->m_Shared.InGlue() )
 		flDelay *= 2.f;
 	m_flNextPrimaryAttack = gpGlobals->curtime + flDelay;
@@ -358,8 +360,8 @@ void CTFWeaponGluegun::PrimaryAttack( void )
 	m_iWeaponMode = TF_WEAPON_PRIMARY_MODE;
 
 #ifdef GAME_DLL
-	// Puddles last half as long as grease. Direct hits coat for tf_paint_glue_time.
-	const float flPuddle = tf_paint_grease_lifetime.GetFloat() * 0.5f;
+	// Grease puddles are 5 seconds. Glue keeps the old length, which was half of a 10 second grease splat.
+	const float flPuddle = 5.f;
 	FirePaintBlob( pOwner, SEVENTH_POWER, flPuddle );
 #endif
 	WeaponSound( SINGLE );

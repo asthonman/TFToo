@@ -747,6 +747,7 @@ CTFHudPlayerHealth::CTFHudPlayerHealth( Panel *parent, const char *name ) : Edit
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_RUNE_KING, RUNE_CLASS_KING, new ImagePanel( this, "PlayerStatus_RuneKing" ), "../Effects/powerup_king_hud", "../Effects/powerup_king_hud" ) );
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_RUNE_PLAGUE, RUNE_CLASS_PLAGUE, new ImagePanel( this, "PlayerStatus_RunePlague" ), "../Effects/powerup_plague_hud", "../Effects/powerup_plague_hud" ) );
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_RUNE_SUPERNOVA, RUNE_CLASS_SUPERNOVA, new ImagePanel( this, "PlayerStatus_RuneSupernova" ), "../Effects/powerup_supernova_hud", "../Effects/powerup_supernova_hud" ) );
+	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_LUBRICANT, RUNE_CLASS_LUBRICANT, new ImagePanel( this, "PlayerStatus_Lubricant" ), "chemicon_lubricant_blu", "chemicon_lubricant_red" ) );
 
 	// Parachute
 	m_vecBuffInfo.AddToTail( new CTFBuffInfo( TF_COND_PARACHUTE_ACTIVE, BUFF_CLASS_PARACHUTE, new ImagePanel( this, "PlayerStatus_Parachute" ), "../HUD/hud_parachute_active", "../HUD/hud_parachute_active" ) );
@@ -817,6 +818,19 @@ void CTFHudPlayerHealth::ApplySchemeSettings( IScheme *pScheme )
 			m_pMilkImage->GetBounds( x, y, w, h );
 		if ( w > 0 && h > 0 )
 			pPutty->SetBounds( x, y, w, h );
+	}
+
+	vgui::ImagePanel *pLube = dynamic_cast< vgui::ImagePanel * >( FindChildByName( "PlayerStatus_Lubricant" ) );
+	if ( pLube )
+	{
+		pLube->SetShouldScaleImage( true );
+		int x = 0, y = 0, w = 0, h = 0;
+		if ( pStrength )
+			pStrength->GetBounds( x, y, w, h );
+		if ( ( w <= 0 || h <= 0 ) && m_pMilkImage )
+			m_pMilkImage->GetBounds( x, y, w, h );
+		if ( w > 0 && h > 0 )
+			pLube->SetBounds( x, y, w, h );
 	}
 
 	m_pPlayerLevelLabel = dynamic_cast<CExLabel*>( FindChildByName( "PlayerStatusPlayerLevel" ) );

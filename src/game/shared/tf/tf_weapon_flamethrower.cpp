@@ -825,6 +825,9 @@ void CTFFlameThrower::PrimaryAttack()
 	{
 		flFiringInterval = tf_flamethrower_new_flame_fire_delay;
 	}
+	// Damage is a flat amount per tick, so a shorter gap is more damage.
+	if ( pOwner->m_Shared.InCond( TF_COND_LUBRICANT ) )
+		flFiringInterval *= 0.5f;
 
 	// Don't attack if we're underwater
 	if ( pOwner->GetWaterLevel() != WL_Eyes )
@@ -919,7 +922,9 @@ void CTFFlameThrower::PrimaryAttack()
 	// and cause ammo pickup indicators to appear
 	float flAmmoPerSecond = TF_FLAMETHROWER_AMMO_PER_SECOND_PRIMARY_ATTACK;
 	CALL_ATTRIB_HOOK_FLOAT( flAmmoPerSecond, mult_flame_ammopersec );
-	m_flAmmoUseRemainder += flAmmoPerSecond * flFiringInterval;
+	// The tick gap may already be halved. Spend the unscaled amount per tick.
+	const float flAmmoInterval = pOwner->m_Shared.InCond( TF_COND_LUBRICANT ) ? flFiringInterval * 2.f : flFiringInterval;
+	m_flAmmoUseRemainder += flAmmoPerSecond * flAmmoInterval;
 	// take the integer portion of the ammo use accumulator and subtract it from player's ammo count; any fractional amount of ammo use
 	// remains and will get used in the next shot
 	int iAmmoToSubtract = (int) m_flAmmoUseRemainder;
@@ -1046,6 +1051,8 @@ void CTFFlameThrower::FireAirBlast( int iAmmoPerShot )
 	{
 		fAirblastRefireTimeScale *= 0.5f;
 	}
+	if ( pOwner->m_Shared.InCond( TF_COND_LUBRICANT ) )
+		fAirblastRefireTimeScale *= 0.5f;
 
 	m_flNextSecondaryAttack = gpGlobals->curtime + (0.75f * fAirblastRefireTimeScale);	
 	m_flNextPrimaryAttack = gpGlobals->curtime + (1.0f * fAirblastRefireTimeScale * fAirblastPrimaryRefireTimeScale);

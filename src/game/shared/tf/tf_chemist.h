@@ -22,6 +22,7 @@ enum
 	CHEM_PUTTY,
 	CHEM_JARATE,
 	CHEM_MILK,
+	CHEM_LUBRICANT,
 	CHEM_TYPE_COUNT
 };
 
@@ -105,6 +106,7 @@ inline const char *ChemIconVguiImage( int slot, bool bRed )
 	case CHEM_PUTTY:		return bRed ? "chemicon_power_putty_red" : "chemicon_power_putty_blu";
 	case CHEM_JARATE:		return "chemicon_jarate";
 	case CHEM_MILK:			return "chemicon_madmilk";
+	case CHEM_LUBRICANT:	return bRed ? "chemicon_lubricant_red" : "chemicon_lubricant_blu";
 	default:				return bRed ? "chemicon_poison_red" : "chemicon_poison_blu";
 	}
 }

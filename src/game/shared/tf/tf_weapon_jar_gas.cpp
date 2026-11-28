@@ -657,6 +657,47 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		}
 		return;
 	}
+	else if ( slot == CHEM_LUBRICANT )
+	{
+		// No puddle. The splash coats nearby buildings and allied players.
+		// Buildings keep grease's speed buffs for 10s. Allies fire and reload
+		// twice as fast for the same 10s (medigun, disguise, and sapper too).
+		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
+			return;
+
+		const int team = pPlayer->GetTeamNumber();
+		const float flTime = 10.f;
+		const float radius = 200.f;
+		const float r2 = radius * radius;
+		const Vector src = pos + n * 8.f;
+
+		for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+		{
+			CTFPlayer *pAlly = ToTFPlayer( UTIL_PlayerByIndex( i ) );
+			if ( !pAlly || !pAlly->IsAlive() )
+				continue;
+			if ( pAlly->GetTeamNumber() != team )
+				continue;
+			if ( Chemist_DistSqr( pAlly, pos ) > r2 )
+				continue;
+			if ( Chemist_Blocked( src, pAlly->WorldSpaceCenter() ) )
+				continue;
+			pAlly->m_Shared.AddCond( TF_COND_LUBRICANT, flTime, pPlayer );
+		}
+
+		for ( int o = 0; o < IBaseObjectAutoList::AutoList().Count(); ++o )
+		{
+			CBaseObject *pObj = static_cast< CBaseObject * >( IBaseObjectAutoList::AutoList()[o] );
+			if ( !pObj || !pObj->IsAlive() || pObj->IsPlacing() || pObj->IsCarried() )
+				continue;
+			if ( Chemist_DistSqr( pObj, pos ) > r2 )
+				continue;
+			if ( Chemist_Blocked( src, pObj->WorldSpaceCenter() ) )
+				continue;
+			pObj->ApplyLubricant( team, flTime );
+		}
+		return;
+	}
 	else if ( slot == CHEM_NITRIC )
 		TFPaint_AddTimedCoat( pos, n, FIFTH_POWER, 80.f, TF_GAS_LIFETIME, true, pPlayer );
 	else if ( slot == CHEM_NEUTRAL )

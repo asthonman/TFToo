@@ -493,6 +493,7 @@ void CObjectSapper::SapperThink( void )
 			float flTimeSinceLastThink = gpGlobals->curtime - m_flLastThinkTime;
 			float flDamageToGive = ( flTimeSinceLastThink ) * obj_sapper_amount.GetFloat();
 			CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pBuilder, flDamageToGive, mult_sapper_damage );
+			flDamageToGive *= pObject->SpeedGelBuildScale();
 
 			// add to accumulator
 			m_flSapperDamageAccumulator += flDamageToGive;

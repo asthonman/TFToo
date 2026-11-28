@@ -1241,7 +1241,7 @@ void CObjectTeleporter::TeleporterThink( void )
 
 	// Grease halves the recharge. Each think is 0.05s, so shaving another 0.05s
 	// off the deadline makes the clock run twice as fast.
-	if ( GetState() == TELEPORTER_STATE_RECHARGING && HasAllyGel( SIXTH_POWER ) )
+	if ( GetState() == TELEPORTER_STATE_RECHARGING && HasAllySpeedGel() )
 	{
 		const float flStep = BUILD_TELEPORTER_NEXT_THINK;
 		if ( m_flRechargeTime > gpGlobals->curtime )

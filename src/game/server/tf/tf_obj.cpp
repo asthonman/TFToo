@@ -267,6 +267,8 @@ CBaseObject::CBaseObject()
 	m_flRepulseUntil = 0.f;
 	m_vecRepulseVel.Init();
 	m_bRepulsePhysics = false;
+	m_flLubricantUntil = 0.f;
+	m_iLubricantTeam = 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -664,14 +666,66 @@ void CBaseObject::BaseObjectThink( void )
 // Repulsion gel on an enemy building. The building is simulated here, not by
 // vphysics, so sv_turbophysics and phys_pushscale cannot turn it off.
 //-----------------------------------------------------------------------------
+static bool ObjectQueryGel( const CBaseObject *pObj, int type, bool bAllyOnly )
+{
+	if ( !pObj )
+		return false;
+	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( pObj->GetAbsOrigin(), type, 72.f );
+	if ( feet.found && ( !bAllyOnly || feet.team < TF_TEAM_RED || feet.team == pObj->GetTeamNumber() ) )
+		return true;
+	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( pObj->WorldSpaceCenter(), type, 72.f );
+	return body.found && ( !bAllyOnly || body.team < TF_TEAM_RED || body.team == pObj->GetTeamNumber() );
+}
+
 bool CBaseObject::HasAllyGel( int type ) const
 {
-	const int team = GetTeamNumber();
-	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( GetAbsOrigin(), type, 72.f );
-	if ( feet.found && ( feet.team < TF_TEAM_RED || feet.team == team ) )
+	return ObjectQueryGel( this, type, true );
+}
+
+bool CBaseObject::HasAnyGel( int type ) const
+{
+	return ObjectQueryGel( this, type, false );
+}
+
+bool CBaseObject::HasAllySpeedGel( void ) const
+{
+	if ( HasAllyGel( SIXTH_POWER ) )
 		return true;
-	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( WorldSpaceCenter(), type, 72.f );
-	return body.found && ( body.team < TF_TEAM_RED || body.team == team );
+	if ( m_flLubricantUntil <= gpGlobals->curtime )
+		return false;
+	return m_iLubricantTeam < TF_TEAM_RED || m_iLubricantTeam == GetTeamNumber();
+}
+
+bool CBaseObject::HasAnySpeedGel( void ) const
+{
+	if ( HasAnyGel( SIXTH_POWER ) )
+		return true;
+	return m_flLubricantUntil > gpGlobals->curtime;
+}
+
+float CBaseObject::SpeedGelBuildScale( void ) const
+{
+	if ( HasAnySpeedGel() )
+		return 2.f;
+
+	// A lubricated spy's sapper is just as fast as a greased building.
+	CObjectSapper *pSapper = GetSapper();
+	if ( pSapper )
+	{
+		CTFPlayer *pSpy = pSapper->GetBuilder();
+		if ( pSpy && pSpy->m_Shared.InCond( TF_COND_LUBRICANT ) )
+			return 2.f;
+	}
+	return 1.f;
+}
+
+void CBaseObject::ApplyLubricant( int team, float duration )
+{
+	const float until = gpGlobals->curtime + duration;
+	if ( until <= m_flLubricantUntil )
+		return;
+	m_flLubricantUntil = until;
+	m_iLubricantTeam = team;
 }
 
 void CBaseObject::NoteEnemyRepulse( int team, float die )
@@ -943,7 +997,8 @@ void CBaseObject::DeterminePlaybackRate( void )
 	}
 	else
 	{
-		SetPlaybackRate( 1.0 * flReverseBuildingConstructionSpeed );
+		float flScale = IsUpgrading() ? SpeedGelBuildScale() : 1.f;
+		SetPlaybackRate( flReverseBuildingConstructionSpeed * flScale );
 	}
 
 	if ( bAdjustCompleteTime )
@@ -2390,8 +2445,9 @@ void CBaseObject::OnConstructionHit( CTFPlayer *pPlayer, CTFWrench *pWrench, Vec
 //----------------------------------------------------------------------------------------------------------------------------------------
 float CBaseObject::GetConstructionMultiplier( void )
 {
+	const float flGel = SpeedGelBuildScale();
 	if ( IsUsingReverseBuild() )
-		return -1.0f;
+		return -1.0f * flGel;
 
 	float flMultiplier = 1.0;
 
@@ -2421,7 +2477,7 @@ float CBaseObject::GetConstructionMultiplier( void )
 		flMultiplier += pBuilder->GetObjectBuildSpeedMultiplier( ObjectType(), m_bCarryDeploy );
 	}
 
-	return flMultiplier;
+	return flMultiplier * flGel;
 }
 
 //-----------------------------------------------------------------------------
@@ -3298,6 +3354,13 @@ void CBaseObject::FinishUpgrading( void )
 //-----------------------------------------------------------------------------
 void CBaseObject::UpgradeThink( void )
 {
+	const float flScale = SpeedGelBuildScale();
+	if ( flScale > 1.f )
+	{
+		// The think is 0.1s. Extra time makes the upgrade finish flScale times sooner.
+		m_flUpgradeCompleteTime -= ( flScale - 1.f ) * BASE_OBJECT_THINK_DELAY;
+	}
+
 	if ( gpGlobals->curtime > m_flUpgradeCompleteTime )
 	{
 		FinishUpgrading();
