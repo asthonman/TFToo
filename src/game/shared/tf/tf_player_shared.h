@@ -512,6 +512,9 @@ public:
 	// Grease-gun ice. Absolute gpGlobals->curtime. Ground friction and accel only.
 	void	AddIcePhysics( float flSeconds );
 	bool	InIcePhysics( void ) const;
+	// Allied propulsion gel. Speed boost, and the 520 move cap is lifted.
+	void	AddPropulsionSpeed( float flSeconds );
+	bool	InPropulsionSpeed( void ) const;
 	// Enemy grease only. Propulsion also ices, and that is not this debuff.
 	void	AddGreaseDebuff( float flSeconds );
 	bool	InGreaseDebuff( void ) const;
@@ -1366,6 +1369,7 @@ private:
 
 	CNetworkVar( float, m_flHolsterAnimTime );
 	CNetworkVar( float, m_flIceUntil );
+	CNetworkVar( float, m_flPropulsionSpeedUntil );
 	CNetworkVar( float, m_flGreaseDebuffUntil );
 	// Set when enemy grease let a burn start. Stays until that burn ends, so
 	// Pyro and Darwin's do not snuff the afterburn when the grease wears off.

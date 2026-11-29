@@ -551,7 +551,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 	else if ( slot == CHEM_PROPULSION )
 	{
 		const int team = pPlayer ? pPlayer->GetTeamNumber() : 0;
-		TFPaint_PaintSphere( pos, n, SPEED_POWER, 80.f, 30.f, team, false );
+		TFPaint_PaintSphere( pos, n, SPEED_POWER, 80.f, TF_PROPULSION_PUDDLE_TIME, team, false );
 		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
 			return;
 
@@ -561,17 +561,22 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 
 		for ( int i = 1; i <= gpGlobals->maxClients; ++i )
 		{
-			CTFPlayer *pEnemy = ToTFPlayer( UTIL_PlayerByIndex( i ) );
-			if ( !pEnemy || !pEnemy->IsAlive() || pEnemy == pPlayer )
+			CTFPlayer *pVictim = ToTFPlayer( UTIL_PlayerByIndex( i ) );
+			if ( !pVictim || !pVictim->IsAlive() )
 				continue;
-			if ( pEnemy->GetTeamNumber() == team )
+			if ( Chemist_DistSqr( pVictim, pos ) > r2 )
 				continue;
-			if ( Chemist_DistSqr( pEnemy, pos ) > r2 )
+			if ( Chemist_Blocked( src, pVictim->WorldSpaceCenter() ) )
 				continue;
-			if ( Chemist_Blocked( src, pEnemy->WorldSpaceCenter() ) )
+			// Same team, including the thrower, gets the speed coat.
+			// Anyone else slips.
+			if ( pVictim->GetTeamNumber() == team )
+			{
+				TFPaint_CoatWithPropulsion( pVictim, pPlayer );
 				continue;
-			TFPaint_CoatWithPropulsion( pEnemy, pPlayer );
-			pEnemy->m_Shared.AddWet( 10.f );
+			}
+			TFPaint_CoatWithPropulsion( pVictim, pPlayer );
+			pVictim->m_Shared.AddWet( 10.f );
 		}
 
 		for ( int o = 0; o < IBaseObjectAutoList::AutoList().Count(); ++o )
@@ -586,8 +591,8 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 			// Allied sentries in the splash get the same 20% fire and turn as grease.
 			if ( pObj->GetTeamNumber() == team && pObj->ObjectType() == OBJ_SENTRYGUN )
 			{
-				TFPaint_PaintSphere( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, 30.f, team, true );
-				TFPaint_PaintSphere( pObj->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, 30.f, team, true );
+				TFPaint_PaintSphere( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true );
+				TFPaint_PaintSphere( pObj->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true );
 			}
 			if ( pObj->GetTeamNumber() == team )
 				continue;

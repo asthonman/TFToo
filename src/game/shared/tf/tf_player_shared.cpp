@@ -452,6 +452,7 @@ BEGIN_RECV_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 
 	RecvPropFloat( RECVINFO( m_flHolsterAnimTime ) ),
 	RecvPropFloat( RECVINFO( m_flIceUntil ) ),
+	RecvPropFloat( RECVINFO( m_flPropulsionSpeedUntil ) ),
 	RecvPropFloat( RECVINFO( m_flGreaseDebuffUntil ) ),
 	RecvPropFloat( RECVINFO( m_flGlueUntil ) ),
 	RecvPropFloat( RECVINFO( m_flRepulseUntil ) ),
@@ -505,6 +506,7 @@ BEGIN_PREDICTION_DATA_NO_BASE( CTFPlayerShared )
 	DEFINE_PRED_FIELD( m_askForBallTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flHolsterAnimTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flIceUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_FIELD( m_flPropulsionSpeedUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flGreaseDebuffUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flGlueUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flRepulseUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
@@ -662,6 +664,7 @@ BEGIN_SEND_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	
 	SendPropFloat( SENDINFO( m_flHolsterAnimTime ) ),
 	SendPropFloat( SENDINFO( m_flIceUntil ) ),
+	SendPropFloat( SENDINFO( m_flPropulsionSpeedUntil ) ),
 	SendPropFloat( SENDINFO( m_flGreaseDebuffUntil ) ),
 	SendPropFloat( SENDINFO( m_flGlueUntil ) ),
 	SendPropFloat( SENDINFO( m_flRepulseUntil ) ),
@@ -993,6 +996,7 @@ CTFPlayerShared::CTFPlayerShared()
 
 	m_flHolsterAnimTime = 0.f;
 	m_flIceUntil = 0.f;
+	m_flPropulsionSpeedUntil = 0.f;
 	m_flGreaseDebuffUntil = 0.f;
 	m_bGreaseBurn = false;
 	m_flGlueUntil = 0.f;
@@ -1023,6 +1027,20 @@ void CTFPlayerShared::AddIcePhysics( float flSeconds )
 bool CTFPlayerShared::InIcePhysics( void ) const
 {
 	return m_flIceUntil > gpGlobals->curtime;
+}
+
+void CTFPlayerShared::AddPropulsionSpeed( float flSeconds )
+{
+	if ( flSeconds <= 0.f )
+		return;
+	const float flUntil = gpGlobals->curtime + flSeconds;
+	if ( flUntil > m_flPropulsionSpeedUntil )
+		m_flPropulsionSpeedUntil = flUntil;
+}
+
+bool CTFPlayerShared::InPropulsionSpeed( void ) const
+{
+	return m_flPropulsionSpeedUntil > gpGlobals->curtime;
 }
 
 void CTFPlayerShared::AddGreaseDebuff( float flSeconds )

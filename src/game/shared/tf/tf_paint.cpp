@@ -1663,7 +1663,7 @@ static void ThinkPropulsionCoats( void )
 		TFPaint_TraceDecal( pos + Vector( 0.f, 0.f, 8.f ), pos + Vector( 0.f, 0.f, -512.f ), vec3_origin, vec3_origin, tr );
 		if ( tr.fraction < 1.f && !( tr.surface.flags & SURF_SKY ) )
 		{
-			TFPaint_PaintSphere( tr.endpos, tr.plane.normal, SPEED_POWER, 36.f, 30.f, rec.team, false );
+			TFPaint_PaintSphere( tr.endpos, tr.plane.normal, SPEED_POWER, 36.f, TF_PROPULSION_PUDDLE_TIME, rec.team, false );
 			rec.last = pos;
 		}
 	}
@@ -2662,7 +2662,7 @@ static float PropulsionCoatSeconds( CBaseEntity *pEnt, int painterTeam )
 	if ( pPlayer )
 	{
 		if ( pPlayer->GetTeamNumber() == painterTeam )
-			return 0.f;
+			return TF_PROPULSION_PUDDLE_TIME * 0.5f;
 		return tf_paint_repulse_enemy_time.GetFloat();
 	}
 
@@ -2716,6 +2716,13 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
 	if ( pPlayer )
 	{
+		if ( pPlayer->GetTeamNumber() == team )
+		{
+			pPlayer->m_Shared.AddPropulsionSpeed( seconds );
+			pPlayer->m_Shared.AddCond( TF_COND_SPEED_BOOST, seconds );
+			NotePropulsionCoat( pPlayer, team, until );
+			return true;
+		}
 		pPlayer->m_Shared.AddIcePhysics( seconds );
 		NotePropulsionCoat( pPlayer, team, until );
 		return true;

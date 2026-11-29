@@ -33,6 +33,8 @@ enum PaintPowerType
 #define TF_PAINT_STAMP_MAX	80
 #define TF_PAINT_BLOB_MAX	48
 #define TF_PAINT_ENTITY_COAT_MAX	16
+// Thrown propulsion gel. An ally coat lasts half of this.
+#define TF_PROPULSION_PUDDLE_TIME	30.f
 
 struct TFPaintContact_t
 {
@@ -138,9 +140,10 @@ bool TFPaint_ReflectOffCoated( CBaseEntity *pProj, CBaseEntity *pHit, const Vect
 // and physics props last tf_paint_repulse_ally_time. Allied buildings are skipped.
 bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter );
 
-// Propulsion gel. Enemy players, enemy buildings, and physics props lose
-// friction for the same windows repulsion uses. Allies are not coated.
-// A coated body leaves the painter's puddles behind as it moves.
+// Propulsion gel. Allies get a speed boost for half the puddle's life, and
+// that coat leaves the painter's puddles behind as they move. Enemy players,
+// enemy buildings, and physics props lose friction for the same windows
+// repulsion uses.
 bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter );
 // True while a propulsion coat is still making this entity slippery.
 bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt );

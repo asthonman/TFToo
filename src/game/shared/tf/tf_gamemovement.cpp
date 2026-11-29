@@ -234,6 +234,20 @@ static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlay
 	return team == pPlayer->GetTeamNumber();
 }
 
+// Propulsion gel's 600 is a floor. The 520 command cap does not apply, and a
+// faster bonus (haste, agility, baby face) is kept.
+static void ApplyPropulsionSpeedCap( CTFPlayer *pPlayer, CMoveData *move )
+{
+	if ( !pPlayer || !move )
+		return;
+	float flSpeed = tf_paint_speed.GetFloat();
+	const float flOwn = pPlayer->MaxSpeed();
+	if ( flOwn > flSpeed )
+		flSpeed = flOwn;
+	move->m_flMaxSpeed = flSpeed;
+	move->m_flClientMaxSpeed = flSpeed;
+}
+
 #ifdef GAME_DLL
 // CTFGameMovement is one object for every player, so the smash window cannot
 // live on it. A bounce keeps hurting enemies for a short hop after the gel.
@@ -290,15 +304,27 @@ void CTFGameMovement::PlayerMove()
 		{ mv->m_flClientMaxSpeed = mv->m_flMaxSpeed; }
 
 	UpdatePaintContact();
-	if ( tf_paint_enabled.GetBool() && player->GetGroundEntity() != NULL )
+	const bool bGrounded = player->GetGroundEntity() != NULL;
+	const bool bOnPropulsion = bGrounded && tf_paint_enabled.GetBool()
+		&& m_nPaintPower == SPEED_POWER
+		&& PaintGivesSpeed( m_nPaintPower, mv->GetAbsOrigin(), player );
+	const bool bPropulsionFast = bOnPropulsion || ( m_pTFPlayer && m_pTFPlayer->m_Shared.InPropulsionSpeed() );
+	if ( bPropulsionFast )
+		ApplyPropulsionSpeedCap( m_pTFPlayer, mv );
+
+	if ( tf_paint_enabled.GetBool() && bGrounded )
 	{
 		if ( PaintGivesSpeed( m_nPaintPower, mv->GetAbsOrigin(), player ) )
 		{
-			mv->m_flMaxSpeed = tf_paint_speed.GetFloat();
-			mv->m_flClientMaxSpeed = tf_paint_speed.GetFloat();
+			// Grease still uses the flat 600. Propulsion was uncapped above.
+			if ( m_nPaintPower != SPEED_POWER )
+			{
+				mv->m_flMaxSpeed = tf_paint_speed.GetFloat();
+				mv->m_flClientMaxSpeed = tf_paint_speed.GetFloat();
+			}
 #ifdef GAME_DLL
 			// Allied grease or allied propulsion gel. The whip's speed-boost
-			// condition is the whoosh and the screen lines. The 600 cap
+			// condition is the whoosh and the screen lines. The gel speed
 			// above replaces its +40%. Refresh without re-adding, so the
 			// sound does not restart.
 			if ( ( m_nPaintPower == SPEED_POWER || m_nPaintPower == SIXTH_POWER ) && m_pTFPlayer )
@@ -2261,9 +2287,13 @@ void CTFGameMovement::WalkMove( void )
 	mv->m_vecVelocity.z = 0;
 
 	float flAccelerate = sv_accelerate.GetFloat();
-	if ( PaintGivesSpeed( m_nPaintPower, mv->GetAbsOrigin(), player ) && flWishSpeed > 0.f )
+	const bool bOnSpeedGel = PaintGivesSpeed( m_nPaintPower, mv->GetAbsOrigin(), player );
+	const bool bPropulsionFast = ( m_pTFPlayer && m_pTFPlayer->m_Shared.InPropulsionSpeed() )
+		|| ( bOnSpeedGel && m_nPaintPower == SPEED_POWER );
+	if ( ( bOnSpeedGel || bPropulsionFast ) && flWishSpeed > 0.f )
 	{
-		flAccelerate = tf_paint_speed_accel.GetFloat();
+		if ( bOnSpeedGel )
+			flAccelerate = tf_paint_speed_accel.GetFloat();
 		const float flInput = sqrtf( ( flForwardMove * flForwardMove ) + ( flSideMove * flSideMove ) );
 		const float flFull = cl_forwardspeed.GetFloat();
 		if ( flFull > 0.f && flInput + 1.f >= flFull && flWishSpeed < mv->m_flMaxSpeed )
