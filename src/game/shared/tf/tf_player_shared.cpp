@@ -452,6 +452,7 @@ BEGIN_RECV_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 
 	RecvPropFloat( RECVINFO( m_flHolsterAnimTime ) ),
 	RecvPropFloat( RECVINFO( m_flIceUntil ) ),
+	RecvPropFloat( RECVINFO( m_flGreaseDebuffUntil ) ),
 	RecvPropFloat( RECVINFO( m_flGlueUntil ) ),
 	RecvPropFloat( RECVINFO( m_flRepulseUntil ) ),
 	RecvPropBool( RECVINFO( m_bRepulseBuff ) ),
@@ -504,6 +505,7 @@ BEGIN_PREDICTION_DATA_NO_BASE( CTFPlayerShared )
 	DEFINE_PRED_FIELD( m_askForBallTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flHolsterAnimTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flIceUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_FIELD( m_flGreaseDebuffUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flGlueUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flRepulseUntil, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bRepulseBuff, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
@@ -660,6 +662,7 @@ BEGIN_SEND_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	
 	SendPropFloat( SENDINFO( m_flHolsterAnimTime ) ),
 	SendPropFloat( SENDINFO( m_flIceUntil ) ),
+	SendPropFloat( SENDINFO( m_flGreaseDebuffUntil ) ),
 	SendPropFloat( SENDINFO( m_flGlueUntil ) ),
 	SendPropFloat( SENDINFO( m_flRepulseUntil ) ),
 	SendPropBool( SENDINFO( m_bRepulseBuff ) ),
@@ -990,6 +993,8 @@ CTFPlayerShared::CTFPlayerShared()
 
 	m_flHolsterAnimTime = 0.f;
 	m_flIceUntil = 0.f;
+	m_flGreaseDebuffUntil = 0.f;
+	m_bGreaseBurn = false;
 	m_flGlueUntil = 0.f;
 	m_flRepulseUntil = 0.f;
 	m_bRepulseBuff = false;
@@ -1018,6 +1023,21 @@ void CTFPlayerShared::AddIcePhysics( float flSeconds )
 bool CTFPlayerShared::InIcePhysics( void ) const
 {
 	return m_flIceUntil > gpGlobals->curtime;
+}
+
+void CTFPlayerShared::AddGreaseDebuff( float flSeconds )
+{
+	AddIcePhysics( flSeconds );
+	if ( flSeconds <= 0.f )
+		return;
+	const float flUntil = gpGlobals->curtime + flSeconds;
+	if ( flUntil > m_flGreaseDebuffUntil )
+		m_flGreaseDebuffUntil = flUntil;
+}
+
+bool CTFPlayerShared::InGreaseDebuff( void ) const
+{
+	return m_flGreaseDebuffUntil > gpGlobals->curtime;
 }
 
 void CTFPlayerShared::AddGlue( float flSeconds )
@@ -3108,7 +3128,7 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 		{
 			// Burn the player, unless this class is immune to afterburn.
 			// TF_COND_BURNING_PYRO is a burn that ignores that immunity.
-			if ( !m_pOuter->GetPlayerClass()->GetData()->IsAfterburnImmune() || InCond( TF_COND_BURNING_PYRO ) )
+			if ( !m_pOuter->GetPlayerClass()->GetData()->IsAfterburnImmune() || InCond( TF_COND_BURNING_PYRO ) || m_bGreaseBurn )
 			{
 				float flBurnDamage = TF_BURNING_DMG;
 				int nKillType = TF_DMG_CUSTOM_BURNING;
@@ -4837,7 +4857,7 @@ void CTFPlayerShared::OnRemoveRocketPack( void )
 void CTFPlayerShared::OnRemoveBurningPyro( void )
 {
 #ifdef GAME_DLL
-	if ( m_pOuter->GetPlayerClass()->GetData()->IsAfterburnImmune() && InCond( TF_COND_BURNING ) )
+	if ( m_pOuter->GetPlayerClass()->GetData()->IsAfterburnImmune() && InCond( TF_COND_BURNING ) && !m_bGreaseBurn )
 	{
 		RemoveCond( TF_COND_BURNING );
 	}
@@ -4890,6 +4910,39 @@ void CTFPlayerShared::ApplyRocketPackStun( float flStunDuration )
 //-----------------------------------------------------------------------------
 // Purpose: Central place to handle specific effects/events when a player attacks
 //-----------------------------------------------------------------------------
+static void ApplyIcePrimarySelfKnockback( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer || !pPlayer->m_Shared.InIcePhysics() )
+		return;
+	// One shove per time off the ground, same as the Force-A-Nature.
+	if ( pPlayer->m_Shared.m_bScattergunJump )
+		return;
+
+	CTFWeaponBase *pWeapon = pPlayer->GetActiveTFWeapon();
+	if ( !pWeapon || pWeapon->GetSlot() != 0 )
+		return;
+
+	if ( TFGameRules() && TFGameRules()->State_Get() == GR_STATE_PREROUND )
+		return;
+
+	pPlayer->m_Shared.m_bScattergunJump = true;
+	pPlayer->m_Shared.StunPlayer( 0.3f, 1.f, TF_STUN_MOVEMENT | TF_STUN_MOVEMENT_FORWARD_ONLY );
+
+	VMatrix mtxPlayer;
+	mtxPlayer.SetupMatrixOrgAngles( pPlayer->GetAbsOrigin(), pPlayer->EyeAngles() );
+	Vector vecAbsVelocity = pPlayer->GetAbsVelocity();
+	Vector vecAbsVelocityAsPoint = vecAbsVelocity + pPlayer->GetAbsOrigin();
+	Vector vecLocalVelocity = mtxPlayer.VMul4x3Transpose( vecAbsVelocityAsPoint );
+
+	vecLocalVelocity.x = -300;
+
+	vecAbsVelocityAsPoint = mtxPlayer.VMul4x3( vecLocalVelocity );
+	vecAbsVelocity = vecAbsVelocityAsPoint - pPlayer->GetAbsOrigin();
+	pPlayer->SetAbsVelocity( vecAbsVelocity );
+	pPlayer->ApplyAbsVelocityImpulse( Vector( 0, 0, 50.f ) );
+	pPlayer->RemoveFlag( FL_ONGROUND );
+}
+
 void CTFPlayerShared::OnAttack( void )
 {
 	if ( InCond( TF_COND_ENERGY_BUFF ) )
@@ -4901,6 +4954,10 @@ void CTFPlayerShared::OnAttack( void )
 			AddCond( TF_COND_MARKEDFORDEATH_SILENT, flMarkedForDeathTime );
 		}
 	}
+
+	// Grease and propulsion gel both ice the body. A primary shot then
+	// knocks the shooter back the way the Force-A-Nature does.
+	ApplyIcePrimarySelfKnockback( m_pOuter );
 }
 
 #ifdef GAME_DLL
@@ -6856,8 +6913,12 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 	if ( InCond( TF_COND_PHASE ) || InCond( TF_COND_PASSTIME_INTERCEPTION ) )
 		return;
 
-	// Afterburn-immune classes don't burn persistently or take persistent burning damage, but we show brief burn effect so attacker can tell they hit
-	bool bAfterburnImmune = m_pOuter->GetPlayerClass()->GetData()->IsAfterburnImmune();
+	// Afterburn-immune classes don't burn persistently or take persistent burning damage, but we show brief burn effect so attacker can tell they hit.
+	// Enemy grease ignores that, and Darwin's, and any other afterburn immunity.
+	const bool bGreaseBurn = InGreaseDebuff() || m_bGreaseBurn;
+	bool bAfterburnImmune = false;
+	if ( !bGreaseBurn )
+		bAfterburnImmune = m_pOuter->GetPlayerClass()->GetData()->IsAfterburnImmune();
 	if ( bAfterburnImmune )
 	{
 		bAfterburnImmune = !InCond( TF_COND_BURNING_PYRO );
@@ -6894,6 +6955,8 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 
 	int bAfterburnImmunity = bAfterburnImmune;
 
+	if ( !bGreaseBurn )
+	{
 	// Check my weapon
 	if ( !bAfterburnImmunity )
 	{
@@ -6952,6 +7015,7 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 			}
 		}
 	}
+	}
 
 	// check afterburn duration
 	float flFlameLife = pWeapon ? pWeapon->GetAfterburnRateOnHit() : 0.f;
@@ -6966,8 +7030,14 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 	
 	CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pWeapon, flFlameLife, mult_wpn_burntime );
 
-	// flame immunity will always have a fixed duration
-	if ( bAfterburnImmunity )
+	// Enemy grease always applies the full afterburn, immunity or not.
+	if ( InGreaseDebuff() )
+	{
+		m_bGreaseBurn = true;
+		m_flAfterburnDuration = tf_afterburn_max_duration;
+		AddCond( TF_COND_HEALING_DEBUFF, m_flAfterburnDuration, pAttacker );
+	}
+	else if ( bAfterburnImmunity )
 	{
 		m_flAfterburnDuration = flFlameLife;
 	}
@@ -7120,6 +7190,7 @@ void CTFPlayerShared::OnRemoveBurning( void )
 	m_hBurnAttacker = NULL;
 	m_hOriginalBurnAttacker = NULL;
 	m_hBurnWeapon = NULL;
+	m_bGreaseBurn = false;
 
 	m_pOuter->ClearBurnFromBehindAttackers();
 

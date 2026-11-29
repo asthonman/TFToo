@@ -223,7 +223,8 @@ CTFGameMovement::CTFGameMovement()
 }
 
 //----------------------------------------------------------------------------------------
-// Grease (SIXTH_POWER) speeds the painter's team. An unowned coat does too.
+// Grease (SIXTH_POWER) speeds whoever is on the painter's team. Not that team
+// means the other team, so they get the ice instead.
 // Propulsion gel (SPEED_POWER) speeds everyone.
 //----------------------------------------------------------------------------------------
 static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlayer )
@@ -233,7 +234,7 @@ static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlay
 	if ( power != SIXTH_POWER || !pPlayer )
 		return false;
 	const int team = TFPaint_QueryStampTeam( origin, SIXTH_POWER );
-	return team < TF_TEAM_RED || team == pPlayer->GetTeamNumber();
+	return team == pPlayer->GetTeamNumber();
 }
 
 #ifdef GAME_DLL
@@ -321,7 +322,7 @@ void CTFGameMovement::PlayerMove()
 		{
 			// Enemy grease. Refresh while a foot is on it, then a short slide after.
 			if ( m_pTFPlayer )
-				m_pTFPlayer->m_Shared.AddIcePhysics( 0.35f );
+				m_pTFPlayer->m_Shared.AddGreaseDebuff( 0.35f );
 		}
 		else if ( m_nPaintPower == PORTAL_POWER )
 		{
@@ -330,9 +331,9 @@ void CTFGameMovement::PlayerMove()
 		}
 		else if ( m_nPaintPower == SEVENTH_POWER && m_pTFPlayer )
 		{
-			// Enemy glue. An unowned puddle slows everyone. Refresh while a foot is on it.
+			// Enemy glue. Not the painter's team, so it is the other team.
 			const int team = TFPaint_QueryStampTeam( mv->GetAbsOrigin(), SEVENTH_POWER );
-			if ( team < TF_TEAM_RED || team != m_pTFPlayer->GetTeamNumber() )
+			if ( team != m_pTFPlayer->GetTeamNumber() )
 				m_pTFPlayer->m_Shared.AddGlue( 0.35f );
 		}
 		else if ( m_nPaintPower == EIGHTH_POWER && m_pTFPlayer )
@@ -357,7 +358,7 @@ void CTFGameMovement::PlayerMove()
 			// Power putty. Only the team that threw it. A splash coat is
 			// longer and is not shortened by standing here.
 			const int team = TFPaint_QueryStampTeam( mv->GetAbsOrigin(), NINTH_POWER );
-			if ( team >= TF_TEAM_RED && team == m_pTFPlayer->GetTeamNumber() )
+			if ( team == m_pTFPlayer->GetTeamNumber() )
 			{
 				if ( m_pTFPlayer->m_Shared.InCond( TF_COND_POWER_PUTTY ) )
 				{

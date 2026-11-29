@@ -168,6 +168,8 @@ void CTFCompoundBow::LaunchGrenade( void )
 	SetInternalChargeBeginTime( 0 );
 	m_bArrowAlight = false;
 
+	pPlayer->m_Shared.OnAttack();
+
 	// The bow doesn't actually reload, it instead uses the AE_WPN_INCREMENTAMMO anim event in the fire to reload the clip.
 	// We need to reset this bool each time we fire so that anim event works.
 	m_bReloadedThroughAnimEvent = false;

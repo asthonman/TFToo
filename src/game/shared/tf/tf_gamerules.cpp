@@ -6463,6 +6463,38 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 		}
 	}
 
+	// Enemy grease: ordinary fire is a minicrit. Fire that was already a minicrit
+	// becomes a full crit. A full crit stays a full crit, and is not shown as a minicrit.
+	if ( pVictim && pAttacker != pVictimBaseEntity && pVictim->m_Shared.InGreaseDebuff()
+		&& ( bitsDamage & ( DMG_BURN | DMG_IGNITE ) ) )
+	{
+		const bool bFullCrit = ( info.GetCritType() == CTakeDamageInfo::CRIT_FULL )
+			|| ( bitsDamage & DMG_CRITICAL ) != 0;
+		if ( bFullCrit )
+		{
+			// Crit type wins over the minicrit multiplier later in this function.
+			// Leave a full crit as a full crit, including the damage number.
+			if ( info.GetCritType() != CTakeDamageInfo::CRIT_FULL )
+				info.SetCritType( CTakeDamageInfo::CRIT_FULL );
+			if ( eBonusEffect == kBonusEffect_MiniCrit )
+				eBonusEffect = kBonusEffect_Crit;
+		}
+		else if ( info.GetCritType() == CTakeDamageInfo::CRIT_MINI )
+		{
+			info.SetCritType( CTakeDamageInfo::CRIT_FULL );
+			eBonusEffect = kBonusEffect_Crit;
+			bitsDamage |= DMG_CRITICAL;
+			info.AddDamageType( DMG_CRITICAL );
+			bAllSeeCrit = true;
+		}
+		else
+		{
+			bAllSeeCrit = true;
+			info.SetCritType( CTakeDamageInfo::CRIT_MINI );
+			eBonusEffect = kBonusEffect_MiniCrit;
+		}
+	}
+
 	if ( info.GetDamageCustom() == TF_DMG_CUSTOM_BOOTS_STOMP )
 	{
 		eBonusEffect = kBonusEffect_Stomp;

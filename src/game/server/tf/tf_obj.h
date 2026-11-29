@@ -131,7 +131,7 @@ public:
 	virtual bool	IsUpgrading( void ) const { return false; }
 	bool			MustBeBuiltOnAttachmentPoint( void ) const;
 	bool			IsCarried( void ) const { return m_bCarried; }
-	// True when an allied coat of this paint type covers the building. Team 0 counts.
+	// True when an allied coat of this paint type covers the building.
 	bool			HasAllyGel( int type ) const;
 	// Any team's coat, including enemy grease on a building a spy wants to sap.
 	bool			HasAnyGel( int type ) const;
@@ -141,6 +141,13 @@ public:
 	bool			HasSentryFireGel( void ) const;
 	// Any grease, or allied lubricant. Construction, upgrades, sappers.
 	bool			HasAnySpeedGel( void ) const;
+	// Enemy grease only. Allied coats do not make the building flammable.
+	bool			HasEnemyGrease( void ) const;
+	// Enemy grease, or a propulsion coat. Same ice that knocks a player back.
+	bool			InIcePhysics( void ) const;
+	void			ApplyIceFireRecoil( const Vector &aimDir );
+	void			IgniteFromEnemyGrease( CTFPlayer *pAttacker );
+	void			ExtinguishBurn( void );
 	// 2 while a speed gel should double build, upgrade, and sapper rate.
 	float			SpeedGelBuildScale( void ) const;
 	void			ApplyLubricant( int team, float duration );
@@ -536,8 +543,18 @@ private:
 	Vector	m_vecRepulseVel;
 	bool	m_bRepulsePhysics;
 
+	void	IceSlideThink( void );
+	Vector	m_vecIceSlide;
+	bool	m_bIceSliding;
+
 	float	m_flLubricantUntil;
 	int		m_iLubricantTeam;
+
+	float	m_flBurnUntil;
+	float	m_flNextBurnTick;
+	EHANDLE	m_hBurnAttacker;
+	bool	m_bBurningFx;
+	void	BurnThink( void );
 };
 
 extern short g_sModelIndexFireball;		// holds the index for the fireball
