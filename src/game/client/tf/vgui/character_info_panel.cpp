@@ -50,6 +50,11 @@ CCharacterInfoPanel* GetCharInfoPanel( bool bRecreate )
 	return g_CharInfoPanel;
 }
 
+CCharacterInfoPanel *GetExistingCharInfoPanel( void )
+{
+	return g_CharInfoPanel.Get();
+}
+
 CON_COMMAND( reload_char_info, "Reloads the char info panel" )
 {
 	GetCharInfoPanel( true );
@@ -427,6 +432,10 @@ void CCharacterInfoPanel::OnKeyCodePressed(vgui::KeyCode code)
 //-----------------------------------------------------------------------------
 void CCharacterInfoPanel::OnThink()
 {
+	vgui::Panel *pSync = FindChildByName( "ResetButton", true );
+	if ( pSync )
+		pSync->SetVisible( GetInspectedVanillaLoadoutClass() != TF_CLASS_UNDEFINED );
+
 	if ( g_pClientMode && g_pClientMode->GetViewport() && g_pClientMode->GetViewportAnimationController() )
 	{
 		bool bShouldBeVisible = NotificationQueue_GetNumNotifications() != 0;
@@ -446,6 +455,32 @@ void CCharacterInfoPanel::OnThink()
 			}
 		}
 	}
+}
+
+//-----------------------------------------------------------------------------
+// The sync button is only for the nine stock mercenaries, and only while
+// their loadout (not the weapon picker or the class grid) is on screen.
+//-----------------------------------------------------------------------------
+int CCharacterInfoPanel::GetInspectedVanillaLoadoutClass( void ) const
+{
+	if ( !IsVisible() || !m_pLoadoutPanel )
+		return TF_CLASS_UNDEFINED;
+	if ( m_pLoadoutPanel->GetShowingPanel() != CHAP_LOADOUT )
+		return TF_CLASS_UNDEFINED;
+
+	const int iClass = m_pLoadoutPanel->GetCurrentClassIndex();
+	if ( iClass < TF_CLASS_SCOUT || iClass > TF_CLASS_ENGINEER )
+		return TF_CLASS_UNDEFINED;
+	return iClass;
+}
+
+void CCharacterInfoPanel::RefreshInspectedClassLoadout( void )
+{
+	if ( !m_pLoadoutPanel )
+		return;
+	CClassLoadoutPanel *pClassPanel = m_pLoadoutPanel->GetClassLoadoutPanel();
+	if ( pClassPanel && pClassPanel->IsVisible() )
+		pClassPanel->UpdateModelPanels();
 }
 
 //-----------------------------------------------------------------------------

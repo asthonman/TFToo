@@ -117,6 +117,10 @@ public:
 	// Call this to set which team the class loadout should display
 	virtual void		SetDefaultTeam( int iTeam );
 
+	// Vanilla class whose loadout is on screen, or TF_CLASS_UNDEFINED.
+	int				GetInspectedVanillaLoadoutClass( void ) const;
+	void			RefreshInspectedClassLoadout( void );
+
 private:
 	void Close();
 	void NotifyListenersOfCloseEvent();
@@ -132,5 +136,8 @@ private:
 };
 
 CCheatDetectionDialog *OpenCheatDetectionDialog( vgui::Panel *pParent, const char *pszCheatMessage );
+CCharacterInfoPanel *GetCharInfoPanel( bool bRecreate );
+// NULL when the backpack is not open. Does not create the panel.
+CCharacterInfoPanel *GetExistingCharInfoPanel( void );
 
 #endif // CHARACTER_INFO_PANEL_H

@@ -53,6 +53,53 @@ using namespace GCSDK;
 #define LOCAL_LOADOUT_FILE		"cfg/local_loadout.txt"
 // Madcap through Chemist. Vanilla classes stay in local_loadout.txt.
 #define LOCAL_LOADOUT_CUSTOM_FILE	"cfg/local_loadout_custom.txt"
+// Steam's userdata local folder is not part of the game install, so a mod
+// update that replaces cfg/ does not wipe the loadout.
+#define LOCAL_LOADOUT_PATHID		"TFTOO_LOADOUT"
+
+#ifdef CLIENT_DLL
+static bool s_bLoadoutPathPersistent = false;
+
+static void EnsureLoadoutWritePath( void )
+{
+	if ( s_bLoadoutPathPersistent )
+		return;
+
+	// Don't latch a failure. Inventory subscribe can run before Steam reports
+	// a userdata folder; a later save should still move out of the mod folder.
+	if ( !g_pFullFileSystem || !steamapicontext || !steamapicontext->SteamUser() )
+		return;
+
+	char szRoot[1024];
+	szRoot[0] = 0;
+	if ( !steamapicontext->SteamUser()->GetUserDataFolder( szRoot, sizeof( szRoot ) ) || !szRoot[0] )
+		return;
+
+	// GetUserDataFolder is ".../userdata/<account>/<app>/local", outside the
+	// game install. Create tftoo under it and write the loadout files there.
+	g_pFullFileSystem->AddSearchPath( szRoot, "TFTOO_USERDATA", PATH_ADD_TO_HEAD );
+	g_pFullFileSystem->CreateDirHierarchy( "tftoo", "TFTOO_USERDATA" );
+
+	char szDir[1024];
+	V_ComposeFileName( szRoot, "tftoo", szDir, sizeof( szDir ) );
+	g_pFullFileSystem->AddSearchPath( szDir, LOCAL_LOADOUT_PATHID, PATH_ADD_TO_HEAD );
+	s_bLoadoutPathPersistent = true;
+}
+
+static const char *LoadoutPathID( void )
+{
+	EnsureLoadoutWritePath();
+	return s_bLoadoutPathPersistent ? LOCAL_LOADOUT_PATHID : "MOD";
+}
+
+static const char *LoadoutFileName( bool bCustom )
+{
+	EnsureLoadoutWritePath();
+	if ( s_bLoadoutPathPersistent )
+		return bCustom ? "local_loadout_custom.txt" : "local_loadout.txt";
+	return bCustom ? LOCAL_LOADOUT_CUSTOM_FILE : LOCAL_LOADOUT_FILE;
+}
+#endif
 
 #ifdef CLIENT_DLL
 static bool IsModLoadoutClass( int iClass )
@@ -1124,15 +1171,36 @@ void CTFPlayerInventory::LoadLocalLoadout()
 	}
 
 	KeyValues *pLoadoutKV = new KeyValues("local_loadout");
-	if (!pLoadoutKV->LoadFromFile(g_pFullFileSystem, LOCAL_LOADOUT_FILE, "MOD"))
+	const char *pszPathID = LoadoutPathID();
+	const char *pszFile = LoadoutFileName( false );
+	const char *pszCustomFile = LoadoutFileName( true );
+	bool bCopiedFromGame = false;
+	if ( !pLoadoutKV->LoadFromFile( g_pFullFileSystem, pszFile, pszPathID ) )
 	{
-		SaveLocalLoadout( true, true );
+		// A failed open can leave the keyvalues dirty. Start clean for the fallback.
+		pLoadoutKV->deleteThis();
+		pLoadoutKV = new KeyValues( "local_loadout" );
 
-		if ( !pLoadoutKV->LoadFromFile( g_pFullFileSystem, LOCAL_LOADOUT_FILE, "MOD" ) )
+		// First launch after the save moved out of the mod folder.
+		if ( s_bLoadoutPathPersistent && pLoadoutKV->LoadFromFile( g_pFullFileSystem, LOCAL_LOADOUT_FILE, "MOD" ) )
 		{
-			Warning( "Unable to parse local_loadout.txt into keyvalues.\n" );
+			bCopiedFromGame = true;
+		}
+		else
+		{
 			pLoadoutKV->deleteThis();
-			return;
+			SaveLocalLoadout( true, true );
+			pszPathID = LoadoutPathID();
+			pszFile = LoadoutFileName( false );
+			pszCustomFile = LoadoutFileName( true );
+
+			pLoadoutKV = new KeyValues( "local_loadout" );
+			if ( !pLoadoutKV->LoadFromFile( g_pFullFileSystem, pszFile, pszPathID ) )
+			{
+				Warning( "Unable to parse local_loadout.txt into keyvalues.\n" );
+				pLoadoutKV->deleteThis();
+				return;
+			}
 		}
 	}
 
@@ -1140,7 +1208,17 @@ void CTFPlayerInventory::LoadLocalLoadout()
 	// custom file is that save. Read those classes out of it once, then the
 	// next SaveLocalLoadout writes them to their own script.
 	KeyValues *pCustomKV = new KeyValues("local_loadout");
-	const bool bHasCustomFile = pCustomKV->LoadFromFile( g_pFullFileSystem, LOCAL_LOADOUT_CUSTOM_FILE, "MOD" );
+	bool bHasCustomFile = pCustomKV->LoadFromFile( g_pFullFileSystem, pszCustomFile, pszPathID );
+	if ( !bHasCustomFile && s_bLoadoutPathPersistent )
+	{
+		pCustomKV->deleteThis();
+		pCustomKV = new KeyValues( "local_loadout" );
+		if ( pCustomKV->LoadFromFile( g_pFullFileSystem, LOCAL_LOADOUT_CUSTOM_FILE, "MOD" ) )
+		{
+			bHasCustomFile = true;
+			bCopiedFromGame = true;
+		}
+	}
 
 	KeyValues *pActivePresetKV = pLoadoutKV->FindKey("active_preset");
 	KeyValues *pCustomActiveKV = bHasCustomFile ? pCustomKV->FindKey("active_preset") : NULL;
@@ -1238,7 +1316,7 @@ void CTFPlayerInventory::LoadLocalLoadout()
 	pLoadoutKV->deleteThis();
 	pCustomKV->deleteThis();
 
-	if ( bHealedEmptyClass || bMigratedCustom )
+	if ( bHealedEmptyClass || bMigratedCustom || bCopiedFromGame )
 		SaveLocalLoadout();
 
 	GTFGCClientSystem()->LocalInventoryChanged();
@@ -1246,8 +1324,9 @@ void CTFPlayerInventory::LoadLocalLoadout()
 
 //-----------------------------------------------------------------------------
 // Purpose: If we are in mod mode, we track loadout changes locally.
-// Vanilla classes stay in cfg/local_loadout.txt. Madcap through Guard Dog
-// are written to cfg/local_loadout_custom.txt.
+// Written under Steam userdata/<account>/<app>/local/tftoo so replacing the
+// game folder does not wipe it. Vanilla classes and custom classes are
+// separate files. If Steam is unavailable, this falls back to cfg/ in the mod.
 //-----------------------------------------------------------------------------
 void CTFPlayerInventory::SaveLocalLoadout( bool bReset, bool bDefaultToGC )
 {
@@ -1319,8 +1398,11 @@ void CTFPlayerInventory::SaveLocalLoadout( bool bReset, bool bDefaultToGC )
 		}
 	}
 
-	pLoadoutKV->SaveToFile(g_pFullFileSystem, LOCAL_LOADOUT_FILE, "MOD");
-	pCustomKV->SaveToFile(g_pFullFileSystem, LOCAL_LOADOUT_CUSTOM_FILE, "MOD");
+	const char *pszPathID = LoadoutPathID();
+	if ( !pLoadoutKV->SaveToFile( g_pFullFileSystem, LoadoutFileName( false ), pszPathID ) )
+		Warning( "Unable to save local_loadout.txt (%s).\n", pszPathID );
+	if ( !pCustomKV->SaveToFile( g_pFullFileSystem, LoadoutFileName( true ), pszPathID ) )
+		Warning( "Unable to save local_loadout_custom.txt (%s).\n", pszPathID );
 
 	pLoadoutKV->deleteThis();
 	pCustomKV->deleteThis();
@@ -2451,6 +2533,44 @@ CON_COMMAND( load_itempreset, "Equip all items for a given preset on the player.
 #endif	// TF_CLIENT_DLL
 
 #if defined( TF_CLIENT_DLL ) && INVENTORY_VIA_WEBAPI
+static bool LocalLoadoutItemFits( CTFPlayerInventory *pInv, int iClass, int iSlot, itemid_t uItemId )
+{
+	if ( !pInv || uItemId == LOADOUT_SLOT_USE_BASE_ITEM || uItemId == INVALID_ITEM_ID )
+		return false;
+
+	CEconItemView *pItem = pInv->GetInventoryItemByItemID( uItemId );
+	if ( !pItem || !pItem->GetStaticData() )
+		return false;
+	if ( !pItem->GetStaticData()->CanBeUsedByClass( iClass ) )
+		return false;
+	return ItemFitsLoadoutSlot( pItem->GetStaticData(), iClass, iSlot );
+}
+
+void CTFPlayerInventory::SyncClassLoadoutFromTF2( int iClass )
+{
+	if ( iClass < TF_CLASS_SCOUT || iClass > TF_CLASS_ENGINEER )
+		return;
+
+	for ( int iSlot = 0; iSlot < CLASS_LOADOUT_POSITION_COUNT; ++iSlot )
+	{
+		itemid_t uItemId = m_RealTFLoadoutItems[iClass][iSlot];
+		if ( !LocalLoadoutItemFits( this, iClass, iSlot, uItemId ) )
+			uItemId = LOADOUT_SLOT_USE_BASE_ITEM;
+		EquipLocal( uItemId, (equipped_class_t)iClass, (equipped_slot_t)iSlot, false );
+	}
+}
+
+static void ConfirmSyncLoadout( bool bConfirmed, void *pContext )
+{
+	if ( !bConfirmed )
+		return;
+
+	const int iClass = (int)(intptr_t)pContext;
+	char szCmd[64];
+	V_snprintf( szCmd, sizeof( szCmd ), "reset_loadout %d\n", iClass );
+	engine->ClientCmd_Unrestricted( szCmd );
+}
+
 CON_COMMAND(save_loadout, "Save local loadout.")
 {
 	CSteamID steamID = steamapicontext->SteamUser()->GetSteamID();
@@ -2462,7 +2582,7 @@ CON_COMMAND(save_loadout, "Save local loadout.")
 	pInventory->SaveLocalLoadout();
 }
 
-CON_COMMAND(reset_loadout, "Reset local loadout to what is active on TF2.")
+CON_COMMAND(reset_loadout, "Pull a vanilla class from the TF2 loadout. Weapons that class can no longer equip become stock. No class syncs every vanilla class.")
 {
 	CSteamID steamID = steamapicontext->SteamUser()->GetSteamID();
 
@@ -2470,8 +2590,30 @@ CON_COMMAND(reset_loadout, "Reset local loadout to what is active on TF2.")
 	if (!pInventory)
 		return;
 
-	pInventory->SaveLocalLoadout(true, true);
-	pInventory->LoadLocalLoadout();
+	bool bSynced = false;
+	const int iClass = ( args.ArgC() >= 2 ) ? atoi( args[1] ) : TF_CLASS_UNDEFINED;
+	if ( args.ArgC() >= 2 )
+	{
+		if ( iClass >= TF_CLASS_SCOUT && iClass <= TF_CLASS_ENGINEER )
+		{
+			pInventory->SyncClassLoadoutFromTF2( iClass );
+			bSynced = true;
+		}
+	}
+	else
+	{
+		for ( int i = TF_CLASS_SCOUT; i <= TF_CLASS_ENGINEER; ++i )
+			pInventory->SyncClassLoadoutFromTF2( i );
+		bSynced = true;
+	}
+
+	if ( !bSynced )
+		return;
+
+	pInventory->SaveLocalLoadout();
+	CCharacterInfoPanel *pPanel = GetExistingCharInfoPanel();
+	if ( pPanel )
+		pPanel->RefreshInspectedClassLoadout();
 }
 
 CON_COMMAND(clear_loadout, "Clear local loadout back to defaults")
@@ -2486,16 +2628,17 @@ CON_COMMAND(clear_loadout, "Clear local loadout back to defaults")
 	pInventory->LoadLocalLoadout();
 }
 
-CON_COMMAND(reset_loadout_ui, "Reset local loadout to what is active on TF2 (show confirmation)")
+CON_COMMAND(reset_loadout_ui, "Pull this vanilla class from the TF2 loadout (show confirmation)")
 {
+	CCharacterInfoPanel *pPanel = GetExistingCharInfoPanel();
+	const int iClass = pPanel ? pPanel->GetInspectedVanillaLoadoutClass() : TF_CLASS_UNDEFINED;
+	if ( iClass < TF_CLASS_SCOUT || iClass > TF_CLASS_ENGINEER )
+		return;
+
 	ShowConfirmDialog( "#TF_SDK_ResetLoadout_Title",
 		"#TF_SDK_ResetLoadout_Desc",
 		"#MessageBox_OK",
-		"#cancel", []( bool bConfirmed, void* pContext )
-		{
-			if ( bConfirmed )
-				engine->ClientCmd_Unrestricted( "reset_loadout\n" );
-		});
+		"#cancel", ConfirmSyncLoadout, NULL, (void *)(intptr_t)iClass );
 }
 
 CON_COMMAND(clear_loadout_ui, "Clear local loadout back to stock defaults (show confirmation)")
