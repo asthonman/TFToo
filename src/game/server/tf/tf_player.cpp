@@ -12962,7 +12962,7 @@ void CTFPlayer::Event_Killed( const CTakeDamageInfo &info )
 	bool bElectrocuted = false;
 	bool bDisguised = m_Shared.InCond( TF_COND_DISGUISED );
 	// we want the rag doll to burn if the player was burning and was not a pyro (who only burns momentarily)
-	bool bBurning = m_Shared.InCond( TF_COND_BURNING ) && !GetPlayerClass()->GetData()->IsAfterburnImmune();
+	bool bBurning = m_Shared.InCond( TF_COND_BURNING ) && ( !GetPlayerClass()->GetData()->IsAfterburnImmune() || m_Shared.InGreaseDebuff() || m_Shared.GreaseBurning() );
 	CTFPlayer *pOriginalBurner = m_Shared.GetOriginalBurnAttacker();
 	CTFPlayer *pLastBurner = m_Shared.GetBurnAttacker();
 

@@ -321,7 +321,7 @@ void CTFGameMovement::PlayerMove()
 		{
 			// Enemy grease. Refresh while a foot is on it, then a short slide after.
 			if ( m_pTFPlayer )
-				m_pTFPlayer->m_Shared.AddIcePhysics( 0.35f );
+				m_pTFPlayer->m_Shared.AddGreaseDebuff( 0.35f );
 		}
 		else if ( m_nPaintPower == PORTAL_POWER )
 		{

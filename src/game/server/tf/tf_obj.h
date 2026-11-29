@@ -141,6 +141,10 @@ public:
 	bool			HasSentryFireGel( void ) const;
 	// Any grease, or allied lubricant. Construction, upgrades, sappers.
 	bool			HasAnySpeedGel( void ) const;
+	// Enemy grease only. Allied coats do not make the building flammable.
+	bool			HasEnemyGrease( void ) const;
+	void			IgniteFromEnemyGrease( CTFPlayer *pAttacker );
+	void			ExtinguishBurn( void );
 	// 2 while a speed gel should double build, upgrade, and sapper rate.
 	float			SpeedGelBuildScale( void ) const;
 	void			ApplyLubricant( int team, float duration );
@@ -538,6 +542,12 @@ private:
 
 	float	m_flLubricantUntil;
 	int		m_iLubricantTeam;
+
+	float	m_flBurnUntil;
+	float	m_flNextBurnTick;
+	EHANDLE	m_hBurnAttacker;
+	bool	m_bBurningFx;
+	void	BurnThink( void );
 };
 
 extern short g_sModelIndexFireball;		// holds the index for the fireball

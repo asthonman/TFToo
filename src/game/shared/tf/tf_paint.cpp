@@ -1670,7 +1670,10 @@ void CTFPaintMap::Think( void )
 							pVictim->m_Shared.AddGlue( tf_paint_glue_time.GetFloat() );
 						else
 						{
-							pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat() );
+							if ( type == SIXTH_POWER )
+								pVictim->m_Shared.AddGreaseDebuff( tf_paint_ice_time.GetFloat() );
+							else
+								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat() );
 							pVictim->m_Shared.AddWet( 10.f );
 						}
 						PlaySplatSound( entTr.endpos );
@@ -1693,7 +1696,8 @@ void CTFPaintMap::Think( void )
 				else if ( entTr.m_pEnt->IsBaseObject() )
 				{
 					// Grease coats every building it hits. Allied coats speed the
-					// building. Enemy coats speed sappers and the red tape.
+					// building. Enemy coats speed sappers and the red tape, and
+					// let fire catch. They do not get the allied combat buffs.
 					if ( type == SIXTH_POWER )
 					{
 						const float flLife = m_flBlobCoatLife[i];

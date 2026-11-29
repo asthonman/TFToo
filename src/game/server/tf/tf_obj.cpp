@@ -37,6 +37,7 @@
 #include "tf_gamestats.h"
 #include "tf_ammo_pack.h"
 #include "tf_obj_sapper.h"
+#include "tf_paint.h"
 #include "particle_parse.h"
 #include "tf_fx.h"
 #include "trains.h"
@@ -44,7 +45,6 @@
 #include "tf_weapon_wrench.h"
 #include "tf_weapon_grenade_pipebomb.h"
 #include "tf_weapon_builder.h"
-#include "tf_paint.h"
 #include "movevars_shared.h"
 
 #include "player_vs_environment/tf_population_manager.h"
@@ -269,6 +269,10 @@ CBaseObject::CBaseObject()
 	m_bRepulsePhysics = false;
 	m_flLubricantUntil = 0.f;
 	m_iLubricantTeam = 0;
+	m_flBurnUntil = 0.f;
+	m_flNextBurnTick = 0.f;
+	m_hBurnAttacker = NULL;
+	m_bBurningFx = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -276,6 +280,7 @@ CBaseObject::CBaseObject()
 //-----------------------------------------------------------------------------
 void CBaseObject::UpdateOnRemove( void )
 {
+	ExtinguishBurn();
 	m_bDying = true;
 
 	// check for sapper crits
@@ -391,6 +396,9 @@ void CBaseObject::Precache()
 	PrecacheParticleSystem( "nutsnbolts_build" );
 	PrecacheParticleSystem( "nutsnbolts_upgrade" );
 	PrecacheParticleSystem( "nutsnbolts_repair" );
+	PrecacheParticleSystem( "burningplayer_red" );
+	PrecacheParticleSystem( "burningplayer_blue" );
+	PrecacheScriptSound( "Fire.Engulf" );
 
 	PrecacheModel( "models/weapons/w_models/w_toolbox.mdl" );
 }
@@ -628,6 +636,8 @@ void CBaseObject::BaseObjectThink( void )
 		return;
 	}
 
+	BurnThink();
+
 	// If we're building, keep going
 	if ( IsBuilding() )
 	{
@@ -714,6 +724,76 @@ bool CBaseObject::HasAnySpeedGel( void ) const
 	if ( m_flLubricantUntil <= gpGlobals->curtime )
 		return false;
 	return m_iLubricantTeam < TF_TEAM_RED || m_iLubricantTeam == GetTeamNumber();
+}
+
+bool CBaseObject::HasEnemyGrease( void ) const
+{
+	// A coat from the other team. Allied grease and an unowned splat do not count.
+	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( GetAbsOrigin(), SIXTH_POWER, 72.f );
+	if ( feet.found && feet.team >= TF_TEAM_RED && feet.team != GetTeamNumber() )
+		return true;
+	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( WorldSpaceCenter(), SIXTH_POWER, 72.f );
+	return body.found && body.team >= TF_TEAM_RED && body.team != GetTeamNumber();
+}
+
+static bool FireAttackerAlreadyMiniCrits( CTFPlayer *pAttacker )
+{
+	if ( !pAttacker )
+		return false;
+	return pAttacker->m_Shared.InCond( TF_COND_OFFENSEBUFF )
+		|| pAttacker->m_Shared.InCond( TF_COND_NOHEALINGDAMAGEBUFF )
+		|| pAttacker->m_Shared.InCond( TF_COND_ENERGY_BUFF );
+}
+
+void CBaseObject::IgniteFromEnemyGrease( CTFPlayer *pAttacker )
+{
+	if ( IsPlacing() || IsDying() || !IsAlive() )
+		return;
+	if ( ObjectType() == OBJ_ATTACHMENT_SAPPER )
+		return;
+	if ( !HasEnemyGrease() )
+		return;
+
+	m_flBurnUntil = gpGlobals->curtime + TF_BURNING_FLAME_LIFE;
+	if ( pAttacker )
+		m_hBurnAttacker = pAttacker;
+	if ( m_bBurningFx )
+		return;
+
+	m_flNextBurnTick = gpGlobals->curtime + TF_BURNING_FREQUENCY;
+	const char *pszFx = ( GetTeamNumber() == TF_TEAM_BLUE ) ? "burningplayer_blue" : "burningplayer_red";
+	DispatchParticleEffect( pszFx, PATTACH_ABSORIGIN_FOLLOW, this );
+	m_bBurningFx = true;
+	EmitSound( "Fire.Engulf" );
+}
+
+void CBaseObject::ExtinguishBurn( void )
+{
+	m_flBurnUntil = 0.f;
+	m_flNextBurnTick = 0.f;
+	m_hBurnAttacker = NULL;
+	if ( !m_bBurningFx )
+		return;
+	m_bBurningFx = false;
+	ParticleProp()->StopParticlesNamed( "burningplayer_red", false );
+	ParticleProp()->StopParticlesNamed( "burningplayer_blue", false );
+}
+
+void CBaseObject::BurnThink( void )
+{
+	if ( m_flBurnUntil <= 0.f )
+		return;
+	if ( IsDying() || !IsAlive() || GetWaterLevel() >= WL_Waist || gpGlobals->curtime >= m_flBurnUntil )
+	{
+		ExtinguishBurn();
+		return;
+	}
+	if ( gpGlobals->curtime < m_flNextBurnTick )
+		return;
+
+	m_flNextBurnTick = gpGlobals->curtime + TF_BURNING_FREQUENCY;
+	CTakeDamageInfo info( m_hBurnAttacker, m_hBurnAttacker, TF_BURNING_DMG, DMG_BURN | DMG_PREVENT_PHYSICS_FORCE, TF_DMG_CUSTOM_BURNING );
+	TakeDamage( info );
 }
 
 float CBaseObject::SpeedGelBuildScale( void ) const
@@ -2147,6 +2227,10 @@ int CBaseObject::OnTakeDamage( const CTakeDamageInfo &info )
 		}
 	}
 
+	// Enemy grease makes the building flammable. Allied grease does not.
+	if ( info.GetDamageType() & DMG_IGNITE )
+		IgniteFromEnemyGrease( ToTFPlayer( info.GetAttacker() ) );
+
 	m_AchievementData.AddDamagerToHistory( info.GetAttacker() );
 	if ( info.GetAttacker() && info.GetAttacker()->IsPlayer() )
 	{
@@ -2156,6 +2240,17 @@ int CBaseObject::OnTakeDamage( const CTakeDamageInfo &info )
 	IHasBuildPoints *pBPInterface = dynamic_cast<IHasBuildPoints*>(this);
 
 	float flDamage = info.GetDamage();
+
+	// Fire on an enemy-greased building is a minicrit. Fire that was already
+	// a minicrit, or a full crit, deals full crit damage. Buildings do not
+	// scale crits on their own, so the multiplier is applied here.
+	if ( ( info.GetDamageType() & ( DMG_BURN | DMG_IGNITE ) ) && HasEnemyGrease() )
+	{
+		CTFPlayer *pFireAttacker = ToTFPlayer( info.GetAttacker() );
+		const bool bFull = ( info.GetDamageType() & DMG_CRITICAL ) || info.GetCritType() == CTakeDamageInfo::CRIT_FULL;
+		const bool bMini = info.GetCritType() == CTakeDamageInfo::CRIT_MINI || FireAttackerAlreadyMiniCrits( pFireAttacker );
+		flDamage *= ( bFull || bMini ) ? TF_DAMAGE_CRIT_MULTIPLIER : TF_DAMAGE_MINICRIT_MULTIPLIER;
+	}
 
 	// Same adrenaline ramp as damage dealt to players. A building is never himself.
 	// Fill from the damage before that ramp, so a full bar does not triple the gain.
@@ -2610,6 +2705,7 @@ CTFAmmoPack* CBaseObject::CreateAmmoPack( const char *pchModel, int nMetal )
 //-----------------------------------------------------------------------------
 void CBaseObject::Killed( const CTakeDamageInfo &info )
 {
+	ExtinguishBurn();
 	m_bDying = true;
 
 	// Find the killer & the scorer
