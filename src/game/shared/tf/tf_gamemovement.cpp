@@ -234,16 +234,13 @@ static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlay
 	return team == pPlayer->GetTeamNumber();
 }
 
-// Propulsion gel's 600 is a floor. The 520 command cap does not apply, and a
-// faster bonus (haste, agility, baby face) is kept.
+// Allied propulsion, on the ground or still wearing the coat. Run speed is the
+// gel's 600. The ground clamp below is what this does not apply.
 static void ApplyPropulsionSpeedCap( CTFPlayer *pPlayer, CMoveData *move )
 {
 	if ( !pPlayer || !move )
 		return;
-	float flSpeed = tf_paint_speed.GetFloat();
-	const float flOwn = pPlayer->MaxSpeed();
-	if ( flOwn > flSpeed )
-		flSpeed = flOwn;
+	const float flSpeed = tf_paint_speed.GetFloat();
 	move->m_flMaxSpeed = flSpeed;
 	move->m_flClientMaxSpeed = flSpeed;
 }
@@ -2334,8 +2331,10 @@ void CTFGameMovement::WalkMove( void )
 		*/ mv->m_flMaxSpeed;
 
 	// Clamp the players speed in x,y.
+	// Propulsion gel leaves that alone, so a blast or a jump keeps its speed
+	// on the ground instead of snapping back to class speed plus modifiers.
 	float flNewSpeed = VectorLength( mv->m_vecVelocity );
-	if ( flNewSpeed > flAdjustedMaxSpeed )
+	if ( !bPropulsionFast && flNewSpeed > flAdjustedMaxSpeed )
 	{
 		float flScale = ( flAdjustedMaxSpeed / flNewSpeed );
 		mv->m_vecVelocity.x *= flScale;
@@ -2381,7 +2380,7 @@ void CTFGameMovement::WalkMove( void )
 
 			// Re-run this to prevent crazy values (clients can induce this via usercmd viewangles hacking)
 			flNewSpeed = VectorLength( mv->m_vecVelocity );
-			if ( flNewSpeed > flAdjustedMaxSpeed )
+			if ( !bPropulsionFast && flNewSpeed > flAdjustedMaxSpeed )
 			{
 				float flScale = ( flAdjustedMaxSpeed / flNewSpeed );
 				mv->m_vecVelocity.x *= flScale;

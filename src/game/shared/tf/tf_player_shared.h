@@ -512,7 +512,8 @@ public:
 	// Grease-gun ice. Absolute gpGlobals->curtime. Ground friction and accel only.
 	void	AddIcePhysics( float flSeconds );
 	bool	InIcePhysics( void ) const;
-	// Allied propulsion gel. Speed boost, and the 520 move cap is lifted.
+	// Allied propulsion gel. Speed boost for half a puddle. While it lasts,
+	// ground movement does not snap speed back to class max plus modifiers.
 	void	AddPropulsionSpeed( float flSeconds );
 	bool	InPropulsionSpeed( void ) const;
 	// Enemy grease only. Propulsion also ices, and that is not this debuff.
