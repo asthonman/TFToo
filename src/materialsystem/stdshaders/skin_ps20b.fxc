@@ -15,6 +15,7 @@
 // STATIC: "FLASHLIGHTDEPTHFILTERMODE"	"0..0"	[ps20b] [XBOX]
 // STATIC: "FASTPATH_NOBUMP"            "0..1"
 // STATIC: "BLENDTINTBYBASEALPHA"       "0..1"
+// STATIC: "DETAILTEXTURE2"				"0..1"
 
 // DYNAMIC: "WRITEWATERFOGTODESTALPHA"  "0..1"
 // DYNAMIC: "PIXELFOGTYPE"				"0..2"
@@ -59,7 +60,7 @@
 // no detail
 // no BlendTintByBaseAlpha
 
-// SKIP: $FASTPATH_NOBUMP && ( $RIMLIGHT || $DETAILTEXTURE || $PHONGWARPTEXTURE || $SELFILLUM || $BLENDTINTBYBASEALPHA )
+// SKIP: $FASTPATH_NOBUMP && ( $RIMLIGHT || $DETAILTEXTURE || $DETAILTEXTURE2 || $PHONGWARPTEXTURE || $SELFILLUM || $BLENDTINTBYBASEALPHA )
 
 
 
@@ -122,6 +123,17 @@ sampler NormalStretchSampler	: register( s12 );	// Expansion base
 sampler DetailSampler			: register( s13 );	// detail texture
 #endif
 
+#if DETAILTEXTURE2
+sampler Detail2Sampler			: register( s15 );	// gel coat mask
+// c30 is the light scale. c3 is free unless selfillum fresnel owns it, and that
+// combo never pairs with the flashlight matrix (c15).
+#if SELFILLUMFRESNEL
+const float4 g_Detail2TintBlend	: register( c15 );	// rgb tint, a blend
+#else
+const float4 g_Detail2TintBlend	: register( c3 );	// rgb tint, a blend
+#endif
+#endif
+
 sampler SelfIllumMaskSampler	: register( s14 );	// selfillummask
 
 struct PS_INPUT
@@ -178,6 +190,13 @@ float4 main( PS_INPUT i ) : COLOR
 #if DETAILTEXTURE
 	float4 detailColor = tex2D( DetailSampler, i.baseTexCoordDetailTexCoord.zw );
 	baseColor = TextureCombine( baseColor, detailColor, DETAIL_BLEND_MODE, g_SelfIllumTint_and_DetailBlendFactor.w );
+#endif
+
+#if DETAILTEXTURE2
+	// $detailScale2 lives in g_ShaderControls.y. Blend mode 2 paints the mask over the base.
+	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoordDetailTexCoord.xy * max( g_ShaderControls.y, 0.001f ) );
+	detail2Color.rgb *= g_Detail2TintBlend.rgb;
+	baseColor = TextureCombine( baseColor, detail2Color, 2, g_Detail2TintBlend.a );
 #endif
 
 	float fogFactor = CalcPixelFogFactor( PIXELFOGTYPE, g_FogParams, g_EyePos_SpecExponent.xyz, vWorldPos.xyz, vProjPos.z );

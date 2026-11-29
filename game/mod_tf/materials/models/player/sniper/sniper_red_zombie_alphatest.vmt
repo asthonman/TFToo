@@ -1,5 +1,11 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
 	"$basetexture" "models/player/sniper/sniper_red_zombie"
 	"$bumpmap" "models/player/sniper/sniper_normal"
 	"$detail" "effects/tiledfire/fireLayeredSlowTiled512.vtf"	
@@ -50,6 +56,9 @@
 		{
 			"srcVar1" "$yellow"
 			"resultVar" "$color2"
+		}
+		"GelCoat"
+		{
 		}
 	}
 }

@@ -1,5 +1,11 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
 	"$basetexture" "models\player\guard_dog/guard_dog_the_hater_red"
     $selfillum 1
     $selfillummask "models\player\guard_dog/guard_dog_the_hater_selfillum"
@@ -58,5 +64,8 @@
 		{
 			"resultVar" "$detailblendfactor"
 		}
+		"GelCoat"
+	{
 	}
+}
 }

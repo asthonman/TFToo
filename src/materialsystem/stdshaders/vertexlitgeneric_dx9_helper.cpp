@@ -26,6 +26,7 @@
 
 #include "commandbuilder.h"
 #include "convar.h"
+#include "mathlib/mathlib.h"
 #include <string.h>
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -89,6 +90,14 @@ void InitParamsVertexLitGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** para
 	InitIntParam( info.m_nReceiveFlashlight, params, 0 );
 
 	InitFloatParam( info.m_nDetailScale, params, 4.0f );
+	InitFloatParam( info.m_nDetailScale2, params, 1.0f );
+	InitFloatParam( info.m_nDetailTextureBlendFactor2, params, 0.0f );
+	InitIntParam( info.m_nDetailFrame2, params, 0 );
+	InitIntParam( info.m_nDetailTextureCombineMode2, params, 2 );
+	if ( info.m_nDetailTint2 != -1 && !params[info.m_nDetailTint2]->IsDefined() )
+	{
+		params[info.m_nDetailTint2]->SetVecValue( 1.0f, 1.0f, 1.0f );
+	}
 
 	if ( (info.m_nBlendTintByBaseAlpha != -1) && (!params[info.m_nBlendTintByBaseAlpha]->IsDefined()) )
 	{
@@ -252,6 +261,15 @@ void InitParamsVertexLitGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** para
 
 void InitVertexLitGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, bool bVertexLitGeneric, VertexLitGeneric_DX9_Vars_t &info )
 {
+	if ( info.m_nDetail2 != -1 && params[info.m_nDetail2]->IsDefined() )
+	{
+		int nDetailBlendMode2 = ( info.m_nDetailTextureCombineMode2 == -1 ) ? 2 : params[info.m_nDetailTextureCombineMode2]->GetIntValue();
+		if ( nDetailBlendMode2 == 0 )
+			pShader->LoadTexture( info.m_nDetail2 );
+		else
+			pShader->LoadTexture( info.m_nDetail2, TEXTUREFLAGS_SRGB );
+	}
+
 	// both detailed and bumped = needs skin shader (for now)
 	bool bNeedsSkinBecauseOfDetail = false;
 	
@@ -422,6 +440,11 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 	bool bHasDetailTexture = IsTextureSet( info.m_nDetail, params ) && !bTreeSway;
 	int nDetailBlendMode = bHasDetailTexture ? GetIntParam( info.m_nDetailTextureCombineMode, params ) : 0;
 	int nDetailTranslucencyTexture = -1;
+	// Second detail is the gel mask. Seamless variants don't sample it (see the pixel shader SKIP).
+	bool bHasDetailTexture2 = IsTextureSet( info.m_nDetail2, params )
+		&& !IsBoolSet( info.m_nSeamlessBase, params )
+		&& !IsBoolSet( info.m_nSeamlessDetail, params );
+	bool bDetail2Shader = bHasDetailTexture2 && ( g_pHardwareConfig->SupportsPixelShaders_2_b() || g_pHardwareConfig->HasFastVertexTextures() );
 
 	if ( bHasDetailTexture )
 	{
@@ -609,6 +632,14 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 					pShaderShadow->EnableSRGBRead( SHADER_SAMPLER2, true );
 			}
 
+			if ( bDetail2Shader )
+			{
+				pShaderShadow->EnableTexture( SHADER_SAMPLER13, true );
+				int nDetailBlendMode2 = GetIntParam( info.m_nDetailTextureCombineMode2, params, 2 );
+				if ( nDetailBlendMode2 != 0 )
+					pShaderShadow->EnableSRGBRead( SHADER_SAMPLER13, true );
+			}
+
 			if ( bHasBump || bHasDiffuseWarp )
 			{
 				pShaderShadow->EnableTexture( SHADER_SAMPLER3, true );
@@ -720,6 +751,7 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 						SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHT,  bHasFlashlight );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  bHasDetailTexture );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
+						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, bDetail2Shader );
 						SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHTDEPTHFILTERMODE, nShadowFilterMode );
 						SET_STATIC_PIXEL_SHADER_COMBO( BLENDTINTBYBASEALPHA, bBlendTintByBaseAlpha );
 						SET_STATIC_PIXEL_SHADER( vertexlit_and_unlit_generic_bump_ps20b );
@@ -737,6 +769,7 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 						SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHT,  bHasFlashlight );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  bHasDetailTexture );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
+						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, 0 );
 						SET_STATIC_PIXEL_SHADER_COMBO( BLENDTINTBYBASEALPHA, bBlendTintByBaseAlpha );
 						SET_STATIC_PIXEL_SHADER( vertexlit_and_unlit_generic_bump_ps20 );
 					}
@@ -764,6 +797,7 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 					SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHT,  bHasFlashlight );
 					SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  bHasDetailTexture );
 					SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
+					SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, bDetail2Shader );
 					SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHTDEPTHFILTERMODE, nShadowFilterMode );
 					SET_STATIC_PIXEL_SHADER_COMBO( BLENDTINTBYBASEALPHA, bBlendTintByBaseAlpha );
 					SET_STATIC_PIXEL_SHADER( vertexlit_and_unlit_generic_bump_ps30 );
@@ -821,6 +855,9 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 						SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHT,  bHasFlashlight );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  bHasDetailTexture );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
+						// ps20b non-bump combo ids are full. Another 0..1 bit overflows the signed index.
+						// SM3 (ps30) carries $detail2 for unbumped materials. Bump ps20b still has room.
+						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, 0 );
 						SET_STATIC_PIXEL_SHADER_COMBO( SEAMLESS_BASE, bSeamlessBase );
 						SET_STATIC_PIXEL_SHADER_COMBO( SEAMLESS_DETAIL, bSeamlessDetail );
 						SET_STATIC_PIXEL_SHADER_COMBO( DISTANCEALPHA, bDistanceAlpha );
@@ -848,6 +885,7 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 						SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHT,  bHasFlashlight );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  bHasDetailTexture );
 						SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
+						SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, 0 );
 						SET_STATIC_PIXEL_SHADER_COMBO( SEAMLESS_BASE, bSeamlessBase );
 						SET_STATIC_PIXEL_SHADER_COMBO( SEAMLESS_DETAIL, bSeamlessDetail );
 						SET_STATIC_PIXEL_SHADER_COMBO( DISTANCEALPHA, bDistanceAlpha );
@@ -890,6 +928,7 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 					SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHT,  bHasFlashlight );
 					SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  bHasDetailTexture );
 					SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
+					SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, bDetail2Shader );
 					SET_STATIC_PIXEL_SHADER_COMBO( SEAMLESS_BASE, bSeamlessBase );
 					SET_STATIC_PIXEL_SHADER_COMBO( SEAMLESS_DETAIL, bSeamlessDetail );
 					SET_STATIC_PIXEL_SHADER_COMBO( DISTANCEALPHA, bDistanceAlpha );
@@ -949,6 +988,10 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 			if ( bHasDetailTexture )
 			{
 				pContextData->m_SemiStaticCmdsOut.BindTexture( pShader, SHADER_SAMPLER2, info.m_nDetail, info.m_nDetailFrame );
+			}
+			if ( bDetail2Shader )
+			{
+				pContextData->m_SemiStaticCmdsOut.BindTexture( pShader, SHADER_SAMPLER13, info.m_nDetail2, info.m_nDetailFrame2 );
 			}
 			if ( bHasSelfIllum )
 			{
@@ -1203,6 +1246,10 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 				if ( bHasDetailTexture )
 				{
 					pContextData->m_SemiStaticCmdsOut.BindStandardTexture( SHADER_SAMPLER2, TEXTURE_GREY );
+				}
+				if ( bDetail2Shader )
+				{
+					pContextData->m_SemiStaticCmdsOut.BindStandardTexture( SHADER_SAMPLER13, TEXTURE_GREY );
 				}
 			}
 			
@@ -1475,6 +1522,39 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 		// Controls for lerp-style paths through shader code (bump and non-bump have use different register)
 		float vShaderControls[4] = { fPixelFogType, fWriteDepthToAlpha, fWriteWaterFogToDestAlpha, fVertexAlpha	 };
 		DynamicCmdsOut.SetPixelShaderConstant( 12, vShaderControls, 1 );
+
+		if ( bDetail2Shader )
+		{
+			float tint[3] = { 1.0f, 1.0f, 1.0f };
+			if ( info.m_nDetailTint2 != -1 )
+				params[info.m_nDetailTint2]->GetVecValue( tint, 3 );
+			float lin[4];
+			lin[0] = ( tint[0] > 1.0f ) ? tint[0] : GammaToLinear( tint[0] );
+			lin[1] = ( tint[1] > 1.0f ) ? tint[1] : GammaToLinear( tint[1] );
+			lin[2] = ( tint[2] > 1.0f ) ? tint[2] : GammaToLinear( tint[2] );
+			lin[3] = GetFloatParam( info.m_nDetailTextureBlendFactor2, params, 0.0f );
+			// c19 is unused by both the bump and non-bump pixel shaders. c30 is the light scale.
+			DynamicCmdsOut.SetPixelShaderConstant( 19, lin, 1 );
+			float flScale = GetFloatParam( info.m_nDetailScale2, params, 1.0f );
+			if ( flScale == 0.0f )
+				flScale = 1.0f;
+			if ( bHasBump )
+			{
+				// Bump selfillum fresnel owns c11. That combo hardcodes $detailScale2 to 1.
+				const bool bFresnelOwnsScale =
+					!IsTextureSet( info.m_nDetail, params ) &&
+					( !bHasFlashlight || IsX360() ) &&
+					IS_FLAG_SET( MATERIAL_VAR_SELFILLUM ) &&
+					( info.m_nSelfIllumFresnel != -1 ) &&
+					( params[info.m_nSelfIllumFresnel]->GetIntValue() != 0 );
+				if ( !bFresnelOwnsScale )
+					DynamicCmdsOut.SetPixelShaderConstant4( 11, flScale, flScale, 0.0f, 0.0f );
+			}
+			else
+			{
+				DynamicCmdsOut.SetPixelShaderConstant4( 14, flScale, flScale, 0.0f, 0.0f );
+			}
+		}
 
 		// flashlightfixme: put this in common code.
 		if ( bHasFlashlight )

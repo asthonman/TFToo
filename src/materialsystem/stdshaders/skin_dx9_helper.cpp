@@ -9,6 +9,7 @@
 #include "skin_dx9_helper.h"
 #include "convar.h"
 #include "cpp_shader_constant_register_map.h"
+#include "mathlib/mathlib.h"
 #include "skin_vs20.inc"
 #include "skin_ps20b.inc"
 #include "commandbuilder.h"
@@ -40,6 +41,8 @@ static ConVar r_rimlight( "r_rimlight", "1", FCVAR_NONE );
 //  SHADER_SAMPLER11 Compressed wrinkle normal map
 //  SHADER_SAMPLER12 Stretched wrinkle normal map
 //  SHADER_SAMPLER13 Detail texture
+//  SHADER_SAMPLER14 Self-illum mask
+//  SHADER_SAMPLER15 Second detail texture (gel coat)
 
 
 //-----------------------------------------------------------------------------
@@ -186,6 +189,15 @@ void InitSkin_DX9( CBaseVSShader *pShader, IMaterialVar** params, VertexLitGener
 			pShader->LoadTexture( info.m_nDetail, TEXTUREFLAGS_SRGB );
 	}
 
+	if ( info.m_nDetail2 != -1 && params[info.m_nDetail2]->IsDefined() )
+	{
+		int nDetailBlendMode2 = ( info.m_nDetailTextureCombineMode2 == -1 ) ? 2 : params[info.m_nDetailTextureCombineMode2]->GetIntValue();
+		if ( nDetailBlendMode2 == 0 )
+			pShader->LoadTexture( info.m_nDetail2 );
+		else
+			pShader->LoadTexture( info.m_nDetail2, TEXTUREFLAGS_SRGB );
+	}
+
 	if ( g_pConfig->UseBumpmapping() )
 	{
 		if ( (info.m_nBumpmap != -1) && params[info.m_nBumpmap]->IsDefined() )
@@ -264,6 +276,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 
 	float fBlendFactor=( info.m_nDetailTextureBlendFactor == -1 )? 1 : params[info.m_nDetailTextureBlendFactor]->GetFloatValue();
 	bool hasDetailTexture = ( info.m_nDetail != -1 ) && params[info.m_nDetail]->IsTexture();
+	bool hasDetailTexture2 = ( info.m_nDetail2 != -1 ) && params[info.m_nDetail2]->IsTexture();
 	int nDetailBlendMode = ( hasDetailTexture && info.m_nDetailTextureCombineMode != -1 ) ? params[info.m_nDetailTextureCombineMode]->GetIntValue() : 0;
 
 	bool bBlendTintByBaseAlpha = IsBoolSet( info.m_nBlendTintByBaseAlpha, params ) && !bHasSelfIllum;	// Pixel shader can't do both BLENDTINTBYBASEALPHA and SELFILLUM, so let selfillum win
@@ -302,6 +315,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			(! bHasPhongWarp ) && 
 			(! bHasRimLight ) && 
 			(! hasDetailTexture ) &&
+			(! hasDetailTexture2 ) &&
 			bCanUseBaseAlphaPhongMaskFastPath &&
 			(! bHasSelfIllum ) &&
 			(! bBlendTintByBaseAlpha );
@@ -416,6 +430,14 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 				pShaderShadow->EnableSRGBRead( SHADER_SAMPLER13, true );
 		}
 
+		if ( hasDetailTexture2 )
+		{
+			pShaderShadow->EnableTexture( SHADER_SAMPLER15, true );
+			int nDetailBlendMode2 = ( info.m_nDetailTextureCombineMode2 != -1 ) ? params[info.m_nDetailTextureCombineMode2]->GetIntValue() : 2;
+			if ( nDetailBlendMode2 != 0 )
+				pShaderShadow->EnableSRGBRead( SHADER_SAMPLER15, true );
+		}
+
 		if ( bHasSelfIllum )
 		{
 			pShaderShadow->EnableTexture( SHADER_SAMPLER14, true );
@@ -465,6 +487,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			SET_STATIC_PIXEL_SHADER_COMBO( PHONGWARPTEXTURE, bHasPhongWarp && bHasPhong );
 			SET_STATIC_PIXEL_SHADER_COMBO( WRINKLEMAP, bHasBaseTextureWrinkle || bHasBumpWrinkle );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  hasDetailTexture );
+			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, hasDetailTexture2 );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
 			SET_STATIC_PIXEL_SHADER_COMBO( RIMLIGHT, bHasRimLight );
 			SET_STATIC_PIXEL_SHADER_COMBO( CUBEMAP, bHasEnvmap );
@@ -492,6 +515,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			SET_STATIC_PIXEL_SHADER_COMBO( PHONGWARPTEXTURE, bHasPhongWarp && bHasPhong );
 			SET_STATIC_PIXEL_SHADER_COMBO( WRINKLEMAP, bHasBaseTextureWrinkle || bHasBumpWrinkle );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  hasDetailTexture );
+			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, hasDetailTexture2 );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
 			SET_STATIC_PIXEL_SHADER_COMBO( RIMLIGHT, bHasRimLight );
 			SET_STATIC_PIXEL_SHADER_COMBO( CUBEMAP, bHasEnvmap );
@@ -600,6 +624,11 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 		if ( hasDetailTexture )
 		{
 			pShader->BindTexture( SHADER_SAMPLER13, info.m_nDetail, info.m_nDetailFrame );
+		}
+
+		if ( hasDetailTexture2 )
+		{
+			pShader->BindTexture( SHADER_SAMPLER15, info.m_nDetail2, info.m_nDetailFrame2 );
 		}
 
 		if ( bHasSelfIllum )
@@ -735,9 +764,32 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 
 		bool bHasBaseAlphaPhongMask = (info.m_nBaseMapAlphaPhongMask != -1) && ( params[info.m_nBaseMapAlphaPhongMask]->GetIntValue() != 0 );
 		float fHasBaseAlphaPhongMask = bHasBaseAlphaPhongMask ? 1 : 0;
-		// Controls for lerp-style paths through shader code
-		float vShaderControls[4] = { fHasBaseAlphaPhongMask, 0.0f/*unused*/, flTintReplacementAmount, fInvertPhongMask };
+		float flDetail2Scale = 0.0f;
+		if ( hasDetailTexture2 )
+		{
+			flDetail2Scale = ( info.m_nDetailScale2 != -1 ) ? params[info.m_nDetailScale2]->GetFloatValue() : 1.0f;
+			if ( flDetail2Scale == 0.0f )
+				flDetail2Scale = 1.0f;
+		}
+		// .y is the $detail2 UV scale. Nothing else in this shader reads it.
+		float vShaderControls[4] = { fHasBaseAlphaPhongMask, flDetail2Scale, flTintReplacementAmount, fInvertPhongMask };
 		pShaderAPI->SetPixelShaderConstant( PSREG_CONSTANT_27, vShaderControls, 1 );
+
+		if ( hasDetailTexture2 )
+		{
+			float tint[3] = { 1.0f, 1.0f, 1.0f };
+			if ( info.m_nDetailTint2 != -1 )
+				params[info.m_nDetailTint2]->GetVecValue( tint, 3 );
+			float lin[4];
+			lin[0] = ( tint[0] > 1.0f ) ? tint[0] : GammaToLinear( tint[0] );
+			lin[1] = ( tint[1] > 1.0f ) ? tint[1] : GammaToLinear( tint[1] );
+			lin[2] = ( tint[2] > 1.0f ) ? tint[2] : GammaToLinear( tint[2] );
+			lin[3] = ( info.m_nDetailTextureBlendFactor2 == -1 ) ? 0.0f : params[info.m_nDetailTextureBlendFactor2]->GetFloatValue();
+			// c30 is PSREG_LIGHT_SCALE. Selfillum fresnel uses c3 and cannot combine with the
+			// flashlight matrix at c15, so one of those two registers is always free.
+			const int nDetail2Reg = ( bHasSelfIllumFresnel && !bHasFlashlight ) ? 15 : 3;
+			pShaderAPI->SetPixelShaderConstant( nDetail2Reg, lin, 1 );
+		}
 
 		if ( hasDetailTexture )
 		{
@@ -891,6 +943,10 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			if ( hasDetailTexture )
 			{
 				pShaderAPI->BindStandardTexture( SHADER_SAMPLER13, TEXTURE_GREY );
+			}
+			if ( hasDetailTexture2 )
+			{
+				pShaderAPI->BindStandardTexture( SHADER_SAMPLER15, TEXTURE_GREY );
 			}
 
 			// turn off specularity

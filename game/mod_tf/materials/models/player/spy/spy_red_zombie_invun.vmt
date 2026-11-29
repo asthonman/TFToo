@@ -1,5 +1,11 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
 	"$basetexture"	"models/player/spy/spy_red_zombie"
 	<dx90
 	{
@@ -123,5 +129,8 @@
 
 
 
+		"GelCoat"
+		{
+		}
 	}
 }

@@ -25,6 +25,11 @@
 // STATIC: "BLENDTINTBYBASEALPHA"       "0..1"
 // STATIC: "SRGB_INPUT_ADAPTER"			"0..1"	[ps20b]
 // STATIC: "CUBEMAP_SPHERE_LEGACY"		"0..1"
+// Second detail. Appended so existing combo indices stay put when this is 0.
+// ps20b's index space cannot take another bit (it would overflow a signed combo id).
+// STATIC: "DETAILTEXTURE2"				"0..1"	[ps30]
+// STATIC: "DETAILTEXTURE2"				"0..0"	[ps20b]
+// STATIC: "DETAILTEXTURE2"				"0..0"	[ps20]
 
 // DYNAMIC: "PIXELFOGTYPE"				"0..2"
 // DYNAMIC: "LIGHTING_PREVIEW"          "0..2"	[PC]
@@ -40,6 +45,7 @@
 
 // SKIP: ($DETAILTEXTURE == 0 ) && ( $DETAIL_BLEND_MODE != 0 )
 // SKIP: ($DETAILTEXTURE == 0 ) && ( $SEAMLESS_DETAIL )
+// SKIP: ( $DETAILTEXTURE2 ) && ( $SEAMLESS_BASE || $SEAMLESS_DETAIL )
 // SKIP: ($ENVMAPMASK || $SELFILLUM_ENVMAPMASK_ALPHA) && ($SEAMLESS_BASE || $SEAMLESS_DETAIL)
 // SKIP: $BASEALPHAENVMAPMASK && $ENVMAPMASK
 // SKIP: $BASEALPHAENVMAPMASK && $SELFILLUM
@@ -174,6 +180,12 @@ const float4 g_OutlineParams : register( c9 );
 const float3 g_DetailTint : register( c10 );
 #endif
 
+#if DETAILTEXTURE2
+sampler Detail2Sampler			: register( s13 );
+const float4 g_Detail2TintBlend	: register( c19 );	// rgb tint, a blend
+const float4 g_Detail2Scale		: register( c14 );	// x = $detailScale2. c30 is the light scale.
+#endif
+
 #if DEBUG_LUXELS
 const float4 g_LuxelScale : register( c11 );
 #endif
@@ -276,6 +288,12 @@ float4 main( PS_INPUT i ) : COLOR
 #endif
 	baseColor = 
 		TextureCombine( baseColor, detailColor, DETAIL_BLEND_MODE, g_DetailBlendFactor );
+#endif
+
+#if DETAILTEXTURE2
+	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoord.xy * g_Detail2Scale.x );
+	detail2Color.rgb *= g_Detail2TintBlend.rgb;
+	baseColor = TextureCombine( baseColor, detail2Color, 2, g_Detail2TintBlend.a );
 #endif
 
 #if DISTANCEALPHA

@@ -1,10 +1,23 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
 	"$baseTexture" "models\player\locker_lady/locker_lady_arms"
 	"$basemapalphaphongmask" "1"
 	"$phong" "1"
 	"$phongexponent" "6"
 	"$phongboost" ".5"	
 	"$phongfresnelranges"	"[.7 15 20]"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
 }
 

@@ -1,5 +1,11 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
 	"$basetexture" "models/player/witch/witch_body_red"
 	"$bumpmap" "models/alaxe/tf2/actors/witch/witch_body_nm"
 
@@ -67,5 +73,8 @@
 			"resultVar" "$selfillumtint"
 		}
 
+		"GelCoat"
+	{
 	}
+}
 }

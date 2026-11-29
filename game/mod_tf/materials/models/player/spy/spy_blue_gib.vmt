@@ -1,5 +1,11 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
 	"$basetexture"	"models/player/spy/spy_blue_gib"
 	"$surfaceprop"	"flesh"
 	"$bumpmap" "models/player/spy/spy_normal"
@@ -15,4 +21,10 @@
 	"$rimlight" "1"												// To enable rim lighting (requires phong)
 	"$rimlightexponent" "4"										// Exponent for phong component of rim lighting	
 	"$rimlightboost" "2"										// Boost for ambient cube component of rim lighting
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
 }

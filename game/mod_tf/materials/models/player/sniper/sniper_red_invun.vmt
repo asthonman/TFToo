@@ -1,5 +1,11 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
 	"$basetexture"	"models/player/sniper/sniper_red_invun"
 	<dx90
 	{
@@ -121,5 +127,8 @@
 
 
 
+		"GelCoat"
+		{
+		}
 	}
 }

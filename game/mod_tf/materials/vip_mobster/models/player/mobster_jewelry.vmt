@@ -1,5 +1,11 @@
 "VertexLitGeneric"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
   "$basetexture"            "vip_mobster/models/player/mobster_jewelry"
   "$bumpmap"                "vip_mobster/models/player/mobster_jewelry_normal"
   "$phongexponenttexture"   "vip_mobster/models/player/mobster_jewelry"
@@ -60,5 +66,8 @@
       "srcVar1"   "$yellow"
       "resultVar" "$color2"
     }
-  }
+  	"GelCoat"
+	{
+	}
+}
 }

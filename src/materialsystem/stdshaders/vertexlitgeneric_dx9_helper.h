@@ -149,6 +149,15 @@ struct VertexLitGeneric_DX9_Vars_t
 	int m_nTreeSwaySpeedLerpStart;
 	int m_nTreeSwaySpeedLerpEnd;
 	int m_nTreeSwayStatic;
+
+	// Second detail layer. Gel coats use this so they do not replace $detail (burn).
+	int m_nDetail2;
+	int m_nDetailFrame2;
+	int m_nDetailScale2;
+	int m_nDetailTextureCombineMode2;
+	int m_nDetailTextureBlendFactor2;
+	int m_nDetailTextureTransform2;
+	int m_nDetailTint2;
 };
 
 void InitParamsVertexLitGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, const char *pMaterialName, bool bVertexLitGeneric, VertexLitGeneric_DX9_Vars_t &info );

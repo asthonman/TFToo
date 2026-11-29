@@ -238,8 +238,10 @@ public:
 
 	int		CoatEntIndex( int i ) const { return ( i >= 0 && i < TF_PAINT_ENTITY_COAT_MAX ) ? m_nCoatEnt[i] : 0; }
 	float	CoatDie( int i ) const { return ( i >= 0 && i < TF_PAINT_ENTITY_COAT_MAX ) ? m_flCoatDie[i] : 0.f; }
+	int		CoatType( int i ) const { return ( i >= 0 && i < TF_PAINT_ENTITY_COAT_MAX ) ? m_nCoatType[i] : 0; }
+	int		CoatTeam( int i ) const { return ( i >= 0 && i < TF_PAINT_ENTITY_COAT_MAX ) ? m_nCoatTeam[i] : 0; }
 #ifdef GAME_DLL
-	void	NoteEntityCoat( CBaseEntity *pEnt, float flUntil );
+	void	NoteEntityCoat( CBaseEntity *pEnt, float flUntil, int type, int team );
 	bool	BounceOffCoatedBody( CBaseEntity *pEnt, IPhysicsObject *pPhys );
 	bool	LaunchPhysicsProp( CBaseEntity *pEnt, IPhysicsObject *pPhys, const Vector &contact, const Vector &nOutward, const Vector &preVelocity, bool bNudge );
 #endif
@@ -260,9 +262,12 @@ private:
 
 	CNetworkArray( Vector, m_vecBlobPos, TF_PAINT_BLOB_MAX );
 	CNetworkArray( int, m_nBlobType, TF_PAINT_BLOB_MAX );
-	// Entindex of a player, building, or physics prop wearing repulsion gel. 0 is empty.
+	// Entindex of a player, building, or physics prop wearing propulsion or
+	// repulsion gel. 0 is empty. Type is the gel, team is who painted it.
 	CNetworkArray( int, m_nCoatEnt, TF_PAINT_ENTITY_COAT_MAX );
 	CNetworkArray( float, m_flCoatDie, TF_PAINT_ENTITY_COAT_MAX );
+	CNetworkArray( int, m_nCoatType, TF_PAINT_ENTITY_COAT_MAX );
+	CNetworkArray( int, m_nCoatTeam, TF_PAINT_ENTITY_COAT_MAX );
 
 	CTFPaintAtlas m_Atlas;
 
@@ -359,6 +364,8 @@ BEGIN_NETWORK_TABLE( CTFPaintMap, DT_TFPaintMap )
 	RecvPropArray3( RECVINFO_ARRAY( m_nBlobType ), RecvPropInt( RECVINFO( m_nBlobType[0] ) ) ),
 	RecvPropArray3( RECVINFO_ARRAY( m_nCoatEnt ), RecvPropInt( RECVINFO( m_nCoatEnt[0] ) ) ),
 	RecvPropArray( RecvPropFloat( RECVINFO( m_flCoatDie[0] ) ), m_flCoatDie ),
+	RecvPropArray3( RECVINFO_ARRAY( m_nCoatType ), RecvPropInt( RECVINFO( m_nCoatType[0] ) ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_nCoatTeam ), RecvPropInt( RECVINFO( m_nCoatTeam[0] ) ) ),
 #else
 	SendPropArray( SendPropVector( SENDINFO_ARRAY( m_vecStampPos ), -1, SPROP_COORD ), m_vecStampPos ),
 	SendPropArray( SendPropVector( SENDINFO_ARRAY( m_vecStampNormal ), -1, SPROP_NOSCALE ), m_vecStampNormal ),
@@ -371,6 +378,8 @@ BEGIN_NETWORK_TABLE( CTFPaintMap, DT_TFPaintMap )
 	SendPropArray3( SENDINFO_ARRAY3( m_nBlobType ), SendPropInt( SENDINFO_ARRAY( m_nBlobType ), 8, SPROP_UNSIGNED ) ),
 	SendPropArray3( SENDINFO_ARRAY3( m_nCoatEnt ), SendPropInt( SENDINFO_ARRAY( m_nCoatEnt ), 16, SPROP_UNSIGNED ) ),
 	SendPropArray( SendPropFloat( SENDINFO_ARRAY( m_flCoatDie ) ), m_flCoatDie ),
+	SendPropArray3( SENDINFO_ARRAY3( m_nCoatType ), SendPropInt( SENDINFO_ARRAY( m_nCoatType ), 8, SPROP_UNSIGNED ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_nCoatTeam ), SendPropInt( SENDINFO_ARRAY( m_nCoatTeam ), 8, SPROP_UNSIGNED ) ),
 #endif
 END_NETWORK_TABLE()
 
@@ -475,6 +484,8 @@ void CTFPaintMap::Spawn( void )
 	{
 		m_nCoatEnt.Set( i, 0 );
 		m_flCoatDie.Set( i, 0.f );
+		m_nCoatType.Set( i, 0 );
+		m_nCoatTeam.Set( i, 0 );
 	}
 	SetNextThink( gpGlobals->curtime + 0.05f );
 #else
@@ -664,7 +675,7 @@ void CTFPaintMap::DecalRepulsionCoats( void )
 	}
 	for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
 	{
-		if ( CoatDie( i ) <= gpGlobals->curtime )
+		if ( CoatDie( i ) <= gpGlobals->curtime || CoatType( i ) != BOUNCE_POWER )
 			continue;
 		CBaseEntity *pEnt = cl_entitylist->GetBaseEntity( CoatEntIndex( i ) );
 		if ( pEnt )
@@ -683,7 +694,7 @@ void CTFPaintMap::DecalRepulsionCoats( void )
 		for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
 		{
 			CBaseEntity *pCoat = cl_entitylist->GetBaseEntity( CoatEntIndex( i ) );
-			if ( pCoat == pEnt && CoatDie( i ) > die )
+			if ( pCoat == pEnt && CoatType( i ) == BOUNCE_POWER && CoatDie( i ) > die )
 				die = CoatDie( i );
 		}
 		if ( die <= gpGlobals->curtime )
@@ -2487,8 +2498,48 @@ bool TFPaint_IsRepulsionCoated( CBaseEntity *pEnt )
 		return false;
 	for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
 	{
-		if ( pMap->CoatEntIndex( i ) == idx && pMap->CoatDie( i ) > gpGlobals->curtime )
+		if ( pMap->CoatEntIndex( i ) == idx && pMap->CoatDie( i ) > gpGlobals->curtime && pMap->CoatType( i ) == BOUNCE_POWER )
 			return true;
+	}
+	return false;
+}
+
+bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team )
+{
+	type = NO_POWER;
+	team = 0;
+	if ( !pEnt || !tf_paint_enabled.GetBool() )
+		return false;
+
+	CTFPaintMap *pMap = CTFPaintMap::Get();
+	if ( !pMap )
+		return false;
+
+	CBaseEntity *pCur = pEnt;
+	for ( int hop = 0; pCur && hop < 8; ++hop )
+	{
+		const int idx = pCur->entindex();
+		if ( idx > 0 )
+		{
+			for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
+			{
+				if ( pMap->CoatEntIndex( i ) != idx || pMap->CoatDie( i ) <= gpGlobals->curtime )
+					continue;
+				const int gel = pMap->CoatType( i );
+				if ( gel != SPEED_POWER && gel != BOUNCE_POWER )
+					continue;
+				type = gel;
+				team = pMap->CoatTeam( i );
+				return true;
+			}
+		}
+
+		CBaseEntity *pNext = pCur->GetOwnerEntity();
+		if ( !pNext || pNext == pCur )
+			pNext = pCur->GetMoveParent();
+		if ( !pNext || pNext == pCur )
+			break;
+		pCur = pNext;
 	}
 	return false;
 }
@@ -2581,7 +2632,7 @@ static float RepulsionCoatSeconds( CBaseEntity *pEnt, int painterTeam )
 	return 0.f;
 }
 
-void CTFPaintMap::NoteEntityCoat( CBaseEntity *pEnt, float flUntil )
+void CTFPaintMap::NoteEntityCoat( CBaseEntity *pEnt, float flUntil, int type, int team )
 {
 	if ( !pEnt )
 		return;
@@ -2598,7 +2649,11 @@ void CTFPaintMap::NoteEntityCoat( CBaseEntity *pEnt, float flUntil )
 		const float die = m_flCoatDie[i];
 		if ( cur == idx )
 		{
-			if ( flUntil > die )
+			const int oldType = m_nCoatType[i];
+			m_nCoatType.Set( i, type );
+			m_nCoatTeam.Set( i, team );
+			// A different gel replaces the timer. The same gel only refreshes if longer.
+			if ( oldType != type || flUntil > die )
 				m_flCoatDie.Set( i, flUntil );
 			return;
 		}
@@ -2617,6 +2672,8 @@ void CTFPaintMap::NoteEntityCoat( CBaseEntity *pEnt, float flUntil )
 		slot = oldSlot;
 	m_nCoatEnt.Set( slot, idx );
 	m_flCoatDie.Set( slot, flUntil );
+	m_nCoatType.Set( slot, type );
+	m_nCoatTeam.Set( slot, team );
 }
 
 bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
@@ -2639,7 +2696,7 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 
 	CTFPaintMap *pMap = TFPaint_Ensure();
 	if ( pMap )
-		pMap->NoteEntityCoat( pEnt, until );
+		pMap->NoteEntityCoat( pEnt, until, BOUNCE_POWER, team );
 	return true;
 }
 
@@ -2713,6 +2770,10 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 		return false;
 
 	const float until = gpGlobals->curtime + seconds;
+	CTFPaintMap *pMap = TFPaint_Ensure();
+	if ( pMap )
+		pMap->NoteEntityCoat( pEnt, until, SPEED_POWER, team );
+
 	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
 	if ( pPlayer )
 	{
@@ -2893,7 +2954,7 @@ bool CTFPaintMap::BounceOffCoatedBody( CBaseEntity *pEnt, IPhysicsObject *pPhys 
 	}
 	for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
 	{
-		if ( m_flCoatDie[i] <= gpGlobals->curtime )
+		if ( m_flCoatDie[i] <= gpGlobals->curtime || m_nCoatType[i] != BOUNCE_POWER )
 			continue;
 		CBaseEntity *pOther = UTIL_EntityByIndex( m_nCoatEnt[i] );
 		if ( !pOther || pOther == pEnt )

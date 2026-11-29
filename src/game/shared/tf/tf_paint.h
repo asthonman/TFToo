@@ -131,6 +131,10 @@ bool TFPaint_ReflectProjectile( CBaseEntity *pEnt, const Vector &hitPos, const V
 // True while this player, building, or physics prop is wearing repulsion gel.
 bool TFPaint_IsRepulsionCoated( CBaseEntity *pEnt );
 
+// Propulsion or repulsion gel on this entity, or on an owner/parent (weapons,
+// cosmetics, viewmodels). type is SPEED_POWER or BOUNCE_POWER. team is the painter.
+bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team );
+
 // Bounce pProj off a coated body. Returns false if pHit is not coated or the
 // projectile is already leaving. A miss still means "do not apply the hit."
 bool TFPaint_ReflectOffCoated( CBaseEntity *pProj, CBaseEntity *pHit, const Vector &hitPos );
