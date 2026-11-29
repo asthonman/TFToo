@@ -77,8 +77,8 @@ public:
 
 	void				LoadLocalLoadout();
 	void				SaveLocalLoadout( bool bReset=false, bool bDefaultToGC=false );
-	// Copy one vanilla class from the TF2 loadout. Items that class can no
-	// longer equip are put back on the stock item for that slot.
+	// Copy one vanilla class from the TF2 loadout into every preset. Items
+	// that class can no longer equip are put back on the stock item for that slot.
 	void				SyncClassLoadoutFromTF2( int iClass );
 	bool				EquipLocalPreset(equipped_class_t unClass, equipped_preset_t unPreset);
 	int					GetActiveLocalPreset(equipped_class_t unClass) { return m_ActivePreset[unClass]; }

@@ -212,8 +212,8 @@ public:
 	virtual bool	ShouldBeActive( void );
 
 	// Sappers
-	CObjectSapper*	GetSapper( void );
-	bool			HasSapper( void );
+	CObjectSapper*	GetSapper( void ) const;
+	bool			HasSapper( void ) const;
 	bool			IsPlasmaDisabled( void );
 	void			OnAddSapper( void );
 	void			OnRemoveSapper( void );

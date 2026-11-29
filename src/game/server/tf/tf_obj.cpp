@@ -2867,18 +2867,18 @@ void CBaseObject::ChangeTeam( int iTeamNum )
 	CreateBuildPoints();
 }
 
-CObjectSapper* CBaseObject::GetSapper( void )
+CObjectSapper* CBaseObject::GetSapper( void ) const
 {
 	if ( !HasSapper() )
 		return NULL;
 
-	return dynamic_cast< CObjectSapper* >( FirstMoveChild() );
+	return dynamic_cast< CObjectSapper* >( const_cast< CBaseObject * >( this )->FirstMoveChild() );
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Return true if I have at least 1 sapper on me
 //-----------------------------------------------------------------------------
-bool CBaseObject::HasSapper( void )
+bool CBaseObject::HasSapper( void ) const
 {
 	return m_bHasSapper;
 }

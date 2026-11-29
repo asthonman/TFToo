@@ -2551,12 +2551,23 @@ void CTFPlayerInventory::SyncClassLoadoutFromTF2( int iClass )
 	if ( iClass < TF_CLASS_SCOUT || iClass > TF_CLASS_ENGINEER )
 		return;
 
+	itemid_t ids[CLASS_LOADOUT_POSITION_COUNT];
 	for ( int iSlot = 0; iSlot < CLASS_LOADOUT_POSITION_COUNT; ++iSlot )
 	{
 		itemid_t uItemId = m_RealTFLoadoutItems[iClass][iSlot];
 		if ( !LocalLoadoutItemFits( this, iClass, iSlot, uItemId ) )
 			uItemId = LOADOUT_SLOT_USE_BASE_ITEM;
+		ids[iSlot] = uItemId;
 		EquipLocal( uItemId, (equipped_class_t)iClass, (equipped_slot_t)iSlot, false );
+	}
+
+	// The TF2 snapshot is one loadout. Write it over A through D, not just
+	// the preset that happens to be selected.
+	const int nPresets = (int)GetItemSchema()->GetNumAllowedItemPresets();
+	for ( int iPreset = 0; iPreset < nPresets; ++iPreset )
+	{
+		for ( int iSlot = 0; iSlot < CLASS_LOADOUT_POSITION_COUNT; ++iSlot )
+			m_PresetItems[iPreset][iClass][iSlot] = ids[iSlot];
 	}
 }
 
@@ -2582,7 +2593,7 @@ CON_COMMAND(save_loadout, "Save local loadout.")
 	pInventory->SaveLocalLoadout();
 }
 
-CON_COMMAND(reset_loadout, "Pull a vanilla class from the TF2 loadout. Weapons that class can no longer equip become stock. No class syncs every vanilla class.")
+CON_COMMAND(reset_loadout, "Pull a vanilla class from the TF2 loadout into every preset. Items that class can no longer equip become stock. No class syncs every vanilla class.")
 {
 	CSteamID steamID = steamapicontext->SteamUser()->GetSteamID();
 
