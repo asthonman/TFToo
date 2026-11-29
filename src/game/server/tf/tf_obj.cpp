@@ -267,6 +267,8 @@ CBaseObject::CBaseObject()
 	m_flRepulseUntil = 0.f;
 	m_vecRepulseVel.Init();
 	m_bRepulsePhysics = false;
+	m_vecIceSlide.Init();
+	m_bIceSliding = false;
 	m_flLubricantUntil = 0.f;
 	m_iLubricantTeam = 0;
 	m_flBurnUntil = 0.f;
@@ -680,13 +682,11 @@ static bool ObjectQueryGel( const CBaseObject *pObj, int type, bool bAllyOnly )
 {
 	if ( !pObj )
 		return false;
-	// Grease is always shot by Red or Blue. Do not treat an unassigned splat as allied.
-	const bool bUnownedIsAlly = bAllyOnly && type != SIXTH_POWER;
 	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( pObj->GetAbsOrigin(), type, 72.f );
-	if ( feet.found && ( !bAllyOnly || ( bUnownedIsAlly && feet.team < TF_TEAM_RED ) || feet.team == pObj->GetTeamNumber() ) )
+	if ( feet.found && ( !bAllyOnly || feet.team == pObj->GetTeamNumber() ) )
 		return true;
 	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( pObj->WorldSpaceCenter(), type, 72.f );
-	return body.found && ( !bAllyOnly || ( bUnownedIsAlly && body.team < TF_TEAM_RED ) || body.team == pObj->GetTeamNumber() );
+	return body.found && ( !bAllyOnly || body.team == pObj->GetTeamNumber() );
 }
 
 bool CBaseObject::HasAllyGel( int type ) const
@@ -705,7 +705,7 @@ bool CBaseObject::HasAllySpeedGel( void ) const
 		return true;
 	if ( m_flLubricantUntil <= gpGlobals->curtime )
 		return false;
-	return m_iLubricantTeam < TF_TEAM_RED || m_iLubricantTeam == GetTeamNumber();
+	return m_iLubricantTeam == GetTeamNumber();
 }
 
 bool CBaseObject::HasSentryFireGel( void ) const
@@ -725,7 +725,7 @@ bool CBaseObject::HasAnySpeedGel( void ) const
 		return true;
 	if ( m_flLubricantUntil <= gpGlobals->curtime )
 		return false;
-	return m_iLubricantTeam < TF_TEAM_RED || m_iLubricantTeam == GetTeamNumber();
+	return m_iLubricantTeam == GetTeamNumber();
 }
 
 bool CBaseObject::HasEnemyGrease( void ) const
@@ -736,6 +736,89 @@ bool CBaseObject::HasEnemyGrease( void ) const
 		return true;
 	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( WorldSpaceCenter(), SIXTH_POWER, 72.f );
 	return body.found && body.team != GetTeamNumber();
+}
+
+bool CBaseObject::InIcePhysics( void ) const
+{
+	if ( HasEnemyGrease() )
+		return true;
+	return TFPaint_InPropulsionIce( this );
+}
+
+void CBaseObject::ApplyIceFireRecoil( const Vector &aimDir )
+{
+	if ( m_bRepulsePhysics || IsPlacing() || IsCarried() || GetMoveParent() || m_bDying || !IsAlive() )
+		return;
+	if ( !InIcePhysics() )
+		return;
+
+	Vector back( -aimDir.x, -aimDir.y, 0.f );
+	if ( back.NormalizeInPlace() < 0.1f )
+		return;
+
+	// Same backward speed a Force-A-Nature shot puts on a player. Each shot
+	// refreshes it, so the gun keeps sliding while it fires.
+	m_vecIceSlide = back * 300.f;
+	if ( m_bIceSliding )
+		return;
+
+	m_bIceSliding = true;
+	SetContextThink( &CBaseObject::IceSlideThink, gpGlobals->curtime, "IceSlideThink" );
+}
+
+void CBaseObject::IceSlideThink( void )
+{
+	if ( !m_bIceSliding )
+		return;
+
+	if ( m_bRepulsePhysics || m_bDying || !IsAlive() || IsCarried() || GetMoveParent() || IsPlacing() )
+	{
+		m_bIceSliding = false;
+		m_vecIceSlide.Init();
+		SetContextThink( NULL, 0.f, "IceSlideThink" );
+		return;
+	}
+
+	const float dt = 0.05f;
+	const float flDrag = InIcePhysics() ? 180.f : 700.f;
+	const float flSpeed = m_vecIceSlide.Length();
+	if ( flSpeed <= flDrag * dt )
+	{
+		m_bIceSliding = false;
+		m_vecIceSlide.Init();
+		SetContextThink( NULL, 0.f, "IceSlideThink" );
+		return;
+	}
+	m_vecIceSlide *= ( flSpeed - flDrag * dt ) / flSpeed;
+
+	SetContextThink( &CBaseObject::IceSlideThink, gpGlobals->curtime + dt, "IceSlideThink" );
+
+	const Vector start = GetAbsOrigin();
+	const Vector end = start + m_vecIceSlide * dt;
+	trace_t tr;
+	UTIL_TraceHull( start, end, WorldAlignMins(), WorldAlignMaxs(), MASK_SOLID, this, COLLISION_GROUP_NONE, &tr );
+
+	Vector pos = start;
+	if ( !tr.startsolid )
+	{
+		pos = ( tr.fraction < 1.f ) ? tr.endpos : end;
+		if ( tr.fraction < 1.f )
+		{
+			Vector n = tr.plane.normal;
+			n.z = 0.f;
+			if ( n.NormalizeInPlace() > 0.1f )
+				m_vecIceSlide -= n * DotProduct( m_vecIceSlide, n );
+		}
+	}
+
+	trace_t down;
+	UTIL_TraceHull( pos + Vector( 0.f, 0.f, 8.f ), pos - Vector( 0.f, 0.f, 32.f ), WorldAlignMins(), WorldAlignMaxs(), MASK_SOLID, this, COLLISION_GROUP_NONE, &down );
+	if ( !down.startsolid && down.fraction < 1.f && down.plane.normal.z > 0.7f )
+		pos = down.endpos;
+
+	SetAbsOrigin( pos );
+	if ( IPhysicsObject *pPhys = VPhysicsGetObject() )
+		pPhys->SetPosition( GetAbsOrigin(), GetAbsAngles(), true );
 }
 
 static bool FireAttackerAlreadyMiniCrits( CTFPlayer *pAttacker )
@@ -825,7 +908,7 @@ void CBaseObject::ApplyLubricant( int team, float duration )
 
 void CBaseObject::NoteEnemyRepulse( int team, float die )
 {
-	if ( team < TF_TEAM_RED || team == GetTeamNumber() )
+	if ( team == GetTeamNumber() )
 		return;
 	if ( IsPlacing() || IsCarried() || m_bDying || !IsAlive() )
 		return;

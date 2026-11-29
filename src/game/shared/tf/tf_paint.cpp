@@ -1648,8 +1648,6 @@ void CTFPaintMap::Think( void )
 			if ( bEntCloser && entTr.m_pEnt && !staticpropmgr->IsStaticProp( entTr.m_pEnt ) )
 			{
 				int team = ( packed >> 4 ) & 0x0F;
-				if ( team < TF_TEAM_RED && pOwner )
-					team = pOwner->GetTeamNumber();
 				const int type = typeNow;
 
 				if ( bRepulseShot && TFPaint_CoatWithRepulsion( entTr.m_pEnt, pOwner ) )
@@ -1664,7 +1662,8 @@ void CTFPaintMap::Think( void )
 				CTFPlayer *pVictim = ToTFPlayer( entTr.m_pEnt );
 				if ( pVictim )
 				{
-					if ( pVictim->IsAlive() )
+					// Not the painter's team, so this is the other team.
+					if ( pVictim->IsAlive() && pVictim->GetTeamNumber() != team )
 					{
 						if ( type == SEVENTH_POWER )
 							pVictim->m_Shared.AddGlue( tf_paint_glue_time.GetFloat() );
@@ -1728,9 +1727,6 @@ void CTFPaintMap::Think( void )
 			if ( TFPaint_TraceIsDecalSurface( tr, false ) )
 			{
 				int team = ( packed >> 4 ) & 0x0F;
-				CBaseEntity *pOwner = m_hBlobOwner[i].Get();
-				if ( team < TF_TEAM_RED && pOwner )
-					team = pOwner->GetTeamNumber();
 				int type = ( packed & 0x0F ) - 1;
 
 				if ( type == NO_POWER )
@@ -2015,9 +2011,7 @@ void TFPaint_SmashEnemies( CBaseEntity *pMover, const Vector &origin, const Vect
 	if ( dmg < 1.f )
 		return;
 
-	int team = pAttacker->GetTeamNumber();
-	if ( team < TF_TEAM_RED )
-		team = pMover->GetTeamNumber();
+	const int team = pAttacker->GetTeamNumber();
 
 	const float r2 = radius * radius;
 	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
@@ -2027,7 +2021,7 @@ void TFPaint_SmashEnemies( CBaseEntity *pMover, const Vector &origin, const Vect
 			continue;
 		if ( pPlayer->m_Shared.IsInvulnerable() )
 			continue;
-		if ( team >= TF_TEAM_RED && pPlayer->GetTeamNumber() == team )
+		if ( pPlayer->GetTeamNumber() == team )
 			continue;
 		if ( pPlayer->WorldSpaceCenter().DistToSqr( origin ) > r2 && pPlayer->GetAbsOrigin().DistToSqr( origin ) > r2 )
 			continue;
@@ -2051,7 +2045,7 @@ void TFPaint_SmashEnemies( CBaseEntity *pMover, const Vector &origin, const Vect
 			continue;
 		if ( pObj->m_takedamage == DAMAGE_NO )
 			continue;
-		if ( team >= TF_TEAM_RED && pObj->GetTeamNumber() == team )
+		if ( pObj->GetTeamNumber() == team )
 			continue;
 		if ( pObj->WorldSpaceCenter().DistToSqr( origin ) > r2 && pObj->GetAbsOrigin().DistToSqr( origin ) > r2 )
 			continue;
@@ -2485,14 +2479,14 @@ static float RepulsionCoatSeconds( CBaseEntity *pEnt, int painterTeam )
 	{
 		if ( !pPlayer->IsAlive() )
 			return 0.f;
-		if ( painterTeam >= TF_TEAM_RED && pPlayer->GetTeamNumber() != painterTeam )
+		if ( pPlayer->GetTeamNumber() != painterTeam )
 			return tf_paint_repulse_enemy_time.GetFloat();
 		return tf_paint_repulse_ally_time.GetFloat();
 	}
 
 	if ( pEnt->IsBaseObject() )
 	{
-		if ( painterTeam >= TF_TEAM_RED && pEnt->GetTeamNumber() == painterTeam )
+		if ( pEnt->GetTeamNumber() == painterTeam )
 			return 0.f;
 		return tf_paint_repulse_ally_time.GetFloat();
 	}
@@ -2555,7 +2549,6 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	if ( pPlayer )
 	{
 		const bool bBuff = pPlayer->IsPlayerClass( TF_CLASS_BRICK )
-			&& team >= TF_TEAM_RED
 			&& pPlayer->GetTeamNumber() == team;
 		pPlayer->m_Shared.AddRepulseGel( seconds, bBuff );
 	}
@@ -2584,14 +2577,14 @@ static float PropulsionCoatSeconds( CBaseEntity *pEnt, int painterTeam )
 	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
 	if ( pPlayer )
 	{
-		if ( painterTeam >= TF_TEAM_RED && pPlayer->GetTeamNumber() == painterTeam )
+		if ( pPlayer->GetTeamNumber() == painterTeam )
 			return 0.f;
 		return tf_paint_repulse_enemy_time.GetFloat();
 	}
 
 	if ( pEnt->IsBaseObject() )
 	{
-		if ( painterTeam >= TF_TEAM_RED && pEnt->GetTeamNumber() == painterTeam )
+		if ( pEnt->GetTeamNumber() == painterTeam )
 			return 0.f;
 		return tf_paint_repulse_ally_time.GetFloat();
 	}
@@ -2678,6 +2671,18 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 		rec.applied = true;
 	}
 	return true;
+}
+
+bool TFPaint_InPropulsionIce( CBaseEntity *pEnt )
+{
+	if ( !pEnt )
+		return false;
+	for ( int i = 0; i < s_PropulsionSlip.Count(); ++i )
+	{
+		if ( s_PropulsionSlip[i].ent.Get() == pEnt && gpGlobals->curtime < s_PropulsionSlip[i].until )
+			return true;
+	}
+	return false;
 }
 
 bool CTFPaintMap::LaunchPhysicsProp( CBaseEntity *pEnt, IPhysicsObject *pPhys, const Vector &contact, const Vector &nOutward, const Vector &preVelocity, bool bNudge )

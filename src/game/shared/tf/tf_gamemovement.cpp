@@ -223,8 +223,8 @@ CTFGameMovement::CTFGameMovement()
 }
 
 //----------------------------------------------------------------------------------------
-// Grease (SIXTH_POWER) speeds the painter's team. The grease gun is only
-// fired by Red or Blue, so an unassigned coat is not treated as friendly.
+// Grease (SIXTH_POWER) speeds whoever is on the painter's team. Not that team
+// means the other team, so they get the ice instead.
 // Propulsion gel (SPEED_POWER) speeds everyone.
 //----------------------------------------------------------------------------------------
 static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlayer )
@@ -331,9 +331,9 @@ void CTFGameMovement::PlayerMove()
 		}
 		else if ( m_nPaintPower == SEVENTH_POWER && m_pTFPlayer )
 		{
-			// Enemy glue. An unowned puddle slows everyone. Refresh while a foot is on it.
+			// Enemy glue. Not the painter's team, so it is the other team.
 			const int team = TFPaint_QueryStampTeam( mv->GetAbsOrigin(), SEVENTH_POWER );
-			if ( team < TF_TEAM_RED || team != m_pTFPlayer->GetTeamNumber() )
+			if ( team != m_pTFPlayer->GetTeamNumber() )
 				m_pTFPlayer->m_Shared.AddGlue( 0.35f );
 		}
 		else if ( m_nPaintPower == EIGHTH_POWER && m_pTFPlayer )
@@ -358,7 +358,7 @@ void CTFGameMovement::PlayerMove()
 			// Power putty. Only the team that threw it. A splash coat is
 			// longer and is not shortened by standing here.
 			const int team = TFPaint_QueryStampTeam( mv->GetAbsOrigin(), NINTH_POWER );
-			if ( team >= TF_TEAM_RED && team == m_pTFPlayer->GetTeamNumber() )
+			if ( team == m_pTFPlayer->GetTeamNumber() )
 			{
 				if ( m_pTFPlayer->m_Shared.InCond( TF_COND_POWER_PUTTY ) )
 				{

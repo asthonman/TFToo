@@ -701,7 +701,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 				continue;
 			if ( Chemist_Blocked( src, pObj->WorldSpaceCenter() ) )
 				continue;
-			if ( team >= TF_TEAM_RED && pObj->GetTeamNumber() != team )
+			if ( pObj->GetTeamNumber() != team )
 				continue;
 			pObj->ApplyLubricant( team, flTime );
 		}

@@ -1368,6 +1368,8 @@ bool CObjectSentrygun::FireRocket()
 			pProjectile->SetDamage( iDamage );
 		}
 
+		ApplyIceFireRecoil( vecAimDir );
+
 		// Setup next rocket shot
 		if ( m_bPlayerControlled )
 		{
@@ -1556,6 +1558,7 @@ bool CObjectSentrygun::Fire()
 		CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( GetOwner(), info.m_flDamage, mult_engy_sentry_damage );
 
 		FireBullets( info );
+		ApplyIceFireRecoil( vecAimDir );
 
 		// sentry gun fire 'heats up' the nav mesh around it
 		UpdateNavMeshCombatStatus();
