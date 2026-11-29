@@ -81,6 +81,7 @@ void DispatchParticleEffect( const char *pszParticleName, Vector vecOrigin, QAng
 
 
 void StopParticleEffects( CBaseEntity *pEntity );
+void StopParticleEffectsNamed( CBaseEntity *pEntity, const char *pszParticleName );
 
 
 #endif // PARTICLE_PARSE_H

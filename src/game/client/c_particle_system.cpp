@@ -279,3 +279,21 @@ void ParticleEffectStopCallback( const CEffectData &data )
 	}
 
 DECLARE_CLIENT_EFFECT( "ParticleEffectStop", ParticleEffectStopCallback );
+
+void ParticleEffectStopNamedCallback( const CEffectData &data )
+{
+	if ( !data.m_hEntity.Get() )
+		return;
+
+	C_BaseEntity *pEnt = C_BaseEntity::Instance( data.m_hEntity );
+	if ( !pEnt )
+		return;
+
+	const char *pszName = GetParticleSystemNameFromIndex( data.m_nHitBox );
+	if ( !pszName || !pszName[0] )
+		return;
+
+	pEnt->ParticleProp()->StopParticlesNamed( pszName, false );
+}
+
+DECLARE_CLIENT_EFFECT( "ParticleEffectStopNamed", ParticleEffectStopNamedCallback );

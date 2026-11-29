@@ -860,8 +860,8 @@ void CBaseObject::ExtinguishBurn( void )
 	if ( !m_bBurningFx )
 		return;
 	m_bBurningFx = false;
-	ParticleProp()->StopParticlesNamed( "burningplayer_red", false );
-	ParticleProp()->StopParticlesNamed( "burningplayer_blue", false );
+	StopParticleEffectsNamed( this, "burningplayer_red" );
+	StopParticleEffectsNamed( this, "burningplayer_blue" );
 }
 
 void CBaseObject::BurnThink( void )

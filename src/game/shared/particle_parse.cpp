@@ -534,6 +534,27 @@ void StopParticleEffects( CBaseEntity *pEntity )
 #endif
 }
 
+void StopParticleEffectsNamed( CBaseEntity *pEntity, const char *pszParticleName )
+{
+	if ( !pEntity || !pszParticleName || !pszParticleName[0] )
+		return;
+
+	CEffectData data;
+#ifdef CLIENT_DLL
+	data.m_hEntity = pEntity;
+#else
+	data.m_nEntIndex = pEntity->entindex();
+#endif
+	data.m_nHitBox = GetParticleSystemIndex( pszParticleName );
+
+#ifdef GAME_DLL
+	CReliableBroadcastRecipientFilter filter;
+	DispatchEffect( "ParticleEffectStopNamed", data, filter );
+#else
+	DispatchEffect( "ParticleEffectStopNamed", data );
+#endif
+}
+
 #ifndef CLIENT_DLL
 
 	extern CBaseEntity *GetNextCommandEntity( CBasePlayer *pPlayer, const char *name, CBaseEntity *ent );

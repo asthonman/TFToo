@@ -2673,7 +2673,7 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	return true;
 }
 
-bool TFPaint_InPropulsionIce( CBaseEntity *pEnt )
+bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt )
 {
 	if ( !pEnt )
 		return false;

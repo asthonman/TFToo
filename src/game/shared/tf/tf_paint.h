@@ -142,7 +142,7 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter );
 // friction for the same windows repulsion uses. Allies are not coated.
 bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter );
 // True while a propulsion coat is still making this entity slippery.
-bool TFPaint_InPropulsionIce( CBaseEntity *pEnt );
+bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt );
 
 // Launch a moveable physics prop off repulsion gel. nOutward points out of the
 // surface. preVelocity is the incoming speed (zero uses the object's current
