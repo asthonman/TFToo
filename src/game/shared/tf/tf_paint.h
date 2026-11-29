@@ -140,6 +140,7 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter );
 
 // Propulsion gel. Enemy players, enemy buildings, and physics props lose
 // friction for the same windows repulsion uses. Allies are not coated.
+// A coated body leaves the painter's puddles behind as it moves.
 bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter );
 // True while a propulsion coat is still making this entity slippery.
 bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt );

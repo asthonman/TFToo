@@ -59,8 +59,12 @@ CTFWeaponPaintgun::CTFWeaponPaintgun()
 
 void CTFWeaponPaintgun::ApplyColor( void )
 {
+	int team = 0;
+	if ( CTFPlayer *pOwner = GetTFPlayerOwner() )
+		team = pOwner->GetTeamNumber();
+
 	int r, g, b;
-	TFPaint_GetColor( m_nPaintType, r, g, b );
+	TFPaint_GetColor( m_nPaintType, r, g, b, team );
 	SetRenderColor( r, g, b, 255 );
 
 #ifdef CLIENT_DLL

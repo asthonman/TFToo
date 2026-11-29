@@ -710,8 +710,7 @@ bool CBaseObject::HasAllySpeedGel( void ) const
 
 bool CBaseObject::HasSentryFireGel( void ) const
 {
-	// 20% sentry fire and turn. Propulsion is ally-only here too: the puddle
-	// speeds players of either team, but it does not buff an enemy sentry.
+	// 20% sentry fire and turn. Only a puddle painted by this building's team.
 	if ( HasAllySpeedGel() )
 		return true;
 	return HasAllyGel( SPEED_POWER );
@@ -741,6 +740,13 @@ bool CBaseObject::HasEnemyGrease( void ) const
 bool CBaseObject::InIcePhysics( void ) const
 {
 	if ( HasEnemyGrease() )
+		return true;
+	// Enemy propulsion puddle. Not this building's team, so the other team.
+	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( GetAbsOrigin(), SPEED_POWER, 72.f );
+	if ( feet.found && feet.team != GetTeamNumber() )
+		return true;
+	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( WorldSpaceCenter(), SPEED_POWER, 72.f );
+	if ( body.found && body.team != GetTeamNumber() )
 		return true;
 	return TFPaint_InPropulsionIce( this );
 }

@@ -99,7 +99,18 @@ void TFPaint_GetColor( int type, int &r, int &g, int &b, int team )
 	switch ( gel )
 	{
 	case BOUNCE_POWER:	r = 0;   g = 165; b = 255; break;
-	case SPEED_POWER:	r = 255; g = 106; b = 0;   break;
+	case SPEED_POWER:
+		// Cream Spirit. RED 195 108 45, BLU 184 128 53.
+		// Not blue means the other team, same as the speed check.
+		if ( team == TF_TEAM_BLUE )
+		{
+			r = 184; g = 128; b = 53;
+		}
+		else
+		{
+			r = 195; g = 108; b = 45;
+		}
+		break;
 	case PORTAL_POWER:	r = 0;   g = 200; b = 33;  break;
 	case FIFTH_POWER:	r = 0;   g = 0;   b = 0;   break;
 	case SIXTH_POWER:
@@ -1591,6 +1602,73 @@ void CTFPaintMap::PlaySplatSound( const Vector &pos )
 	m_flNextSplatSound = gpGlobals->curtime + 0.07f;
 }
 
+// A propulsion coat drips the painter's gel. Same spacing, size, and poll
+// rate as the puddles the thrown vial leaves in the air.
+struct PropulsionCoat_t
+{
+	EHANDLE ent;
+	float until;
+	int team;
+	Vector last;
+};
+
+static CUtlVector< PropulsionCoat_t > s_PropulsionCoats;
+
+static void NotePropulsionCoat( CBaseEntity *pEnt, int team, float until )
+{
+	if ( !pEnt || until <= gpGlobals->curtime )
+		return;
+	for ( int i = 0; i < s_PropulsionCoats.Count(); ++i )
+	{
+		if ( s_PropulsionCoats[i].ent.Get() == pEnt )
+		{
+			if ( until > s_PropulsionCoats[i].until )
+				s_PropulsionCoats[i].until = until;
+			s_PropulsionCoats[i].team = team;
+			return;
+		}
+	}
+	PropulsionCoat_t rec;
+	rec.ent = pEnt;
+	rec.until = until;
+	rec.team = team;
+	rec.last = vec3_origin;
+	s_PropulsionCoats.AddToTail( rec );
+}
+
+static void ThinkPropulsionCoats( void )
+{
+	static float s_flNext = 0.f;
+	if ( gpGlobals->curtime < s_flNext )
+		return;
+	s_flNext = gpGlobals->curtime + 0.08f;
+
+	for ( int i = s_PropulsionCoats.Count() - 1; i >= 0; --i )
+	{
+		PropulsionCoat_t &rec = s_PropulsionCoats[i];
+		CBaseEntity *pEnt = rec.ent.Get();
+		CTFPlayer *pPlayer = ToTFPlayer( pEnt );
+		if ( !pPlayer || !pPlayer->IsAlive() || gpGlobals->curtime >= rec.until )
+		{
+			s_PropulsionCoats.FastRemove( i );
+			continue;
+		}
+
+		const Vector pos = pPlayer->GetAbsOrigin();
+		const bool bFirst = ( rec.last == vec3_origin );
+		if ( !bFirst && ( pos - rec.last ).LengthSqr() <= ( 20.f * 20.f ) )
+			continue;
+
+		trace_t tr;
+		TFPaint_TraceDecal( pos + Vector( 0.f, 0.f, 8.f ), pos + Vector( 0.f, 0.f, -512.f ), vec3_origin, vec3_origin, tr );
+		if ( tr.fraction < 1.f && !( tr.surface.flags & SURF_SKY ) )
+		{
+			TFPaint_PaintSphere( tr.endpos, tr.plane.normal, SPEED_POWER, 36.f, 30.f, rec.team, false );
+			rec.last = pos;
+		}
+	}
+}
+
 void CTFPaintMap::Think( void )
 {
 	SetNextThink( gpGlobals->curtime );
@@ -1671,6 +1749,11 @@ void CTFPaintMap::Think( void )
 						{
 							if ( type == SIXTH_POWER )
 								pVictim->m_Shared.AddGreaseDebuff( tf_paint_ice_time.GetFloat() );
+							else if ( type == SPEED_POWER )
+							{
+								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat() );
+								NotePropulsionCoat( pVictim, team, gpGlobals->curtime + tf_paint_ice_time.GetFloat() );
+							}
 							else
 								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat() );
 							pVictim->m_Shared.AddWet( 10.f );
@@ -1750,6 +1833,7 @@ void CTFPaintMap::Think( void )
 
 	ThinkCoats();
 	ThinkPropulsionSlip();
+	ThinkPropulsionCoats();
 	ThinkProps();
 }
 
@@ -2633,6 +2717,7 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	if ( pPlayer )
 	{
 		pPlayer->m_Shared.AddIcePhysics( seconds );
+		NotePropulsionCoat( pPlayer, team, until );
 		return true;
 	}
 

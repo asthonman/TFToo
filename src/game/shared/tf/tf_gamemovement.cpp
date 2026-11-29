@@ -223,17 +223,14 @@ CTFGameMovement::CTFGameMovement()
 }
 
 //----------------------------------------------------------------------------------------
-// Grease (SIXTH_POWER) speeds whoever is on the painter's team. Not that team
-// means the other team, so they get the ice instead.
-// Propulsion gel (SPEED_POWER) speeds everyone.
+// Grease (SIXTH_POWER) and propulsion gel (SPEED_POWER) speed whoever is on
+// the painter's team. Not that team means the other team, so they slip instead.
 //----------------------------------------------------------------------------------------
 static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlayer )
 {
-	if ( power == SPEED_POWER )
-		return true;
-	if ( power != SIXTH_POWER || !pPlayer )
+	if ( ( power != SPEED_POWER && power != SIXTH_POWER ) || !pPlayer )
 		return false;
-	const int team = TFPaint_QueryStampTeam( origin, SIXTH_POWER );
+	const int team = TFPaint_QueryStampTeam( origin, power );
 	return team == pPlayer->GetTeamNumber();
 }
 
@@ -300,7 +297,7 @@ void CTFGameMovement::PlayerMove()
 			mv->m_flMaxSpeed = tf_paint_speed.GetFloat();
 			mv->m_flClientMaxSpeed = tf_paint_speed.GetFloat();
 #ifdef GAME_DLL
-			// Allied grease, and any propulsion gel. The whip's speed-boost
+			// Allied grease or allied propulsion gel. The whip's speed-boost
 			// condition is the whoosh and the screen lines. The 600 cap
 			// above replaces its +40%. Refresh without re-adding, so the
 			// sound does not restart.
@@ -323,6 +320,12 @@ void CTFGameMovement::PlayerMove()
 			// Enemy grease. Refresh while a foot is on it, then a short slide after.
 			if ( m_pTFPlayer )
 				m_pTFPlayer->m_Shared.AddGreaseDebuff( 0.35f );
+		}
+		else if ( m_nPaintPower == SPEED_POWER )
+		{
+			// Enemy propulsion gel. Not the painter's team, so it is the other team.
+			if ( m_pTFPlayer )
+				m_pTFPlayer->m_Shared.AddIcePhysics( 0.35f );
 		}
 		else if ( m_nPaintPower == PORTAL_POWER )
 		{
