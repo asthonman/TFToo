@@ -269,10 +269,10 @@ static int JarProjectileOverride( CEconItemView *pItem )
 	static CSchemaAttributeDefHandle pAttr( "override_projectile_type" );
 	if ( !pAttr )
 		return 0;
-	int iProjectile = 0;
-	if ( !FindAttribute_UnsafeBitwiseCast<int>( pItem, pAttr, &iProjectile ) )
+	uint32 iProjectile = 0;
+	if ( !FindAttribute_UnsafeBitwiseCast<attrib_value_t>( pItem, pAttr, &iProjectile ) )
 		return 0;
-	return iProjectile;
+	return (int)iProjectile;
 }
 
 //-----------------------------------------------------------------------------

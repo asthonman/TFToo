@@ -461,7 +461,7 @@ void CCharacterInfoPanel::OnThink()
 // The sync button is only for the nine stock mercenaries, and only while
 // their loadout (not the weapon picker or the class grid) is on screen.
 //-----------------------------------------------------------------------------
-int CCharacterInfoPanel::GetInspectedVanillaLoadoutClass( void ) const
+int CCharacterInfoPanel::GetInspectedVanillaLoadoutClass( void )
 {
 	if ( !IsVisible() || !m_pLoadoutPanel )
 		return TF_CLASS_UNDEFINED;

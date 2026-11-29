@@ -118,7 +118,7 @@ public:
 	virtual void		SetDefaultTeam( int iTeam );
 
 	// Vanilla class whose loadout is on screen, or TF_CLASS_UNDEFINED.
-	int				GetInspectedVanillaLoadoutClass( void ) const;
+	int				GetInspectedVanillaLoadoutClass( void );
 	void			RefreshInspectedClassLoadout( void );
 
 private:
