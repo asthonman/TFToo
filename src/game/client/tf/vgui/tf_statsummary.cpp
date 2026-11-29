@@ -25,6 +25,7 @@
 #include "VGuiMatSurface/IMatSystemSurface.h"
 
 #include "tf_statsummary.h"
+#include <vgui_controls/ScrollableEditablePanel.h>
 #include <convar.h>
 #include "fmtstr.h"
 #include "tf_gamerules.h"
@@ -159,6 +160,8 @@ void CTFStatsSummaryPanel::Init( void )
 	m_iBarMaxWidth = 1;
 
 	m_pPlayerData = new vgui::EditablePanel( this, "statdata" );
+	m_pClassChart = NULL;
+	m_pClassChartScroll = NULL;
 	m_pInteractiveHeaders = new vgui::EditablePanel( m_pPlayerData, "InteractiveHeaders" );
 	m_pNonInteractiveHeaders = new vgui::EditablePanel( m_pPlayerData, "NonInteractiveHeaders" );
 	m_pBarChartComboBoxA = new vgui::ComboBox( m_pInteractiveHeaders, "BarChartComboA", 10, false );
@@ -404,6 +407,11 @@ void CTFStatsSummaryPanel::ApplySchemeSettings(vgui::IScheme *pScheme)
 	}
 	m_bControlsLoaded = true;
 
+	if ( m_bEmbedded )
+	{
+		SetupEmbeddedClassScroll();
+	}
+
 	// set the background image
 	UpdateMainBackground();
 
@@ -421,8 +429,8 @@ void CTFStatsSummaryPanel::ApplySchemeSettings(vgui::IScheme *pScheme)
 	}
 
 	// get the dimensions and position of a left-hand bar and a right-hand bar so we can do bar sizing later
-	Panel *pLHBar = m_pPlayerData->FindChildByName( "ClassBar1A" );
-	Panel *pRHBar = m_pPlayerData->FindChildByName( "ClassBar1B" );
+	Panel *pLHBar = m_pPlayerData->FindChildByName( "ClassBar1A", true );
+	Panel *pRHBar = m_pPlayerData->FindChildByName( "ClassBar1B", true );
 	if ( pLHBar && pRHBar )
 	{
 		int y;
@@ -939,6 +947,187 @@ void CTFStatsSummaryPanel::UpdateDialog()
 }
 
 //-----------------------------------------------------------------------------
+// The class chart is parented under the scroll panel, so it needs the same
+// dialog variables the stat panel sets on its own children.
+//-----------------------------------------------------------------------------
+void CTFStatsSummaryPanel::SetClassDialogVariable( const char *pVar, const char *pValue )
+{
+	m_pPlayerData->SetDialogVariable( pVar, pValue );
+	if ( m_pClassChart )
+		m_pClassChart->SetDialogVariable( pVar, pValue );
+}
+
+void CTFStatsSummaryPanel::SetClassDialogVariable( const char *pVar, const wchar_t *pValue )
+{
+	m_pPlayerData->SetDialogVariable( pVar, pValue );
+	if ( m_pClassChart )
+		m_pClassChart->SetDialogVariable( pVar, pValue );
+}
+
+//-----------------------------------------------------------------------------
+// Catalog stats page only. Nine class rows fit. The rest scroll.
+//-----------------------------------------------------------------------------
+void CTFStatsSummaryPanel::SetupEmbeddedClassScroll( void )
+{
+	if ( m_pClassChartScroll )
+	{
+		m_pClassChartScroll->SetParent( (Panel *)NULL );
+		m_pClassChartScroll->MarkForDeletion();
+		m_pClassChartScroll = NULL;
+		m_pClassChart = NULL;
+	}
+
+	int nClasses = 0;
+	for ( int iClass = TF_FIRST_NORMAL_CLASS; iClass <= TF_LAST_NORMAL_CLASS; iClass++ )
+	{
+		if ( iClass == TF_CLASS_CIVILIAN )
+			continue;
+		nClasses++;
+	}
+
+	int nRows = 0;
+	while ( m_pPlayerData->FindChildByName( CFmtStr( "ClassBar%dA", nRows + 1 ) ) )
+		nRows++;
+
+	if ( nClasses <= 9 || nRows < 2 )
+		return;
+
+	Panel *pBar1 = m_pPlayerData->FindChildByName( "ClassBar1A" );
+	Panel *pBar2 = m_pPlayerData->FindChildByName( "ClassBar2A" );
+	int x1, y1, x2, y2;
+	pBar1->GetPos( x1, y1 );
+	pBar2->GetPos( x2, y2 );
+	const int nPitch = y2 - y1;
+	if ( nPitch <= 0 )
+		return;
+
+	static const char *s_pszRowControls[] =
+	{
+		"ClassBarBG%dA",
+		"ClassBarBG%dB",
+		"ClassBar%dA",
+		"ClassBar%dB",
+		"ClassBarLabel%dA",
+		"ClassBarLabel%dB",
+		"ClassLabel%d",
+	};
+
+	for ( int iRow = nRows + 1; iRow <= nClasses; iRow++ )
+	{
+		const int iFrom = ( iRow & 1 ) ? 1 : 2;
+		const int nDy = ( iRow - iFrom ) * nPitch;
+
+		for ( int c = 0; c < ARRAYSIZE( s_pszRowControls ); c++ )
+		{
+			Panel *pSrc = m_pPlayerData->FindChildByName( CFmtStr( s_pszRowControls[c], iFrom ) );
+			if ( !pSrc )
+				continue;
+
+			char szName[64];
+			V_snprintf( szName, sizeof( szName ), s_pszRowControls[c], iRow );
+
+			KeyValues *pKV = new KeyValues( "Control" );
+			pSrc->GetSettings( pKV );
+			pKV->SetString( "fieldName", szName );
+
+			if ( V_strncmp( s_pszRowControls[c], "ClassBarLabel", 13 ) == 0 )
+			{
+				const char chSide = s_pszRowControls[c][ V_strlen( s_pszRowControls[c] ) - 1 ];
+				pKV->SetString( "labelText", CFmtStr( "%%classbarlabel%d%c%%", iRow, chSide ) );
+			}
+			else if ( V_strncmp( s_pszRowControls[c], "ClassLabel", 10 ) == 0 )
+			{
+				pKV->SetString( "labelText", CFmtStr( "%%class%d%%", iRow ) );
+			}
+
+			Panel *pNew = NULL;
+			if ( dynamic_cast< ImagePanel * >( pSrc ) )
+				pNew = new ImagePanel( m_pPlayerData, szName );
+			else
+				pNew = new Label( m_pPlayerData, szName, "" );
+
+			pNew->ApplySettings( pKV );
+			pKV->deleteThis();
+
+			int x, y, w, h;
+			pSrc->GetBounds( x, y, w, h );
+			pNew->SetBounds( x, y + nDy, w, h );
+			pNew->SetZPos( pSrc->GetZPos() );
+			pNew->SetFgColor( pSrc->GetFgColor() );
+		}
+	}
+
+	int nLeft = 99999;
+	int nTop = 99999;
+	int nRight = -99999;
+
+	CUtlVector< Panel * > vecRows;
+	for ( int iRow = 1; iRow <= nClasses; iRow++ )
+	{
+		for ( int c = 0; c < ARRAYSIZE( s_pszRowControls ); c++ )
+		{
+			Panel *pPanel = m_pPlayerData->FindChildByName( CFmtStr( s_pszRowControls[c], iRow ) );
+			if ( !pPanel )
+				continue;
+
+			int x, y, w, h;
+			pPanel->GetBounds( x, y, w, h );
+			nLeft = MIN( nLeft, x );
+			nTop = MIN( nTop, y );
+
+			if ( V_strncmp( s_pszRowControls[c], "ClassLabel", 10 ) != 0 )
+				nRight = MAX( nRight, x + w );
+
+			vecRows.AddToTail( pPanel );
+		}
+	}
+
+	if ( vecRows.Count() == 0 || nRight <= nLeft )
+		return;
+
+	// Give the class name a little more room, but stay clear of the records column.
+	if ( Panel *pRecord = m_pPlayerData->FindChildByName( "OverallRecord1Label" ) )
+	{
+		int rx, ry;
+		pRecord->GetPos( rx, ry );
+		const int nLimit = rx - 20;
+		if ( nLimit > nRight )
+			nRight = nLimit;
+	}
+
+	int nRowTall = 0;
+	for ( int i = 0; i < vecRows.Count(); i++ )
+	{
+		int x, y, w, h;
+		vecRows[i]->GetBounds( x, y, w, h );
+		if ( y < nTop + nPitch )
+			nRowTall = MAX( nRowTall, ( y - nTop ) + h );
+	}
+
+	const int nWindowTall = ( 8 * nPitch ) + nRowTall;
+	const int nContentTall = ( ( nClasses - 1 ) * nPitch ) + nRowTall;
+
+	m_pClassChart = new EditablePanel( m_pPlayerData, "ClassChart" );
+	m_pClassChart->SetPaintBackgroundEnabled( false );
+	for ( int i = 0; i < vecRows.Count(); i++ )
+	{
+		int x, y;
+		vecRows[i]->GetPos( x, y );
+		vecRows[i]->SetParent( m_pClassChart );
+		vecRows[i]->SetPos( x - nLeft, y - nTop );
+	}
+	m_pClassChart->SetBounds( 0, 0, nRight - nLeft, nContentTall );
+
+	m_pClassChartScroll = new ScrollableEditablePanel( m_pPlayerData, m_pClassChart, "ClassChartScroll" );
+	m_pClassChartScroll->SetPaintBackgroundEnabled( false );
+	m_pClassChartScroll->SetZPos( 4 );
+	const int nScrollWide = m_pClassChartScroll->GetScrollbar() ? m_pClassChartScroll->GetScrollbar()->GetWide() : 16;
+	m_pClassChartScroll->SetBounds( nLeft, nTop, ( nRight - nLeft ) + nScrollWide, nWindowTall );
+	m_pClassChart->SetTall( nContentTall );
+	m_pClassChartScroll->InvalidateLayout( true );
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Updates bar charts
 //-----------------------------------------------------------------------------
 void CTFStatsSummaryPanel::UpdateBarCharts()
@@ -970,7 +1159,7 @@ void CTFStatsSummaryPanel::UpdateBarCharts()
 			if ( 0 == iChart )
 			{
 				// if this is the first chart, set the class label for each class
-				m_pPlayerData->SetDialogVariable( CFmtStr( "class%d", iChartBar+1 ), g_pVGuiLocalize->Find( g_aPlayerClassNames[iClass] ) );
+				SetClassDialogVariable( CFmtStr( "class%d", iChartBar+1 ), g_pVGuiLocalize->Find( g_aPlayerClassNames[iClass] ) );
 			}
 			// draw the bar for this class
 			DisplayBarValue( iChart, iChartBar++, m_aClassStats[i], m_statBarGraph[iChart], m_displayBarGraph[iChart], flMax );
@@ -1226,8 +1415,8 @@ void CTFStatsSummaryPanel::SetValueAsClass( const char *pDialogVariable, int iVa
 void CTFStatsSummaryPanel::DisplayBarValue( int iChart, int iBar, ClassStats_t &stats, TFStatType_t statType, StatDisplay_t statDisplay, float flMaxValue )
 {
 	const char *szControlSuffix = ( 0 == iChart ? "A" : "B" );
-	Panel *pBar = m_pPlayerData->FindChildByName( CFmtStr( "ClassBar%d%s", iBar+1, szControlSuffix  ) );
-	Label *pLabel = dynamic_cast<Label*>( m_pPlayerData->FindChildByName( CFmtStr( "classbarlabel%d%s", iBar+1, szControlSuffix ) ) );
+	Panel *pBar = m_pPlayerData->FindChildByName( CFmtStr( "ClassBar%d%s", iBar+1, szControlSuffix  ), true );
+	Label *pLabel = dynamic_cast<Label*>( m_pPlayerData->FindChildByName( CFmtStr( "classbarlabel%d%s", iBar+1, szControlSuffix ), true ) );
 	if ( !pBar || !pLabel )
 		return;
 
@@ -1255,7 +1444,7 @@ void CTFStatsSummaryPanel::DisplayBarValue( int iChart, int iBar, ClassStats_t &
 	pBar->GetPos( xBar,yBar );
 	pLabel->GetPos( xLabel,yLabel );
 
-	m_pPlayerData->SetDialogVariable( CFmtStr( "classbarlabel%d%s", iBar+1, szControlSuffix ), szLabel );
+	SetClassDialogVariable( CFmtStr( "classbarlabel%d%s", iBar+1, szControlSuffix ), szLabel );
 	if ( 1 == iChart )	
 	{
 		// drawing code for RH bar chart

@@ -14,6 +14,11 @@
 #include "tf_hud_statpanel.h"
 #include "GameEventListener.h"
 
+namespace vgui
+{
+	class ScrollableEditablePanel;
+}
+
 struct ClassDetails_t
 {
 	TFStatType_t statType;			// type of stat
@@ -72,6 +77,9 @@ private:
 	void ClearMapLabel();
 	void ShowMapInfo( bool bShowMapInfo, bool bIsMVM = false, bool bBackgroundOverride = false );
 	void UpdateLeaderboard();
+	void SetupEmbeddedClassScroll( void );
+	void SetClassDialogVariable( const char *pVar, const char *pValue );
+	void SetClassDialogVariable( const char *pVar, const wchar_t *pValue );
 	void InitBarChartComboBox( vgui::ComboBox *pComboBox );
 	void SetValueAsClass( const char *pDialogVariable, int iValue, int iPlayerClass );
 	void DisplayBarValue( int iChart, int iClass, ClassStats_t &stats, TFStatType_t statType, StatDisplay_t flags, float flMaxValue );	
@@ -83,6 +91,9 @@ private:
 	MESSAGE_FUNC_PARAMS( OnTextChanged, "TextChanged", data );
 
 	vgui::EditablePanel *m_pPlayerData;
+	// Embedded catalog page only. The class chart scrolls so the extra classes fit.
+	vgui::EditablePanel *m_pClassChart;
+	vgui::ScrollableEditablePanel *m_pClassChartScroll;
 
 	vgui::EditablePanel *m_pInteractiveHeaders;
 	vgui::EditablePanel *m_pNonInteractiveHeaders;
