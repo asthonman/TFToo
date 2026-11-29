@@ -4910,6 +4910,39 @@ void CTFPlayerShared::ApplyRocketPackStun( float flStunDuration )
 //-----------------------------------------------------------------------------
 // Purpose: Central place to handle specific effects/events when a player attacks
 //-----------------------------------------------------------------------------
+static void ApplyIcePrimarySelfKnockback( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer || !pPlayer->m_Shared.InIcePhysics() )
+		return;
+	// One shove per time off the ground, same as the Force-A-Nature.
+	if ( pPlayer->m_Shared.m_bScattergunJump )
+		return;
+
+	CTFWeaponBase *pWeapon = pPlayer->GetActiveTFWeapon();
+	if ( !pWeapon || pWeapon->GetSlot() != 0 )
+		return;
+
+	if ( TFGameRules() && TFGameRules()->State_Get() == GR_STATE_PREROUND )
+		return;
+
+	pPlayer->m_Shared.m_bScattergunJump = true;
+	pPlayer->m_Shared.StunPlayer( 0.3f, 1.f, TF_STUN_MOVEMENT | TF_STUN_MOVEMENT_FORWARD_ONLY );
+
+	VMatrix mtxPlayer;
+	mtxPlayer.SetupMatrixOrgAngles( pPlayer->GetAbsOrigin(), pPlayer->EyeAngles() );
+	Vector vecAbsVelocity = pPlayer->GetAbsVelocity();
+	Vector vecAbsVelocityAsPoint = vecAbsVelocity + pPlayer->GetAbsOrigin();
+	Vector vecLocalVelocity = mtxPlayer.VMul4x3Transpose( vecAbsVelocityAsPoint );
+
+	vecLocalVelocity.x = -300;
+
+	vecAbsVelocityAsPoint = mtxPlayer.VMul4x3( vecLocalVelocity );
+	vecAbsVelocity = vecAbsVelocityAsPoint - pPlayer->GetAbsOrigin();
+	pPlayer->SetAbsVelocity( vecAbsVelocity );
+	pPlayer->ApplyAbsVelocityImpulse( Vector( 0, 0, 50.f ) );
+	pPlayer->RemoveFlag( FL_ONGROUND );
+}
+
 void CTFPlayerShared::OnAttack( void )
 {
 	if ( InCond( TF_COND_ENERGY_BUFF ) )
@@ -4921,6 +4954,10 @@ void CTFPlayerShared::OnAttack( void )
 			AddCond( TF_COND_MARKEDFORDEATH_SILENT, flMarkedForDeathTime );
 		}
 	}
+
+	// Grease and propulsion gel both ice the body. A primary shot then
+	// knocks the shooter back the way the Force-A-Nature does.
+	ApplyIcePrimarySelfKnockback( m_pOuter );
 }
 
 #ifdef GAME_DLL

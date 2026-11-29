@@ -680,11 +680,13 @@ static bool ObjectQueryGel( const CBaseObject *pObj, int type, bool bAllyOnly )
 {
 	if ( !pObj )
 		return false;
+	// Grease is always shot by Red or Blue. Do not treat an unassigned splat as allied.
+	const bool bUnownedIsAlly = bAllyOnly && type != SIXTH_POWER;
 	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( pObj->GetAbsOrigin(), type, 72.f );
-	if ( feet.found && ( !bAllyOnly || feet.team < TF_TEAM_RED || feet.team == pObj->GetTeamNumber() ) )
+	if ( feet.found && ( !bAllyOnly || ( bUnownedIsAlly && feet.team < TF_TEAM_RED ) || feet.team == pObj->GetTeamNumber() ) )
 		return true;
 	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( pObj->WorldSpaceCenter(), type, 72.f );
-	return body.found && ( !bAllyOnly || body.team < TF_TEAM_RED || body.team == pObj->GetTeamNumber() );
+	return body.found && ( !bAllyOnly || ( bUnownedIsAlly && body.team < TF_TEAM_RED ) || body.team == pObj->GetTeamNumber() );
 }
 
 bool CBaseObject::HasAllyGel( int type ) const
@@ -728,12 +730,12 @@ bool CBaseObject::HasAnySpeedGel( void ) const
 
 bool CBaseObject::HasEnemyGrease( void ) const
 {
-	// A coat from the other team. Allied grease and an unowned splat do not count.
+	// A coat from the other team. Allied grease does not count.
 	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( GetAbsOrigin(), SIXTH_POWER, 72.f );
-	if ( feet.found && feet.team >= TF_TEAM_RED && feet.team != GetTeamNumber() )
+	if ( feet.found && feet.team != GetTeamNumber() )
 		return true;
 	TFPaintStampInfo_t body = TFPaint_QueryStampInfo( WorldSpaceCenter(), SIXTH_POWER, 72.f );
-	return body.found && body.team >= TF_TEAM_RED && body.team != GetTeamNumber();
+	return body.found && body.team != GetTeamNumber();
 }
 
 static bool FireAttackerAlreadyMiniCrits( CTFPlayer *pAttacker )
@@ -2242,14 +2244,17 @@ int CBaseObject::OnTakeDamage( const CTakeDamageInfo &info )
 	float flDamage = info.GetDamage();
 
 	// Fire on an enemy-greased building is a minicrit. Fire that was already
-	// a minicrit, or a full crit, deals full crit damage. Buildings do not
-	// scale crits on their own, so the multiplier is applied here.
+	// a minicrit becomes a full crit. A full crit stays a full crit.
 	if ( ( info.GetDamageType() & ( DMG_BURN | DMG_IGNITE ) ) && HasEnemyGrease() )
 	{
 		CTFPlayer *pFireAttacker = ToTFPlayer( info.GetAttacker() );
 		const bool bFull = ( info.GetDamageType() & DMG_CRITICAL ) || info.GetCritType() == CTakeDamageInfo::CRIT_FULL;
-		const bool bMini = info.GetCritType() == CTakeDamageInfo::CRIT_MINI || FireAttackerAlreadyMiniCrits( pFireAttacker );
-		flDamage *= ( bFull || bMini ) ? TF_DAMAGE_CRIT_MULTIPLIER : TF_DAMAGE_MINICRIT_MULTIPLIER;
+		if ( bFull )
+			flDamage *= TF_DAMAGE_CRIT_MULTIPLIER;
+		else if ( info.GetCritType() == CTakeDamageInfo::CRIT_MINI || FireAttackerAlreadyMiniCrits( pFireAttacker ) )
+			flDamage *= TF_DAMAGE_CRIT_MULTIPLIER;
+		else
+			flDamage *= TF_DAMAGE_MINICRIT_MULTIPLIER;
 	}
 
 	// Same adrenaline ramp as damage dealt to players. A building is never himself.

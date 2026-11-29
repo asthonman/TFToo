@@ -223,7 +223,8 @@ CTFGameMovement::CTFGameMovement()
 }
 
 //----------------------------------------------------------------------------------------
-// Grease (SIXTH_POWER) speeds the painter's team. An unowned coat does too.
+// Grease (SIXTH_POWER) speeds the painter's team. The grease gun is only
+// fired by Red or Blue, so an unassigned coat is not treated as friendly.
 // Propulsion gel (SPEED_POWER) speeds everyone.
 //----------------------------------------------------------------------------------------
 static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlayer )
@@ -233,7 +234,7 @@ static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlay
 	if ( power != SIXTH_POWER || !pPlayer )
 		return false;
 	const int team = TFPaint_QueryStampTeam( origin, SIXTH_POWER );
-	return team < TF_TEAM_RED || team == pPlayer->GetTeamNumber();
+	return team == pPlayer->GetTeamNumber();
 }
 
 #ifdef GAME_DLL
