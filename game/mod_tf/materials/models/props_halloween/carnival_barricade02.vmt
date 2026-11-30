@@ -1,0 +1,21 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$basetexture" "models/props_halloween/carnival_barricade02"
+	"$detail" "overlays/detail001"
+	"$detailscale" "2.2"
+	"$detailblendmode" "0"
+	"$detailblendfactor" "1"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

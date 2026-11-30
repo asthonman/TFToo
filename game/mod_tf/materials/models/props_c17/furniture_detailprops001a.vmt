@@ -1,0 +1,22 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$basetexture" "Models/props_c17/Furniture_DetailProps001a"
+	"$envmap" "env_cubemap"
+	"$basealphaenvmapmask" 1
+	
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}
+
+

@@ -1,0 +1,34 @@
+"VertexlitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$baseTexture" "models\bots\bot_worker/bot_worker_blue"
+	"$phong" "1"
+	"$phongexponent" "125"
+	"$phongboost" "5"	
+	"$lightwarptexture" "models\lightwarps\weapon_lightwarp"
+	"$phongfresnelranges"	"[.25 .5 1]"
+
+	$halflambert 1
+
+	"$rimlight" "1"
+	"$rimlightexponent" "4"	
+	"$rimlightboost" "10"
+
+	"$selfillumfresnel" "1"
+
+	"$selfillumfresnelminmaxexp" "[0 1 12]"
+	"$selfillum" "1"
+	"$selfillumtint" "[3.4 3.4 3.3]"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

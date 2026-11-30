@@ -1,0 +1,28 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$basetexture" "models/weapons/w_syringe/w_syringe"
+	"$bumpmap" "models/weapons\w_syringe\w_syringe_normal"
+
+	"$phong" "1"
+//	"$phongexponenttexture" "models\weapons\w_syringe\w_syringe_exponent"
+	"$phongexponent" "1"
+	"$phongboost" "0.1"	
+	"$lightwarptexture" "models\weapons\w_syringe\w_syringe_lightwarp"
+	"$phongfresnelranges"	"[2 5 10]"
+//	"$halflambert" "1"
+
+
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

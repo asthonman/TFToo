@@ -1,0 +1,19 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$baseTexture" "Models/Weapons/W_smg1/smg_crosshair"
+	"$additive" 1
+	"$selfillum" 1
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

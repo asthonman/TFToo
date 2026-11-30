@@ -1,0 +1,17 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$baseTexture" "Models/Weapons/w_annabelle/gun"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

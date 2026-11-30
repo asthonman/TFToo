@@ -1,0 +1,21 @@
+"VertexlitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$baseTexture" "models\props_halloween/hwn_doomsday_lift01"
+	"$detail" "overlays/detail006"
+	"$detailscale" "6"
+	"$detailblendmode" "0"
+	"$detailblendfactor" "1.5"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

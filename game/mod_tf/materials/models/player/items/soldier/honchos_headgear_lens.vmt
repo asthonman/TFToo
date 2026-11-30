@@ -1,0 +1,31 @@
+"VertexLitGeneric"
+//"Modulate"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$basetexture" "models/player/items/soldier/honchos_headgear_lens"
+	"$envmap" "env_cubemap"
+	"$envmapcontrast" ".5"
+	"$envmaptint" " [1 1 1]"
+	"$envmapmask" "models/player/sniper/sniper_lens_specular"
+	"$translucent" 1
+//	"$additive" 1
+	"$model" "1"
+
+	// Cloaking
+	"$cloakPassEnabled" "1"
+	"Proxies"
+	{
+		"invis"
+		{
+		}
+	
+		"GelCoat"
+		{
+		}
+}
+}

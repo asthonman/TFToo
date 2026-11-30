@@ -1,0 +1,18 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	// Original shader: VertexLitTexture
+	"$basetexture" "models/Weapons/V_Stunbaton/W_Shaft01a"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

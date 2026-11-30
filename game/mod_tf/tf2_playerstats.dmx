@@ -1,15 +1,15 @@
 <!-- dmx encoding keyvalues2 1 format dmx 1 -->
 "PlayerStats"
 {
-	"id" "elementid" "c1e0e68c-654b-4828-9eeb-831e4bffdd58"
+	"id" "elementid" "2567a7b7-b4c8-4688-99b2-e5bea977a7ec"
 	"aClassStats" "element_array" 
 	[
 		"ClassStats_t"
 		{
-			"id" "elementid" "927575e2-c365-46f6-a7b7-1b5879629258"
+			"id" "elementid" "5f4a0ac8-4c50-4e85-bf56-584c4ede55b4"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "18e6f07d-b573-40d6-bf1b-a8a2bf0c0bad"
+				"id" "elementid" "654f26ad-f399-42ca-ab97-fe5d92a5c514"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -38,7 +38,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "b46c2c20-6b8e-4bf0-9d04-3cbfd662cf8a"
+				"id" "elementid" "ac42099a-a0c2-41dd-9995-72b8b39cd701"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -70,7 +70,7 @@
 			"iPlayerClass" "int" "1"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "e06622c1-1cad-471e-8201-feee67a32223"
+				"id" "elementid" "693a3253-688d-47ec-af80-69e965092ffe"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -99,7 +99,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "684d8dbd-2fa7-43c5-93cf-fe7119aab7fc"
+				"id" "elementid" "eb35a3c6-cf58-420d-832e-7c20227c2190"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -129,10 +129,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "a991db09-cc10-4d1b-8681-c619ad68af60"
+			"id" "elementid" "e78e61a6-3c36-46bb-8f9a-d28ec1fe1421"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "bc510720-bf7d-48ad-8f88-c347bf0a4a0c"
+				"id" "elementid" "3497b626-8b4a-483a-ada9-8026874dfea7"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -161,7 +161,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "dbd09e7d-e65d-4038-8933-8846bf25ffe1"
+				"id" "elementid" "3988d2cc-2ea5-4cb0-b423-b0c79c3ddd94"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -193,7 +193,7 @@
 			"iPlayerClass" "int" "2"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "b829b444-0d4c-4961-a07e-58bc05206189"
+				"id" "elementid" "800c03ff-34ee-4bc0-9cb2-d82f9d10dc3b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -222,7 +222,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "f05079b5-6004-43a8-85f0-226203414100"
+				"id" "elementid" "bc958294-2a5e-4947-8804-58a2b0f16c15"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -252,10 +252,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "d36df6f0-a632-4316-b96d-5fe1bd30a88b"
+			"id" "elementid" "0c1b59b6-d9c9-4bb9-92dc-2795d2f8d637"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "2851285b-abbb-4d2f-aac1-4ecf64b2aee2"
+				"id" "elementid" "6964e53c-825c-4b6d-9d7a-cc43a12d5a84"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -284,7 +284,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "658abdaa-aa70-465d-8ee2-a11d86b931f0"
+				"id" "elementid" "d3602f18-5c26-49f6-9a44-4c0d4a446ed8"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -316,7 +316,7 @@
 			"iPlayerClass" "int" "3"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "c0cacdc4-1dd1-4f86-8f80-1d596da71a19"
+				"id" "elementid" "d74b59fb-cb8a-4cbf-97c3-65132a249a6f"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -345,7 +345,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "2a38bd61-865a-40a5-9144-da6d034cbfb8"
+				"id" "elementid" "05e83d8c-dbd1-4be8-9847-661474bc79bc"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -375,10 +375,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "db22d47c-0953-4138-99ad-b4c824074e5e"
+			"id" "elementid" "e49fdcb5-1abf-4429-be40-0c93bd43b596"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "150ec599-b8ec-4609-8fc4-8f4c47086124"
+				"id" "elementid" "dac16f34-67d3-4660-8942-a93b2143911b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -407,7 +407,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "a8310523-11a4-475f-b331-db9ff1ae316e"
+				"id" "elementid" "a350da5b-60dd-423e-8d40-1c2ad89e9386"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -439,7 +439,7 @@
 			"iPlayerClass" "int" "4"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "426c2263-30a4-4a26-9743-098c63db6e4e"
+				"id" "elementid" "6d6d5ff0-dd92-46f1-8e58-8847b1fb394c"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -468,7 +468,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "e481bafb-f6af-4aca-8b7a-a2401dd3f03d"
+				"id" "elementid" "7681e2b4-c6ad-46c7-b691-f4e5fac9729f"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -498,10 +498,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "b5cdf76a-8b2d-4508-9050-bee4bff502f9"
+			"id" "elementid" "cde6b464-1ce3-4363-b6b8-3afbd15c81f0"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "35ad3790-8f9a-47a5-b1d0-63b301312757"
+				"id" "elementid" "71e14e01-699a-4719-9882-790fc6916b45"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -530,7 +530,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "b26dc3ad-03c8-46cd-ade1-3aac111183e1"
+				"id" "elementid" "a65096d0-313e-4288-ba3b-06c4dbeb4148"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -562,7 +562,7 @@
 			"iPlayerClass" "int" "5"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "c23d0c49-137d-484b-9fb0-a3ce1d037c6f"
+				"id" "elementid" "66d71b95-f133-4853-91aa-a37e6085d64e"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -591,7 +591,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "a0d37ec8-1ade-401d-872d-cede8954880a"
+				"id" "elementid" "0fdfecce-6e0b-444d-bb88-afb418dd6670"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -621,10 +621,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "4b1704ed-e27e-44b8-814e-597c87847e44"
+			"id" "elementid" "2deaffdf-ecea-4208-82fb-dbdfe5f70241"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "31fef062-1e6f-4b23-965a-50c7f3a9b3e6"
+				"id" "elementid" "36b88abc-9358-45d0-a459-c4cf785d04d3"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -653,7 +653,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "b21b44d5-1b94-448f-aa5e-d147dab80ef1"
+				"id" "elementid" "b9adb163-cf63-4d09-9d92-53f8c822a12e"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -685,7 +685,7 @@
 			"iPlayerClass" "int" "6"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "68cceb14-2c87-40e9-8c53-9f1a4e3b1887"
+				"id" "elementid" "b64f0495-89c2-4a75-8f4f-00eccc617c1b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -714,7 +714,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "4efa40c2-fa83-47a0-9897-12d5ca3629aa"
+				"id" "elementid" "2a4d0e18-aa67-4a57-becd-8c8f3de8e95c"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -744,10 +744,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "f84aa1d9-1edf-49c1-bbe6-e26e253e5ea2"
+			"id" "elementid" "6cc082c1-23e3-44eb-b8e9-84922d559327"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "aed68fcc-7b17-4599-9914-7f1ba341ef7d"
+				"id" "elementid" "2cd8f005-81c5-496b-af15-adaa9e762f9b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -776,7 +776,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "6eedc7db-da78-4c0a-aa5d-184c63160263"
+				"id" "elementid" "47033665-128a-412f-a57d-735c315d231a"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -808,7 +808,7 @@
 			"iPlayerClass" "int" "7"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "994ae381-7955-4aaa-bdbc-0c4f6eba8951"
+				"id" "elementid" "97fcf643-dd48-42cd-875b-9c88b1bebc37"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -837,7 +837,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "f8a41d41-2b42-40a5-a60c-afc0a6f1f10c"
+				"id" "elementid" "460ba58b-251d-4be4-a13b-54be9ad06750"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -867,10 +867,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "0fe0eeac-911c-4712-8a67-4950b5c4162f"
+			"id" "elementid" "80a3ad48-872b-401a-848f-76e7abeb6b5a"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "c7e81541-d21e-4b88-9e62-a2cd3110cc0c"
+				"id" "elementid" "c101daa9-f367-4fb3-afea-9dc253383dab"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -899,7 +899,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "f21493a3-11bc-4ed4-9ba6-c2dc22acd10b"
+				"id" "elementid" "ea66f980-f44a-4152-97fa-b37f1be34b1b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -931,7 +931,7 @@
 			"iPlayerClass" "int" "8"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "3f85651d-e86f-43e0-b801-de5d651bca9d"
+				"id" "elementid" "17bdfd53-c224-4868-a0d1-9d3112d2d721"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -960,7 +960,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "3de190fc-629c-46df-a90e-50701f761956"
+				"id" "elementid" "c6251eac-706c-4587-8f60-10ac79f191cf"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -990,10 +990,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "6a885843-b71e-469a-b38d-25cd5c21d7ce"
+			"id" "elementid" "100adb05-5537-4def-a47e-8c8c13fcc76a"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "4e399edd-87bf-4ad5-b8d6-9936b459e5c6"
+				"id" "elementid" "d6abc41a-8861-4a0d-8ca7-2d4a831bead0"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1022,7 +1022,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "597988c4-23ab-4173-b05b-a843fb90884e"
+				"id" "elementid" "f06e7ad6-419f-45be-a326-8baf968d827c"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1054,7 +1054,7 @@
 			"iPlayerClass" "int" "9"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "cc802ef3-4296-4fd8-ac47-8935fe5f6260"
+				"id" "elementid" "81a6d3ed-8b22-4cbc-80eb-850e40ee6dbb"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1083,7 +1083,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "7d18ddbc-16a4-42e9-b240-6174695d6a0a"
+				"id" "elementid" "aba18473-2b9a-45d9-b7cc-34dae1fc7d7b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1113,10 +1113,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "0c740ec7-af82-4e18-9f10-441920f76570"
+			"id" "elementid" "cff544ff-272a-4c9a-b0bf-e42a5887e2ac"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "ed2c99a4-ef66-4ac4-b37a-c124428cf947"
+				"id" "elementid" "1b0a930e-08e8-4f8d-9ed1-1a000e5fbcc5"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "140"
 				"iBonusPoints" "int" "0"
@@ -1145,7 +1145,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "ba95a735-8d60-4936-8175-e31889f7e3ba"
+				"id" "elementid" "00a7f9e3-5d56-47df-abd2-deb986f5a2b6"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1177,7 +1177,7 @@
 			"iPlayerClass" "int" "10"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "43031dba-d5d2-4c8b-ab58-4fb55f273bd6"
+				"id" "elementid" "4727d660-0a4d-4ba0-b4ba-4bd70e3c9ce5"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1206,7 +1206,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "bf9acc39-2fe3-47ef-aac8-7be941d94141"
+				"id" "elementid" "1d8623d8-e4a2-4f83-bd8f-c2f98ab747dd"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1236,10 +1236,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "c04263f6-7bab-4c5b-9ba3-59d7e945274f"
+			"id" "elementid" "41f45786-dbc8-4f61-9c9b-760cd0abe2b0"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "bc5ce9a8-e49d-445d-97f4-20a1d196beda"
+				"id" "elementid" "3157fbf7-a131-4352-8098-b2ad06c7c6b0"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1268,7 +1268,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "c92a8eba-a9ce-4d8e-8c87-454edb3d3bc9"
+				"id" "elementid" "70a4116a-233c-462e-867a-10abf217d221"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1300,7 +1300,7 @@
 			"iPlayerClass" "int" "11"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "96dc76ec-279a-47a8-91ae-b35422c20a59"
+				"id" "elementid" "62c1ced1-bd79-4c66-b44c-a8962e055cc3"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1329,7 +1329,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "42deeac4-3d0e-469d-a967-6fbcf0928404"
+				"id" "elementid" "dfd0f197-d79c-44af-b12b-b7b2d6346f5c"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1359,10 +1359,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "8d9d7de7-69e4-4c48-9f7d-9fc5ffdcef43"
+			"id" "elementid" "2f1d182e-e15e-4dea-96a2-b4824f8d06c7"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "fdfb65bb-ae9a-4b50-8499-11e3a45f8b86"
+				"id" "elementid" "10676666-47f8-42b0-a8fc-a602f3b9ba3e"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "20"
@@ -1391,7 +1391,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "6b2bc9c0-9426-4821-868a-71c8d79e0253"
+				"id" "elementid" "2724fa15-832b-4f1a-a494-48f220c57fe1"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1423,7 +1423,7 @@
 			"iPlayerClass" "int" "12"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "14162cb6-4b33-4890-a2f3-9d39c743024e"
+				"id" "elementid" "0ec57455-7ced-4d89-82cf-f9e64e840544"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1452,7 +1452,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "d816a7ab-895b-4679-949e-ac4b0657478c"
+				"id" "elementid" "994e7b55-3a20-401f-b37f-fe4f68933d6e"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1482,10 +1482,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "30db3017-523f-4f1d-8790-d4db9a30c068"
+			"id" "elementid" "4242ef3b-ce00-42b6-a748-94c5c4b8a5ad"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "7331f29a-aea4-463d-ac47-b7857ab44f02"
+				"id" "elementid" "59a9a1e1-031d-47f7-9bc6-e3114d5ec9af"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1514,7 +1514,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "05a77c93-80ef-44ec-904f-deff3a41c4cf"
+				"id" "elementid" "a14a4527-5802-4548-8ac1-c07877b21d9f"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1546,7 +1546,7 @@
 			"iPlayerClass" "int" "13"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "47f80f26-3ecd-4b9d-8296-184a2d425a6f"
+				"id" "elementid" "3199c5a3-fded-42ba-8612-65dcec06e937"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1575,7 +1575,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "0fc48f1f-b683-422e-a743-4b4bbde5aef6"
+				"id" "elementid" "89c48b07-415d-490d-96c6-d9be81b54045"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1605,10 +1605,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "41dedfba-d6f3-484c-b8ee-a200c01c9c12"
+			"id" "elementid" "abd398f4-3486-4d6d-9104-46bf2b570e68"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "2edc5bcd-2226-452b-9580-99244325a97a"
+				"id" "elementid" "81d35dc6-b6d3-4ef6-b973-57f5438337c9"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "442"
 				"iBonusPoints" "int" "20"
@@ -1637,7 +1637,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "f7b8290d-e392-4cdf-b14f-6a1e2e2cd233"
+				"id" "elementid" "df62ee08-a4e6-46d3-b607-ff3103a1b543"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1669,7 +1669,7 @@
 			"iPlayerClass" "int" "14"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "4496baf8-1e15-4e8e-8675-737d1cd7248f"
+				"id" "elementid" "3fddb8c4-fb38-4f71-a60b-68b9255b6b2a"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1698,7 +1698,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "351e44bd-cbc1-4c5b-97cf-51b48031d444"
+				"id" "elementid" "5f7852d5-5479-461e-890c-21143bbcc1c5"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1728,10 +1728,10 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "3531841f-2037-46ba-8bb0-dbc0529271b7"
+			"id" "elementid" "8b319173-c5e4-4230-93a3-a60703120d05"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "5567d2c9-725d-4819-86b0-3c1968b0f320"
+				"id" "elementid" "f85fe961-7de0-48a0-9e88-b6a65215ca5b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "10"
@@ -1760,7 +1760,7 @@
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "b9d50cc9-4c9e-4e69-b6ce-d95076d8e8cf"
+				"id" "elementid" "36d2cb97-a78b-4d6d-915b-ba5bf703fa9b"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1792,7 +1792,7 @@
 			"iPlayerClass" "int" "15"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "9af1705e-6355-4771-9661-7724c485b8d6"
+				"id" "elementid" "7b0f2472-d616-4b84-8dad-cf7c606e2cc7"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1821,7 +1821,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "4b1289ec-970a-4e3f-96fb-e95fadbbf513"
+				"id" "elementid" "0c6057c6-2985-4e81-9763-1e381947ed02"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1851,39 +1851,39 @@
 		},
 		"ClassStats_t"
 		{
-			"id" "elementid" "e42409bf-29fc-456b-8039-f5c1192d5ad0"
+			"id" "elementid" "fe59b89f-af8c-4b15-933c-9b0ef7a170e9"
 			"accumulated" "RoundStats_t"
 			{
-				"id" "elementid" "5e0a0c5d-94eb-4f46-ad3b-caf5f0436b21"
+				"id" "elementid" "ff01fa51-fdd8-42a2-847a-515fb3f6ff80"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
 				"iBuildingsBuilt" "int" "0"
 				"iBuildingsDestroyed" "int" "0"
-				"iDamageDealt" "int" "928"
+				"iDamageDealt" "int" "1023"
 				"iDominations" "int" "0"
 				"iFireDamage" "int" "60"
 				"iHeadshots" "int" "0"
 				"iHealthPointsHealed" "int" "0"
 				"iHealthPointsLeached" "int" "0"
 				"iKillAssists" "int" "4"
-				"iNumberOfKills" "int" "7"
-				"iNumDeaths" "int" "13"
+				"iNumberOfKills" "int" "8"
+				"iNumDeaths" "int" "14"
 				"iNumInvulnerable" "int" "0"
-				"iNumShotsFired" "int" "616"
+				"iNumShotsFired" "int" "693"
 				"iNumShotsHit" "int" "0"
 				"iNumTeleports" "int" "0"
-				"iPlayTime" "int" "1430"
+				"iPlayTime" "int" "1872"
 				"iPointCaptures" "int" "0"
 				"iPointDefenses" "int" "0"
-				"iPointsScored" "int" "8"
+				"iPointsScored" "int" "9"
 				"iRevenge" "int" "0"
 				"iSentryKills" "int" "0"
 			}
 			
 			"accumulatedmvm" "RoundStats_t"
 			{
-				"id" "elementid" "b92a6044-8906-4df1-af02-a41a95d18f88"
+				"id" "elementid" "d823ed2d-521e-40f9-8789-2e2bd86d3cb7"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1911,11 +1911,11 @@
 			}
 			
 			"comment: classname" "string" "Chemist"
-			"iNumberOfRounds" "int" "27"
+			"iNumberOfRounds" "int" "29"
 			"iPlayerClass" "int" "16"
 			"max" "RoundStats_t"
 			{
-				"id" "elementid" "d36a6d53-74a4-4260-93a6-34a1cf4c69a2"
+				"id" "elementid" "c8ae77ff-4f3b-4e55-8b0d-df9bedc66808"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1944,7 +1944,7 @@
 			
 			"maxmvm" "RoundStats_t"
 			{
-				"id" "elementid" "b4d3ff84-6018-4d01-b357-9016235ad591"
+				"id" "elementid" "22fa4fbb-367c-46e6-ac82-122526f3065e"
 				"iBackstabs" "int" "0"
 				"iBlastDamage" "int" "0"
 				"iBonusPoints" "int" "0"
@@ -1976,7 +1976,7 @@
 	"aMapStats" "element_array" 
 	[
 	]
-	"iTimestamp" "int" "1136204755"
+	"iTimestamp" "int" "1967527870"
 	"iVersion" "int" "0"
 	"SteamID" "int" "387145940"
 }

@@ -1,0 +1,33 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$basetexture" "models/player/items/heavy/brutal_EddieGuitar"
+	"$bumpmap" "models/player/items/heavy/brutal_EddieGuitar_normal"
+	//"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" 1
+	//"$basemapalphaphongmask" 1
+
+	
+	"$phong" "1"
+	"$phongboost" "2"	
+	"$lightwarptexture" "models/lightwarps/weapon_lightwarp"	
+	"$phongfresnelranges"	"[.3 1 8]"
+	"$halflambert" "0"
+	
+	// Rim lighting parameters
+	//"$rimlight" "1"												// To enable rim lighting (requires phong)
+	//"$rimlightexponent" "4"										// Exponent for phong component of rim lighting	
+	//"$rimlightboost" ".5"										// Boost for ambient cube component of rim lighting
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

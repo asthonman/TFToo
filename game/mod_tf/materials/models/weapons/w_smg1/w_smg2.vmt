@@ -1,0 +1,19 @@
+"VertexLitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$baseTexture" "Models/Weapons/W_smg1/w_smg2"
+	"$envmap" "env_cubemap"
+	"$envmapmask" "Models/weapons/w_smg1/w_smg2specularmask"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

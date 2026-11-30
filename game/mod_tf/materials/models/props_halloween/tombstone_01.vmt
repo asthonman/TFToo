@@ -1,0 +1,23 @@
+"VertexlitGeneric"
+{
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
+
+	"$baseTexture" "models\props_halloween/tombstone_01"
+	"$phong" "1"
+	"$phongexponent" "2"
+	"$phongboost" ".5"	
+	"$lightwarptexture" "models\player\pyro\pyro_lightwarp"
+	"$phongfresnelranges"	"[2 0 2]"
+	"$basemapalphaphongmask" "1"
+
+	"Proxies"
+	{
+		"GelCoat"
+		{
+		}
+	}
+}

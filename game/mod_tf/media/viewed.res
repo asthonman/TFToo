@@ -6,7 +6,7 @@
 	}
 	"ctf_2fort"
 	{
-		"viewed"		"36"
+		"viewed"		"37"
 	}
 	"itemtest"
 	{
