@@ -1,14 +1,18 @@
 Changes to the original 9 classes
 Edit this file in the game folder. The Items screen Info button reads it as plain text.
 
-Demoman
+blast damage
 While you are in the air, your own explosions deal 60% damage. That is the same blast-jump resistance Soldier has. Gunboats still reduce it further. The Wrangler's shield uses Soldier's self-damage reduction when that number is lower. The lower number wins. They do not stack. The Detonator still deals 150% damage to you and does not get this resistance.
 
-Heavy
-Lunchbox items cannot be thrown to other players. That covers the Sandvich, Dalokohs Bar, Buffalo Steak Sandvich, Fishcake, Robo-Sandvich, and Second Banana. Scout's drinks are not lunchboxes, so they can still be thrown.
-
-Pyro
-Airblast shoves the Witch's Pumpkin MIRV, and the pumpkins it splits into. Those bombs stay on the team of the Witch who cast them.
+Spells
+fixed issue where growing back from the athletic spell kills you if you're touching anything, as well as the clipping bug that the kill player issue was designed to fix.
+Spells can now be airblasted and deal self-damage to the caster if they're caught up in it. Pumpkin MIRVs don't change teams when airblasted, just like stickybombs.
+Fixed the teleportation spell bugs and made it usable on all maps with spellbooks.
+Invisibility now has you flicker when you take damage or bump into people, like spy's cloak.
 
 Weapons
-No original class lost a weapon. If a new class can use a weapon, the original owner can still equip it.
+Equalizer, escape plan, and demoman's swords have been moved to Madcap melees
+Soldier's banners are now Mobster secondaries
+Demoman shields are now guard dog melee weapons
+Heavy's lunchbox items can no longer be shared with players to keep Resupply's health and ammo kit tossing unique to her.
+The disguise kit has the ability to disguise as the new classes
