@@ -27,7 +27,7 @@
 #include "econ_ui.h"
 #include "c_tf_player.h"
 #include "character_info_panel.h"
-#include "tf_explanations.h"
+#include "tf_matchmaking_dashboard_parent_manager.h"
 
 ConVar tf_explanations_discardpanel( "tf_explanations_discardpanel", "0", FCVAR_ARCHIVE, "Whether the user has seen explanations for this panel." );
 
@@ -39,7 +39,7 @@ CTFItemPickupPanel::CTFItemPickupPanel( Panel *parent ) : CItemPickupPanel( pare
 	m_pClassImage = NULL;
 	m_pClassImageBG = NULL;
 	SetZPos( 10000 );
-	ParentAboveUI( this );
+	GetMMDashboardParentManager()->AddPanel( this );
 }
 
 //-----------------------------------------------------------------------------
@@ -47,6 +47,7 @@ CTFItemPickupPanel::CTFItemPickupPanel( Panel *parent ) : CItemPickupPanel( pare
 //-----------------------------------------------------------------------------
 CTFItemPickupPanel::~CTFItemPickupPanel()
 {
+	GetMMDashboardParentManager()->RemovePanel( this );
 }
 
 //-----------------------------------------------------------------------------
@@ -243,7 +244,7 @@ CTFItemDiscardPanel::CTFItemDiscardPanel( Panel *parent ) : CItemDiscardPanel( p
 	m_pExplanationBLabel = NULL;
 	m_pExplanationCaratLabel = NULL;
 	SetZPos( 10000 );
-	ParentAboveUI( this );
+	GetMMDashboardParentManager()->AddPanel( this );
 }
 
 //-----------------------------------------------------------------------------
@@ -251,6 +252,7 @@ CTFItemDiscardPanel::CTFItemDiscardPanel( Panel *parent ) : CItemDiscardPanel( p
 //-----------------------------------------------------------------------------
 CTFItemDiscardPanel::~CTFItemDiscardPanel()
 {
+	GetMMDashboardParentManager()->RemovePanel( this );
 }
 
 //-----------------------------------------------------------------------------

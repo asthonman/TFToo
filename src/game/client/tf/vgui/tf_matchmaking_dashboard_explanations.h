@@ -1,12 +1,12 @@
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
-// Global explanation popups and the text tooltips those panels share.
-// This used to live on the matchmaking dashboard.
+// Purpose: 
 //
+// $NoKeywords: $
 //=============================================================================//
 
-#ifndef TF_EXPLANATIONS_H
-#define TF_EXPLANATIONS_H
+#ifndef TF_MATCHMAKING_DASHBOARD_EXPLANATIONS_H
+#define TF_MATCHMAKING_DASHBOARD_EXPLANATIONS_H
 #ifdef _WIN32
 #pragma once
 #endif
@@ -14,24 +14,10 @@
 #include <vgui_controls/EditablePanel.h>
 
 class CExplanationPopup;
-class CTFTextToolTip;
-
-enum EMMTooltips
-{
-	k_eSmallFont = 0,
-	k_eMediumFont,
-	k_eLargeFont,
-	k_eTooltipsCount
-};
-
-// Parent a popup to the main menu (or the viewport) so it draws above the UI
-// without the matchmaking dashboard.
-void ParentAboveUI( vgui::Panel *pChild );
-
-CExplanationPopup* ShowDashboardExplanation( const char* pszExplanation );
-CTFTextToolTip* GetDashboardTooltip( EMMTooltips eTipType );
 
 using namespace vgui;
+
+CExplanationPopup* ShowDashboardExplanation( const char* pszExplanation );
 
 class CExplanationManager : public EditablePanel
 {
@@ -48,8 +34,8 @@ public:
 	CExplanationPopup* ShowExplanation( const char* pszExplanationName );
 
 private:
-	CUtlVector< CExplanationPopup* > m_vecPopups;
-	CUtlVector< CExplanationPopup* > m_vecQueuedPopups;
+	CUtlVector < CExplanationPopup* > m_vecPopups;
+	CUtlVector < CExplanationPopup* > m_vecQueuedPopups;
 };
 
-#endif // TF_EXPLANATIONS_H
+#endif // TF_MATCHMAKING_DASHBOARD_EXPLANATIONS_H

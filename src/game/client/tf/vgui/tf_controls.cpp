@@ -2443,7 +2443,7 @@ void CTFLogoPanel::Paint()
 	BaseClass::Paint();
 }
 
-#include "tf_explanations.h"
+#include "tf_matchmaking_dashboard_parent_manager.h"
 
 class CScrollingIndicatorPanel : public EditablePanel
 {
@@ -2466,7 +2466,7 @@ public:
 		SetScheme(scheme);
 
 		LoadControlSettings( "resource/ui/XPSourcePanel.res" );
-		ParentAboveUI( this );
+		GetMMDashboardParentManager()->AddPanel( this );
 		SetMouseInputEnabled( false );
 
 		PostMessage( GetVPanel(), new KeyValues( "Start" ), flDelay );
@@ -2484,6 +2484,7 @@ public:
 
 	virtual ~CScrollingIndicatorPanel()
 	{
+		GetMMDashboardParentManager()->RemovePanel( this );
 	}
 
 	virtual void ApplySchemeSettings( vgui::IScheme *pScheme ) OVERRIDE
@@ -2671,12 +2672,13 @@ class CGenericSwoop : public CControlPointIconSwoop
 
 		SetZPos( 50000 );
 		SetRotation( bDown ? ROTATED_UNROTATED : ROTATED_FLIPPED );
-		ParentAboveUI( this );
+		GetMMDashboardParentManager()->AddPanel( this );
 		PostMessage( this, new KeyValues( "StartSwoop" ), flSwoopTime );
 	}
 
 	virtual ~CGenericSwoop()
 	{
+		GetMMDashboardParentManager()->RemovePanel( this );
 	}
 
 	MESSAGE_FUNC( MsgStartSwoop, "StartSwoop" )

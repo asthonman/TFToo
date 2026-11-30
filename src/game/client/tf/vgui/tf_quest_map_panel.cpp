@@ -24,7 +24,7 @@
 #include "econ/econ_ui.h"
 #include "store/store_panel.h"
 #include "tf_item_inventory.h"
-#include "tf_explanations.h"
+#include "tf_matchmaking_dashboard.h"
 #include "tf_hud_mainmenuoverride.h"
 #include "c_tf_player.h"
 #include "vguicenterprint.h"
