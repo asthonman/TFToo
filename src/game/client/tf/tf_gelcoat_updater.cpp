@@ -1,7 +1,7 @@
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
-// Writes a second detail layer onto cosmetic, weapon, building, bot/NPC,
-// and map physics-prop materials so GelCoat can tint propulsion gel and
+// Writes a second detail layer onto cosmetic, weapon, and map physics-prop
+// materials so GelCoat can tint propulsion gel and
 // repulsion gel. VMTs that already exist as loose files in the mod materials
 // folder are left alone. Generated copies are written to that same folder,
 // under the path they had inside the VPK (materials/...), so they can be
@@ -28,7 +28,7 @@
 #include "tier0/memdbgon.h"
 
 static ConVar tf_gelcoat_updater( "tf_gelcoat_updater", "1", FCVAR_ARCHIVE,
-	"On launch, write gel-coat detail overrides for cosmetics, weapons, buildings, and bots. On map load, do the same for physics props." );
+	"On launch, write gel-coat detail overrides for cosmetics and weapons. On map load, do the same for physics props." );
 
 enum
 {
@@ -399,16 +399,6 @@ static bool Gel_IsTargetClass( const char *cls )
 		return true;
 	if ( !V_strnicmp( cls, "prop_ragdoll", 12 ) )
 		return true;
-	if ( !V_strnicmp( cls, "npc_", 4 ) )
-		return true;
-	if ( !V_strnicmp( cls, "bot_", 4 ) )
-		return true;
-	if ( !V_strnicmp( cls, "obj_", 4 ) )
-		return true;
-	if ( V_stristr( cls, "boss" ) || V_stristr( cls, "zombie" ) )
-		return true;
-	if ( !V_stricmp( cls, "headless_hatman" ) || !V_stricmp( cls, "merasmus" ) || !V_stricmp( cls, "eyeball_boss" ) )
-		return true;
 	return false;
 }
 
@@ -615,11 +605,9 @@ void CGelCoatUpdater::AppendManifest( const char *mdl )
 
 void CGelCoatUpdater::QueueDirs()
 {
-	// Buildings and bots first so they finish before the cosmetic pile.
+	// Weapons, then cosmetics. Physics props are queued from the loaded map.
 	static const char *s_dirs[] =
 	{
-		"models/buildables",
-		"models/bots",
 		"models/props_halloween",
 		"models/weapons",
 		"models/player",
@@ -714,7 +702,7 @@ void CGelCoatUpdater::LevelInitPostEntity()
 	for ( C_BaseEntity *pEnt = it.Next(); pEnt; pEnt = it.Next() )
 		QueueEntity( pEnt );
 
-	// Physics props (and any bots already spawned) should be patched before the next frame.
+	// Physics props should be patched before the next frame.
 	float start = Plat_FloatTime();
 	while ( PumpPriority() && ( Plat_FloatTime() - start ) < 0.25f )
 		;
