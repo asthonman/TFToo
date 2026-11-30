@@ -1,9 +1,0 @@
-"Patch"
-{
-	include "materials/models/buildables/jumppad/jumppad_gibs.vmt"
-	
-	insert
-	{
-	"$basetexture"	"models\buildables\jumppad\jumppad_yellow"
-	}
-}
