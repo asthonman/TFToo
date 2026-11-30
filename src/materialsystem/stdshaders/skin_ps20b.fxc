@@ -190,16 +190,16 @@ float4 main( PS_INPUT i ) : COLOR
 	baseColor.rgb = flTextureAmount * baseColor + flWrinkleAmount * wrinkleColor +  flStretchAmount * stretchColor;
 #endif
 
-#if DETAILTEXTURE
-	float4 detailColor = tex2D( DetailSampler, i.baseTexCoordDetailTexCoord.zw );
-	baseColor = TextureCombine( baseColor, detailColor, DETAIL_BLEND_MODE, g_SelfIllumTint_and_DetailBlendFactor.w );
-#endif
-
 #if DETAILTEXTURE2 && !WRINKLEMAP
-	// $detailScale2 lives in g_ShaderControls.y. Blend mode 2 paints the mask over the base.
+	// Gel under the normal detail layer, so burn composites above the coat.
 	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoordDetailTexCoord.xy * max( g_ShaderControls.y, 0.001f ) );
 	detail2Color.rgb *= g_Detail2TintBlend.rgb;
 	baseColor = TextureCombine( baseColor, detail2Color, 2, g_Detail2TintBlend.a );
+#endif
+
+#if DETAILTEXTURE
+	float4 detailColor = tex2D( DetailSampler, i.baseTexCoordDetailTexCoord.zw );
+	baseColor = TextureCombine( baseColor, detailColor, DETAIL_BLEND_MODE, g_SelfIllumTint_and_DetailBlendFactor.w );
 #endif
 
 	float fogFactor = CalcPixelFogFactor( PIXELFOGTYPE, g_FogParams, g_EyePos_SpecExponent.xyz, vWorldPos.xyz, vProjPos.z );

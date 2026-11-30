@@ -271,6 +271,12 @@ float4 main( PS_INPUT i ) : COLOR
 #endif
 
 
+#if DETAILTEXTURE2
+	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoord.xy * g_Detail2Scale.x );
+	detail2Color.rgb *= g_Detail2TintBlend.rgb;
+	baseColor = TextureCombine( baseColor, detail2Color, 2, g_Detail2TintBlend.a );
+#endif
+
 #if DETAILTEXTURE
 #if SEAMLESS_DETAIL
 	float4 detailColor = 
@@ -288,12 +294,6 @@ float4 main( PS_INPUT i ) : COLOR
 #endif
 	baseColor = 
 		TextureCombine( baseColor, detailColor, DETAIL_BLEND_MODE, g_DetailBlendFactor );
-#endif
-
-#if DETAILTEXTURE2
-	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoord.xy * g_Detail2Scale.x );
-	detail2Color.rgb *= g_Detail2TintBlend.rgb;
-	baseColor = TextureCombine( baseColor, detail2Color, 2, g_Detail2TintBlend.a );
 #endif
 
 #if DISTANCEALPHA
