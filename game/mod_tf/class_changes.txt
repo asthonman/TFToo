@@ -12,10 +12,11 @@ Invisibility now has you flicker when you take damage or bump into people, like 
 
 Weapons
 Equalizer, escape plan, and demoman's swords have been moved to Madcap melees
-Soldier's banners are now Mobster secondaries
-Demoman shields are now guard dog melee weapons
+Soldier's banners are now Mobster secondaries as the Money Bag  (buff banner), Protection Insurance (Batallion's Backup), and Speakeasy (Concheror)
+Demoman shields are now guard dog melee weapons. Likewise, his boots are now guard dog primary replacements.
 Heavy's lunchbox items can no longer be shared with players to keep Resupply's health and ammo kit tossing unique to her.
 The disguise kit has the ability to disguise as the new classes
-Demoman can now equip the gunboats (they use the Ali Baba's wee booties model) in his primary slot
-Engineer can now equip scout pistols, because why not
+The gunboats and Mantreads are now shared with Demoman to make up for him no longer having his demonight stuff.
+Engineer can now equip scout pistols, because why not?
 The Family Business is now a multi-class shotgun anyone capable of equipping a shotgun can use, because why not?
+The build PDA now has a blueprints list; with new buildings (jump pad, speed pad) you can replace some of your buildings with!
