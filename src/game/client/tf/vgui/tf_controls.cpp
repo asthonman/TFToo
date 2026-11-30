@@ -866,7 +866,7 @@ static bool TFToo_ConfigLineIsModOnly( const char *pszLine )
 	return false;
 }
 
-static void TFToo_ConfirmCopyConfig( bool bConfirmed, void * )
+static void TFToo_ConfirmCopyConfig( bool bConfirmed, void *pContext )
 {
 	if ( !bConfirmed )
 		return;
@@ -923,8 +923,15 @@ static void TFToo_ConfirmCopyConfig( bool bConfirmed, void * )
 	g_pFullFileSystem->Write( out.Base(), out.TellPut(), hOut );
 	g_pFullFileSystem->Close( hOut );
 
+	// Run it now, before this dialog lays out again. A TF2 config usually sets
+	// mat_setvideomode, which reloads this scheme on the same stack.
+	engine->ExecuteClientCmd( "exec config_tf2" );
+
+	CTFAdvancedOptionsDialog *pDlg = (CTFAdvancedOptionsDialog *)pContext;
+	if ( pDlg && !pDlg->IsMarkedForDeletion() )
+		pDlg->ReloadFromCvars();
+
 	// Applies now. Quitting writes the current settings into this game's config.cfg.
-	engine->ClientCmd_Unrestricted( "exec config_tf2" );
 	ShowMessageBox( "#TFToo_CopyConfig_Title", "#TFToo_CopyConfig_Done" );
 }
 
@@ -1330,6 +1337,11 @@ void CTFAdvancedOptionsDialog::CreateControls()
 //-----------------------------------------------------------------------------
 void CTFAdvancedOptionsDialog::DestroyControls()
 {
+	// The list keeps raw pointers. Delete them only after it has forgotten them,
+	// or the next layout calls GetSize on a panel whose VPANEL is already gone.
+	if ( m_pListPanel )
+		m_pListPanel->RemoveAll();
+
 	mpcontrol_t *p, *n;
 
 	p = m_pList;
@@ -1352,6 +1364,15 @@ void CTFAdvancedOptionsDialog::DestroyControls()
 	}
 
 	m_pList = NULL;
+}
+
+void CTFAdvancedOptionsDialog::ReloadFromCvars()
+{
+	if ( !m_pDescription )
+		return;
+
+	m_pDescription->TransferCurrentValues( NULL );
+	CreateControls();
 }
 
 //-----------------------------------------------------------------------------

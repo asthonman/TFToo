@@ -84,7 +84,9 @@ int	PanelListPanel::ComputeVPixelsNeeded()
 	for ( int i = 0; i < m_SortedItems.Count(); i++ )
 	{
 		Panel *panel = m_DataItems[ m_SortedItems[i] ].panel;
-		if ( !panel )
+		// A deleted control can still be listed with a null VPANEL. GetSize then
+		// reads address 0 inside vgui2.
+		if ( !panel || panel->GetVPanel() == 0 )
 			continue;
 
 		if ( panel->IsLayoutInvalid() )
@@ -322,13 +324,15 @@ void PanelListPanel::PerformLayout()
 	
 	for ( int i = 0; i < m_SortedItems.Count(); i++ )
 	{
+		DATAITEM &item = m_DataItems[ m_SortedItems[i] ];
+		if ( !item.panel || item.panel->GetVPanel() == 0 )
+			continue;
+
 		int iCurrentColumn = i % m_iNumColumns;
 
 		// add in a little buffer between panels
 		if ( iCurrentColumn == 0 )
 			y += m_iPanelBuffer;
-
-		DATAITEM &item = m_DataItems[ m_SortedItems[i] ];
 
 		if ( h < item.panel->GetTall() )
 			h = item.panel->GetTall();

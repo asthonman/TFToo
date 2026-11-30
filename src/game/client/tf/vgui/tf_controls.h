@@ -183,6 +183,8 @@ public:
 	virtual void	ApplySettings( KeyValues *pResourceData );
 
 	void	Deploy( void );
+	// Re-read cvars into the list. Used after an external config exec.
+	void	ReloadFromCvars( void );
 
 private:
 
