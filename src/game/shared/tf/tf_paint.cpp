@@ -555,9 +555,9 @@ TFPaintStampInfo_t CTFPaintMap::StampInfoNear( const Vector &origin, int type, f
 	return info;
 }
 
-#ifdef CLIENT_DLL
-
 static const char s_PropPaintDecal[] = "paint/prop_paint";
+
+#ifdef CLIENT_DLL
 
 // Draw_DecalIndexFromName falls back to some other decal when the name is missing.
 static bool TFPaint_IsPropPaintDecal( const char *pszName )
