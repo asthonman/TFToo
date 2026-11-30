@@ -3,10 +3,9 @@
 // Game-side replacement for Emulsion's engine paintmap and blob stream.
 // Stamps are a networked log (80 events). The coat itself is a luxel atlas,
 // one chart per plane, shaded with the Grimes GDC 2011 surface shader into
-// vertex colors on the Portal bridge masks (paint/bridge_paint_*). Those
-// textures are black with the shape in alpha, so the VMTs are unlit masks.
+// vertex colors on paint/prop_paint_puddle (prop_paint + prop_paint_normal).
 // Portal 2's lightmappedpaint shader is not used; TF2 cannot link it.
-// Blobs and pops still use the soft discs.
+// Flying blobs still use the soft discs.
 //
 //=============================================================================
 #include "cbase.h"
@@ -558,6 +557,19 @@ TFPaintStampInfo_t CTFPaintMap::StampInfoNear( const Vector &origin, int type, f
 
 #ifdef CLIENT_DLL
 
+static const char s_PropPaintDecal[] = "paint/prop_paint";
+
+// Draw_DecalIndexFromName falls back to some other decal when the name is missing.
+static bool TFPaint_IsPropPaintDecal( const char *pszName )
+{
+	if ( !pszName )
+		return false;
+	const int n = Q_strlen( pszName );
+	if ( n < 10 )
+		return false;
+	return Q_stricmp( pszName + ( n - 10 ), "prop_paint" ) == 0;
+}
+
 void CTFPaintMap::NotePop( const Vector &pos, const Vector &normal, int type )
 {
 	Pop_t &pop = m_Pops[m_iPop % 16];
@@ -646,9 +658,9 @@ void CTFPaintMap::DecalRepulsionCoats( void )
 		if ( gpGlobals->curtime < s_nextLookup )
 			return;
 		s_nextLookup = gpGlobals->curtime + 1.f;
-		const int idx = effects->Draw_DecalIndexFromName( (char *)"paint/prop_paint_blue" );
+		const int idx = effects->Draw_DecalIndexFromName( (char *)s_PropPaintDecal );
 		const char *pszName = ( idx >= 0 ) ? effects->Draw_DecalNameFromIndex( idx ) : NULL;
-		if ( !pszName || !Q_stristr( pszName, "prop_paint_blue" ) )
+		if ( !TFPaint_IsPropPaintDecal( pszName ) )
 			return;
 		s_decal = idx;
 	}
@@ -757,9 +769,9 @@ void CTFPaintMap::ProjectRepulsionDecals( void )
 		if ( gpGlobals->curtime < s_nextLookup )
 			return;
 		s_nextLookup = gpGlobals->curtime + 1.f;
-		const int idx = effects->Draw_DecalIndexFromName( (char *)"paint/prop_paint_blue" );
+		const int idx = effects->Draw_DecalIndexFromName( (char *)s_PropPaintDecal );
 		const char *pszName = ( idx >= 0 ) ? effects->Draw_DecalNameFromIndex( idx ) : NULL;
-		if ( !pszName || !Q_stristr( pszName, "prop_paint_blue" ) )
+		if ( !TFPaint_IsPropPaintDecal( pszName ) )
 			return;
 		s_decal = idx;
 	}
@@ -914,7 +926,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	static IMaterial *s_pBlob = NULL;
 	if ( !s_pSplat )
 	{
-		s_pSplat = materials->FindMaterial( "paint/bridge_paint_single", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		s_pSplat = materials->FindMaterial( "paint/prop_paint_puddle", TEXTURE_GROUP_CLIENT_EFFECTS, false );
 		if ( !s_pSplat || s_pSplat->IsErrorMaterial() )
 			s_pSplat = materials->FindMaterial( "tftoo/paint/splat", TEXTURE_GROUP_CLIENT_EFFECTS, false );
 		s_pBlob = materials->FindMaterial( "tftoo/paint/blob", TEXTURE_GROUP_CLIENT_EFFECTS, false );
@@ -947,6 +959,10 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 
 	CMatRenderContextPtr pRenderContext( materials );
 	pRenderContext->Bind( pMat );
+	const VertexFormat_t fmt = pMat->GetVertexFormat();
+	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
+	const bool bTangent = ( ( fmt & USER_DATA_SIZE_MASK ) >> USER_DATA_SIZE_BIT ) >= 4;
+	float tangentUser[4] = { tangent.x, tangent.y, tangent.z, 1.f };
 	IMesh *pMesh = pRenderContext->GetDynamicMesh( true, NULL, NULL, pMat );
 	CMeshBuilder mb;
 	mb.Begin( pMesh, MATERIAL_TRIANGLES, segs );
@@ -959,18 +975,30 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		Vector p1 = center + tangent * ( cosf( a1 ) * radius ) + bitangent * ( sinf( a1 ) * radius );
 
 		mb.Position3fv( center.Base() );
+		if ( bNormal )
+			mb.Normal3fv( n.Base() );
 		mb.Color4ub( r, g, b, alpha );
 		mb.TexCoord2f( 0, 0.5f, 0.5f );
+		if ( bTangent )
+			mb.UserData( tangentUser );
 		mb.AdvanceVertex();
 
 		mb.Position3fv( p0.Base() );
+		if ( bNormal )
+			mb.Normal3fv( n.Base() );
 		mb.Color4ub( r, g, b, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a0 ) * 0.5f, 0.5f + sinf( a0 ) * 0.5f );
+		if ( bTangent )
+			mb.UserData( tangentUser );
 		mb.AdvanceVertex();
 
 		mb.Position3fv( p1.Base() );
+		if ( bNormal )
+			mb.Normal3fv( n.Base() );
 		mb.Color4ub( r, g, b, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a1 ) * 0.5f, 0.5f + sinf( a1 ) * 0.5f );
+		if ( bTangent )
+			mb.UserData( tangentUser );
 		mb.AdvanceVertex();
 	}
 
@@ -2567,7 +2595,7 @@ public:
 		TFPaint_ResetPropSolids();
 		// Not listed in scripts/decals_subrect.txt. Precache puts the material
 		// on the engine decal table so studio decals can resolve it by name.
-		engine->PrecacheDecal( "paint/prop_paint_blue", true );
+		engine->PrecacheDecal( s_PropPaintDecal, true );
 	}
 	virtual void LevelShutdownPostEntity( void )
 	{

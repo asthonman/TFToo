@@ -19,8 +19,8 @@
 //   5. Fade the coat at grazing angles.
 //   6. Clip before the bubble work when coverage is under the threshold.
 // Reflections are a fresnel added in the same function. TF2 cannot bind
-// this as a real paintmap sampler, so the result is vertex color on the
-// bridge tile mask (paint/bridge_paint_tile).
+// this as a real paintmap sampler, so the result is vertex color on
+// paint/prop_paint_puddle.
 //
 //=============================================================================
 #include "cbase.h"
@@ -600,6 +600,9 @@ static Vector PageCenter( const TFPaintPage_t &page, int x, int y )
 struct GelVert_t
 {
 	Vector p;
+	Vector n;
+	Vector t;
+	float tw;
 	unsigned char c[4];
 	float u;
 	float v;
@@ -619,6 +622,9 @@ static void GelFlush( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *vert
 	}
 
 	ctx->Bind( mat );
+	const VertexFormat_t fmt = mat->GetVertexFormat();
+	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
+	const bool bTangent = ( ( fmt & USER_DATA_SIZE_MASK ) >> USER_DATA_SIZE_BIT ) >= 4;
 	IMesh *mesh = ctx->GetDynamicMesh( true, NULL, NULL, mat );
 	CMeshBuilder mb;
 	mb.Begin( mesh, MATERIAL_TRIANGLES, quads * 2 );
@@ -626,8 +632,15 @@ static void GelFlush( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *vert
 	for ( int i = 0; i < n; ++i )
 	{
 		mb.Position3fv( verts[i].p.Base() );
+		if ( bNormal )
+			mb.Normal3fv( verts[i].n.Base() );
 		mb.Color4ub( verts[i].c[0], verts[i].c[1], verts[i].c[2], verts[i].c[3] );
 		mb.TexCoord2f( 0, verts[i].u, verts[i].v );
+		if ( bTangent )
+		{
+			float user[4] = { verts[i].t.x, verts[i].t.y, verts[i].t.z, verts[i].tw };
+			mb.UserData( user );
+		}
 		mb.AdvanceVertex();
 	}
 	mb.End();
@@ -635,7 +648,7 @@ static void GelFlush( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *vert
 	quads = 0;
 }
 
-static void GelQuad( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *verts, int &quads, const Vector c[4], const int rgba[4][4], const float uv[4][2] )
+static void GelQuad( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *verts, int &quads, const Vector c[4], const int rgba[4][4], const float uv[4][2], const Vector &normal, const Vector &tangent, float tangentW )
 {
 	if ( !mat )
 		return;
@@ -658,6 +671,9 @@ static void GelQuad( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *verts
 		int i = idx[k];
 		GelVert_t &v = verts[base + k];
 		v.p = c[i];
+		v.n = normal;
+		v.t = tangent;
+		v.tw = tangentW;
 		v.c[0] = (unsigned char)rgba[i][0];
 		v.c[1] = (unsigned char)rgba[i][1];
 		v.c[2] = (unsigned char)rgba[i][2];
@@ -676,7 +692,7 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 	static IMaterial *s_pGel = NULL;
 	if ( !s_pGel )
 	{
-		s_pGel = materials->FindMaterial( "paint/bridge_paint_tile", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		s_pGel = materials->FindMaterial( "paint/prop_paint_puddle", TEXTURE_GROUP_CLIENT_EFFECTS, false );
 		if ( !s_pGel || s_pGel->IsErrorMaterial() )
 			s_pGel = materials->FindMaterial( "tftoo/paint/gel", TEXTURE_GROUP_CLIENT_EFFECTS, false );
 	}
@@ -790,7 +806,7 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 				if ( !any )
 					continue;
 
-				// Tile the bridge mask in tangent space. 0-1 per luxel would stamp
+				// Tile the puddle texture in tangent space. 0-1 per luxel would stamp
 				// the whole texture onto every cell.
 				const float flTile = 128.f;
 				const float cu = ( (float)page.u0 + (float)x ) + 0.5f;
@@ -807,7 +823,8 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 					{ u1, v1 },
 					{ u0, v1 },
 				};
-				GelQuad( ctx, s_pGel, s_verts, quads, c, rgba, uv );
+				float tangentW = ( DotProduct( CrossProduct( liftN, page.tangent ), page.bitangent ) >= 0.f ) ? 1.f : -1.f;
+				GelQuad( ctx, s_pGel, s_verts, quads, c, rgba, uv, liftN, page.tangent, tangentW );
 				--budget;
 			}
 		}
