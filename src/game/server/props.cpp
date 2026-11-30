@@ -38,6 +38,9 @@
 #include "SoundEmitterSystem/isoundemittersystembase.h"
 #include "datacache/imdlcache.h"
 #include "doors.h"
+#ifdef TF_DLL
+#include "tf_paint.h"
+#endif
 #include "physics_collisionevent.h"
 #include "gamestats.h"
 #include "vehicle_base.h"
@@ -5608,6 +5611,17 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 	{
 		BaseClass::VPhysicsUpdate( pPhysics );
 
+#ifdef TF_DLL
+		// Repulsion gel makes this a player-solid object, including once it is
+		// asleep. The turbo-physics path below would put it back in debris the
+		// moment it is considered at rest.
+		if ( TFPaint_IsRepulsionCoated( this ) )
+		{
+			SetCollisionGroup( COLLISION_GROUP_NONE );
+			return;
+		}
+#endif
+
 		if ( sv_turbophysics.GetBool() )
 		{
 			// If the object is set to debris, don't let turbo physics change it.
@@ -5657,6 +5671,13 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 
 		if ( m_iPhysicsMode == PHYSICS_MULTIPLAYER_CLIENTSIDE )
 		{
+#ifdef TF_DLL
+			// Autodetect sends small props (2fort's bottles, cans, binders)
+			// clientside and deletes the server copy. Gel traces only exist
+			// on the server, so keep the prop here as non-solid until a coat
+			// changes its collision group. The client does not spawn a second copy.
+			SetPhysicsMode( PHYSICS_MULTIPLAYER_NON_SOLID );
+#else
 			if ( engine->IsInEditMode() )
 			{
 				// in map edit mode always spawn as server phys prop
@@ -5668,7 +5689,7 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 				UTIL_Remove( this );
 				return;
 			}
-			
+#endif
 		}
 
 		if ( GetCollisionGroup() == COLLISION_GROUP_NONE )
