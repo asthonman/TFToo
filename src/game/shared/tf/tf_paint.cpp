@@ -16,6 +16,7 @@
 #include "igamesystem.h"
 #include "movevars_shared.h"
 #include "vphysics_interface.h"
+#include "vcollide.h"
 
 #ifdef CLIENT_DLL
 #include "c_tf_player.h"
@@ -1165,9 +1166,237 @@ void CTFPaintMap::UpdateGreaseBlobs( void )
 	}
 }
 
-#else // GAME_DLL
+#else // server
 
 static void ThinkPropulsionSlip( void );
+
+struct PropSolidRestore_t
+{
+	EHANDLE ent;
+	int group;
+};
+
+static CUtlVector< PropSolidRestore_t > s_PropSolid;
+
+static bool TFPaint_IsPhysicsProp( CBaseEntity *pEnt )
+{
+	if ( !pEnt )
+		return false;
+	const char *pszClass = pEnt->GetClassname();
+	return pszClass && !Q_strnicmp( pszClass, "prop_physics", 12 );
+}
+
+// COLLISION_GROUP_NONE is the multiplayer "solid" class: it still collides
+// with players after turbo physics would have called the prop at rest and
+// moved a non-solid or debris prop back to COLLISION_GROUP_DEBRIS.
+static void TFPaint_MakePropPlayerSolid( CBaseEntity *pEnt )
+{
+	if ( !TFPaint_IsPhysicsProp( pEnt ) )
+		return;
+
+	int slot = -1;
+	for ( int i = 0; i < s_PropSolid.Count(); ++i )
+	{
+		if ( s_PropSolid[i].ent.Get() == pEnt )
+		{
+			slot = i;
+			break;
+		}
+	}
+	if ( slot < 0 )
+	{
+		PropSolidRestore_t rec;
+		rec.ent = pEnt;
+		rec.group = pEnt->GetCollisionGroup();
+		s_PropSolid.AddToTail( rec );
+	}
+
+	if ( pEnt->GetCollisionGroup() != COLLISION_GROUP_NONE )
+		pEnt->SetCollisionGroup( COLLISION_GROUP_NONE );
+
+	IPhysicsObject *pPhys = pEnt->VPhysicsGetObject();
+	if ( pPhys )
+		pPhys->Wake();
+}
+
+static void TFPaint_ThinkPropSolids( void )
+{
+	for ( int i = s_PropSolid.Count() - 1; i >= 0; --i )
+	{
+		CBaseEntity *pEnt = s_PropSolid[i].ent.Get();
+		if ( !pEnt || !TFPaint_IsRepulsionCoated( pEnt ) )
+		{
+			if ( pEnt )
+				pEnt->SetCollisionGroup( s_PropSolid[i].group );
+			s_PropSolid.FastRemove( i );
+			continue;
+		}
+		if ( pEnt->GetCollisionGroup() != COLLISION_GROUP_NONE )
+			pEnt->SetCollisionGroup( COLLISION_GROUP_NONE );
+	}
+}
+
+static void TFPaint_ResetPropSolids( void )
+{
+	for ( int i = s_PropSolid.Count() - 1; i >= 0; --i )
+	{
+		CBaseEntity *pEnt = s_PropSolid[i].ent.Get();
+		if ( pEnt )
+			pEnt->SetCollisionGroup( s_PropSolid[i].group );
+	}
+	s_PropSolid.RemoveAll();
+}
+
+// Static props the engine will not trace: solid 0 in the map. 2fort places
+// about half of its prop_static entities this way (computers, chairs, crates).
+// Their VMTs also set $nodecal, which is about studio decals, not this overlay.
+static CUtlVector< ICollideable * > s_StaticProps;
+static bool s_bStaticPropsReady = false;
+
+static void TFPaint_ResetStaticProps( void )
+{
+	s_StaticProps.RemoveAll();
+	s_bStaticPropsReady = false;
+}
+
+static void TFPaint_EnsureStaticProps( void )
+{
+	if ( s_bStaticPropsReady || !staticpropmgr )
+		return;
+	s_bStaticPropsReady = true;
+	staticpropmgr->GetAllStaticProps( &s_StaticProps );
+}
+
+static bool TFPaint_RayHitsAABB( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, float &outFrac )
+{
+	const Vector dir = end - start;
+	float tmin = 0.f;
+	float tmax = 1.f;
+	for ( int axis = 0; axis < 3; ++axis )
+	{
+		const float delta = dir[axis];
+		const float origin = start[axis];
+		if ( fabsf( delta ) < 1.0e-8f )
+		{
+			if ( origin < mins[axis] || origin > maxs[axis] )
+				return false;
+			continue;
+		}
+		const float inv = 1.f / delta;
+		float t1 = ( mins[axis] - origin ) * inv;
+		float t2 = ( maxs[axis] - origin ) * inv;
+		if ( t1 > t2 )
+		{
+			const float swap = t1;
+			t1 = t2;
+			t2 = swap;
+		}
+		if ( t1 > tmin )
+			tmin = t1;
+		if ( t2 < tmax )
+			tmax = t2;
+		if ( tmin > tmax )
+			return false;
+	}
+	if ( tmax < 0.f || tmin > 1.f )
+		return false;
+	outFrac = ( tmin < 0.f ) ? 0.f : tmin;
+	return true;
+}
+
+// Engine traces report a solid static prop as worldspawn with hitbox = index + 1.
+static bool TFPaint_IsStaticPropTrace( const trace_t &tr )
+{
+	if ( !tr.m_pEnt )
+		return false;
+	if ( staticpropmgr && staticpropmgr->IsStaticProp( tr.m_pEnt ) )
+		return true;
+	return tr.m_pEnt->IsWorld() && tr.hitbox > 0;
+}
+
+// Non-solid static props are not in the spatial partition. Trace the model's
+// vcollide so a splat can sit on the mesh instead of the wall behind it.
+static void TFPaint_IncludeNonSolidStaticProps( const Vector &start, const Vector &end, trace_t &tr )
+{
+	if ( !staticpropmgr || !modelinfo || !physcollision )
+		return;
+	if ( tr.startsolid )
+		return;
+	if ( start.DistToSqr( end ) < 0.25f )
+		return;
+
+	TFPaint_EnsureStaticProps();
+	if ( s_StaticProps.Count() <= 0 )
+		return;
+
+	Ray_t ray;
+	ray.Init( start, end );
+	float best = tr.fraction;
+	trace_t bestTr;
+	int bestIndex = -1;
+	bool bFound = false;
+	memset( &bestTr, 0, sizeof( bestTr ) );
+
+	for ( int i = 0; i < s_StaticProps.Count(); ++i )
+	{
+		ICollideable *pCol = s_StaticProps[i];
+		if ( !pCol || pCol->GetSolid() != SOLID_NONE )
+			continue;
+
+		Vector bmin, bmax;
+		pCol->WorldSpaceSurroundingBounds( &bmin, &bmax );
+		float aabbFrac = 1.f;
+		if ( !TFPaint_RayHitsAABB( start, end, bmin, bmax, aabbFrac ) || aabbFrac >= best )
+			continue;
+
+		const int modelIndex = pCol->GetCollisionModelIndex();
+		if ( modelIndex < 0 )
+			continue;
+		vcollide_t *pCollide = modelinfo->GetVCollide( modelIndex );
+		if ( !pCollide || pCollide->solidCount <= 0 )
+			continue;
+
+		const Vector &origin = pCol->GetCollisionOrigin();
+		const QAngle &angles = pCol->GetCollisionAngles();
+		int solids = pCollide->solidCount;
+		if ( solids > 32 )
+			solids = 32;
+		for ( int s = 0; s < solids; ++s )
+		{
+			if ( !pCollide->solids[s] )
+				continue;
+			trace_t propTr;
+			memset( &propTr, 0, sizeof( propTr ) );
+			propTr.fraction = 1.f;
+			physcollision->TraceBox( ray, pCollide->solids[s], origin, angles, &propTr );
+			if ( propTr.startsolid || propTr.fraction >= best || propTr.fraction >= 1.f )
+				continue;
+			best = propTr.fraction;
+			bestTr = propTr;
+			bestIndex = i;
+			bFound = true;
+		}
+	}
+
+	if ( !bFound )
+		return;
+
+	const float fraction = bestTr.fraction;
+	const Vector endpos = bestTr.endpos;
+	const cplane_t plane = bestTr.plane;
+	memset( &tr, 0, sizeof( tr ) );
+	tr.fraction = fraction;
+	tr.endpos = endpos;
+	tr.plane = plane;
+	tr.contents = CONTENTS_SOLID;
+	tr.hitbox = bestIndex + 1;
+	tr.m_pEnt = UTIL_EntityByIndex( 0 );
+	if ( tr.plane.normal.LengthSqr() < 0.01f )
+	{
+		tr.plane.normal = start - end;
+		VectorNormalize( tr.plane.normal );
+	}
+}
 
 // Grease and glue skip teammates so the blob can still paint the wall behind
 // them. Repulsion gel coats allies too, plus enemy buildings and physics props.
@@ -1274,6 +1503,7 @@ static void TFPaint_TraceThrough( const Vector &start, const Vector &end, const 
 	for ( int i = 0; i < 8; ++i )
 	{
 		UTIL_TraceHull( from, end, mins, maxs, TF_PAINT_VIS_MASK, &filter, &tr );
+		TFPaint_IncludeNonSolidStaticProps( from, end, tr );
 		if ( tr.startsolid )
 		{
 			if ( TFPaint_SurfacePassBullets( tr ) )
@@ -1374,15 +1604,14 @@ static bool TFPaint_TraceIsDecalSurface( const trace_t &tr, bool bForce )
 	if ( TFPaint_SurfacePassBullets( tr ) )
 		return false;
 
+	// Solid static props come back as worldspawn with a hitbox. Their materials
+	// set $nodecal because the studio decal shader is unsupported. Gel is an
+	// overlay, so that flag does not apply. Non-solid props are filled in above.
+	if ( TFPaint_IsStaticPropTrace( tr ) )
+		return true;
+
 	if ( tr.m_pEnt )
 	{
-		// Static props are not CBaseEntity. Check that before any entity call.
-		if ( staticpropmgr->IsStaticProp( tr.m_pEnt ) )
-		{
-			if ( !bForce && TFPaint_SurfaceBlocksPaint( tr ) )
-				return false;
-			return true;
-		}
 		if ( tr.m_pEnt->IsPlayer() || !tr.m_pEnt->IsWorld() )
 			return false;
 	}
@@ -1730,14 +1959,15 @@ void CTFPaintMap::Think( void )
 		const bool bStickyShot = ( m_flBlobCoatLife[i] > 0.f );
 		const int typeNow = ( packed & 0x0F ) - 1;
 		const bool bRepulseShot = ( typeNow == BOUNCE_POWER );
+		const bool bSpeedShot = ( typeNow == SPEED_POWER );
 		trace_t tr;
 		TFPaint_TraceThrough( m_vecBlobPos[i], next, mins, maxs, tr );
 
-		if ( bStickyShot || bRepulseShot )
+		if ( bStickyShot || bRepulseShot || bSpeedShot )
 		{
 			trace_t entTr;
 			CBaseEntity *pOwner = m_hBlobOwner[i].Get();
-			CTraceFilterPaintBlob entFilter( this, pOwner, bRepulseShot );
+			CTraceFilterPaintBlob entFilter( this, pOwner, bRepulseShot || bSpeedShot );
 			UTIL_TraceHull( m_vecBlobPos[i], next, mins, maxs, MASK_SHOT, &entFilter, &entTr );
 			const bool bEntCloser = entTr.fraction < 1.f && ( tr.fraction >= 1.f || entTr.fraction <= tr.fraction + 0.001f );
 			if ( bEntCloser && entTr.m_pEnt && !staticpropmgr->IsStaticProp( entTr.m_pEnt ) )
@@ -1746,6 +1976,15 @@ void CTFPaintMap::Think( void )
 				const int type = typeNow;
 
 				if ( bRepulseShot && TFPaint_CoatWithRepulsion( entTr.m_pEnt, pOwner ) )
+				{
+					PlaySplatSound( entTr.endpos );
+					m_nBlobType.Set( i, 0 );
+					m_flBlobCoatLife[i] = 0.f;
+					m_hBlobOwner[i] = NULL;
+					continue;
+				}
+
+				if ( bSpeedShot && TFPaint_IsPhysicsProp( entTr.m_pEnt ) && TFPaint_CoatWithPropulsion( entTr.m_pEnt, pOwner ) )
 				{
 					PlaySplatSound( entTr.endpos );
 					m_nBlobType.Set( i, 0 );
@@ -1851,6 +2090,7 @@ void CTFPaintMap::Think( void )
 	ThinkCoats();
 	ThinkPropulsionSlip();
 	ThinkPropulsionCoats();
+	TFPaint_ThinkPropSolids();
 	ThinkProps();
 }
 
@@ -2323,9 +2563,16 @@ public:
 	CTFPaintSystem() : CAutoGameSystem( "TFPaint" ) {}
 	virtual void LevelInitPreEntity( void )
 	{
+		TFPaint_ResetStaticProps();
+		TFPaint_ResetPropSolids();
 		// Not listed in scripts/decals_subrect.txt. Precache puts the material
 		// on the engine decal table so studio decals can resolve it by name.
 		engine->PrecacheDecal( "paint/prop_paint_blue", true );
+	}
+	virtual void LevelShutdownPostEntity( void )
+	{
+		TFPaint_ResetPropSolids();
+		TFPaint_ResetStaticProps();
 	}
 	virtual void LevelInitPostEntity( void ) { TFPaint_Ensure(); }
 };
@@ -2703,6 +2950,7 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	CTFPaintMap *pMap = TFPaint_Ensure();
 	if ( pMap )
 		pMap->NoteEntityCoat( pEnt, until, BOUNCE_POWER, team );
+	TFPaint_MakePropPlayerSolid( pEnt );
 	return true;
 }
 
