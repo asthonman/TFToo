@@ -40,28 +40,18 @@ class CClassChangesDialog : public vgui::EditablePanel
 	DECLARE_CLASS_SIMPLE( CClassChangesDialog, vgui::EditablePanel );
 
 public:
-	CClassChangesDialog( vgui::Panel *pParent ) : BaseClass( pParent, "ClassChangesDialog" )
+	CClassChangesDialog( vgui::Panel *pParent ) : BaseClass( NULL, "ClassChangesDialog" )
 	{
+		(void)pParent;
+
 		vgui::HScheme scheme = vgui::scheme()->LoadSchemeFromFileEx( enginevgui->GetPanel( PANEL_CLIENTDLL ), "resource/ClientScheme.res", "ClientScheme" );
 		SetScheme( scheme );
 		SetProportional( true );
-		SetPaintBackgroundEnabled( true );
-		SetBgColor( Color( 46, 43, 42, 255 ) );
-		SetSize( YRES( 460 ), YRES( 360 ) );
 
 		m_pTitle = new CExLabel( this, "Title", "#TFToo_ClassChanges_Title" );
-		m_pTitle->SetFgColor( Color( 235, 226, 202, 255 ) );
 		m_pText = new vgui::RichText( this, "ClassChangesText" );
 		m_pText->SetVerticalScrollbar( true );
 		m_pText->SetUnusedScrollbarInvisible( false );
-		m_pText->SetPaintBackgroundEnabled( true );
-		m_pText->SetBgColor( Color( 46, 43, 42, 255 ) );
-		m_pText->SetFgColor( Color( 235, 226, 202, 255 ) );
-		{
-			vgui::IScheme *pClientScheme = vgui::scheme()->GetIScheme( scheme );
-			if ( pClientScheme )
-				m_pText->SetFont( pClientScheme->GetFont( "HudFontSmall", true ) );
-		}
 		m_pClose = new CExButton( this, "CloseButton", "#GameUI_Close" );
 		m_pClose->SetCommand( "close" );
 
@@ -72,20 +62,40 @@ public:
 		MoveToFront();
 		SetKeyBoardInputEnabled( true );
 		SetMouseInputEnabled( true );
+		SetZPos( 10000 );
 		TFModalStack()->PushModal( this );
-
-		int nX, nY, nWide, nTall, nUsWide, nUsTall;
-		vgui::surface()->GetWorkspaceBounds( nX, nY, nWide, nTall );
-		GetSize( nUsWide, nUsTall );
-		SetPos( nX + ( ( nWide - nUsWide ) / 2 ), nY + ( ( nTall - nUsTall ) / 2 ) );
 	}
 
-	virtual void PerformLayout( void ) OVERRIDE
+	virtual void ApplySchemeSettings( vgui::IScheme *pScheme ) OVERRIDE
 	{
-		BaseClass::PerformLayout();
-		m_pTitle->SetBounds( YRES( 12 ), YRES( 8 ), GetWide() - YRES( 24 ), YRES( 22 ) );
-		m_pText->SetBounds( YRES( 12 ), YRES( 34 ), GetWide() - YRES( 24 ), GetTall() - YRES( 74 ) );
-		m_pClose->SetBounds( GetWide() - YRES( 100 ), GetTall() - YRES( 32 ), YRES( 84 ), YRES( 22 ) );
+		BaseClass::ApplySchemeSettings( pScheme );
+
+		// Same opaque panel the advanced-options list sits on. The scheme would
+		// otherwise clear the background, and RichText never paints its own.
+		LoadControlSettings( "resource/ui/ClassChangesDialog.res" );
+
+		SetPaintBackgroundEnabled( true );
+		SetPaintBackgroundType( 0 );
+		SetBgColor( Color( 46, 43, 42, 255 ) );
+
+		vgui::Panel *pTextBg = FindChildByName( "TextBackground", true );
+		if ( pTextBg )
+		{
+			pTextBg->SetPaintBackgroundEnabled( true );
+			pTextBg->SetPaintBackgroundType( 0 );
+			pTextBg->SetBgColor( Color( 46, 43, 42, 255 ) );
+			pTextBg->SetZPos( 1 );
+		}
+
+		if ( m_pText )
+		{
+			m_pText->SetPaintBackgroundEnabled( false );
+			m_pText->SetFgColor( Color( 235, 226, 202, 255 ) );
+			m_pText->SetFont( pScheme->GetFont( "HudFontSmall", true ) );
+			m_pText->SetZPos( 2 );
+		}
+		if ( m_pTitle )
+			m_pTitle->SetZPos( 2 );
 	}
 
 	virtual void OnCommand( const char *command ) OVERRIDE
