@@ -40,6 +40,7 @@
 #include "econ_gcmessages.h"
 #include "newitemdefinitions.h"
 #include "tf_chemist.h"
+#include "halloween/tf_weapon_spellbook.h"
 #include "tf_gamerules.h"
 #include "tf_gcmessages.h"
 #include "econ_item.h"
@@ -347,6 +348,31 @@ static void ChemistEquip_WriteSlot( CTFInventoryManager *pMgr, int iClass, int i
 	pMgr->UpdateInventoryEquippedState( pMgr->GetLocalTFInventory(), id, iClass, iSlot );
 }
 
+// The stock spell for a slot is the first base item, stored by clearing the
+// slot. Every other spell is a blueprint with a fake item id. Putting a spell
+// that is already equipped into another slot swaps the two.
+static void WitchEquip_WriteSlot( CTFInventoryManager *pMgr, int iClass, int iSlot, int menuSlot, int spell )
+{
+	if ( !pMgr )
+		return;
+
+	if ( spell == WitchSpellDefaultForMenuSlot( menuSlot ) )
+	{
+		pMgr->GetLocalTFInventory()->ClearLoadoutSlot( iClass, iSlot );
+		return;
+	}
+
+	CEconItemView *pView = NewItem_AlwaysOwnedViewForLogName( WitchSpellBlueprintLogName( spell, menuSlot ) );
+	if ( !pView )
+		return;
+
+	const itemid_t id = pView->GetItemID();
+	if ( id == INVALID_ITEM_ID || id == 0 )
+		return;
+
+	pMgr->UpdateInventoryEquippedState( pMgr->GetLocalTFInventory(), id, iClass, iSlot );
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -412,6 +438,62 @@ bool CTFInventoryManager::EquipItemInLoadout( int iClass, int iSlot, itemid_t iI
 		if ( moveSlot >= 0 )
 			ChemistEquip_WriteSlot( this, iClass, moveSlot, moveMenu, hereChem, pHere );
 		ChemistEquip_WriteSlot( this, iClass, iSlot, menuSlot, chem, pEquip );
+		return true;
+	}
+
+	if ( iClass == TF_CLASS_WITCH && IsPdaBlueprintSlot( iSlot ) )
+	{
+		const int menuSlot = iSlot - LOADOUT_POSITION_PDA_SLOT1;
+		int spell = -1;
+		if ( iItemID == INVALID_ITEM_ID )
+		{
+			spell = WitchSpellDefaultForMenuSlot( menuSlot );
+		}
+		else
+		{
+			CEconItemView *pEquip = m_LocalInventory.GetInventoryItemByItemID( iItemID );
+			if ( !pEquip )
+				return false;
+
+			spell = WitchSpellFromLogName( TFInventoryItemLogName( pEquip ) );
+			if ( spell < 0 )
+				return false;
+		}
+
+		CEconItemView *pHere = m_LocalInventory.GetItemInLoadout( iClass, iSlot );
+		const int hereSpell = WitchSpellFromLogName( TFInventoryItemLogName( pHere ) );
+		const int hereResolved = ( hereSpell < 0 ) ? WitchSpellDefaultForMenuSlot( menuSlot ) : hereSpell;
+		if ( hereResolved == spell )
+			return true;
+
+		int moveSlot = -1;
+		int moveMenu = -1;
+		for ( int s = 0; s < WITCH_SPELL_SLOTS; ++s )
+		{
+			if ( s == menuSlot )
+				continue;
+
+			const int loadoutSlot = LOADOUT_POSITION_PDA_SLOT1 + s;
+			CEconItemView *pOther = m_LocalInventory.GetItemInLoadout( iClass, loadoutSlot );
+			const int otherSpell = WitchSpellFromLogName( TFInventoryItemLogName( pOther ) );
+			const int otherResolved = ( otherSpell < 0 ) ? WitchSpellDefaultForMenuSlot( s ) : otherSpell;
+			if ( otherResolved != spell )
+				continue;
+
+			if ( hereResolved != spell && moveSlot < 0 )
+			{
+				moveSlot = loadoutSlot;
+				moveMenu = s;
+			}
+			else
+			{
+				WitchEquip_WriteSlot( this, iClass, loadoutSlot, s, WitchSpellDefaultForMenuSlot( s ) );
+			}
+		}
+
+		if ( moveSlot >= 0 )
+			WitchEquip_WriteSlot( this, iClass, moveSlot, moveMenu, hereResolved );
+		WitchEquip_WriteSlot( this, iClass, iSlot, menuSlot, spell );
 		return true;
 	}
 

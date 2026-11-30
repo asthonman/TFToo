@@ -6,6 +6,7 @@
 
 #include "cbase.h"
 #include "tf_weapon_spellbook.h"
+#include "tf_item_inventory.h"
 #include "decals.h"
 #include "tf_gamerules.h"
 #include "tf_pumpkin_bomb.h"
@@ -259,57 +260,160 @@ const spell_data_t* GetSpellData( int iSpellIndex )
 }
 
 //-----------------------------------------------------------------------------
-// Witch. Same spells as Halloween, in menu order.
-// Mana costs started as 100 / that spell's Halloween charges. They are
-// constants so they can be tuned without the charge count changing them.
+// Witch. Four equipped spells. Defaults are stealth, teleport, fireball, lightning.
+// Blast jump costs half of teleport. The other Halloween spells stay equippable.
 //-----------------------------------------------------------------------------
-// Menu order is the disguise-menu keys, left to right, top to bottom.
-static const int s_nWitchSpellIndex[] =
+struct witch_spell_catalog_t
 {
-	5,										// Stealth
-	6,										// Teleport
-	ARRAYSIZE( g_NormalSpellList ) + 1,		// Athletic
-	3,										// Pumpkin MIRV
-	0,										// Fireball
-	1,										// Bat swarm
-	ARRAYSIZE( g_NormalSpellList ) + 0,		// Ball o' Lightning
-	2,										// Overheal
-	ARRAYSIZE( g_NormalSpellList ) + 2,		// Meteor swarm
+	int m_iGameIndex;
+	int m_iManaCost;
+	int m_iHomeSlot;
+	const char *m_pszStem;
+	const char *m_pszIcon;
 };
 
-static const int s_nWitchSpellManaCost[] =
+static const witch_spell_catalog_t s_WitchCatalog[WITCH_SPELL_TYPE_COUNT] =
 {
-	50,		// Stealth
-	50,		// Teleport
-	75,		// Athletic
-	25,		// Pumpkin MIRV
-	50,		// Fireball
-	50,		// Bat swarm
-	75,		// Ball o' Lightning
-	100,	// Overheal
-	100,	// Meteor swarm
+	{ 5,										50,		0,	"spell_stealth",	"spellbook_stealth" },
+	{ 6,										50,		1,	"spell_teleport",	"spellbook_teleport" },
+	{ 0,										50,		2,	"spell_fireball",	"spellbook_fireball" },
+	{ ARRAYSIZE( g_NormalSpellList ) + 0,		75,		3,	"spell_lightning",	"spellbook_lightning" },
+	{ 4,										25,		-1,	"spell_blastjump",	"spellbook_blastjump" },
+	{ ARRAYSIZE( g_NormalSpellList ) + 1,		75,		-1,	"spell_athletic",	"spellbook_athletic" },
+	{ 3,										25,		-1,	"spell_mirv",		"spellbook_mirv" },
+	{ 1,										50,		-1,	"spell_bats",		"spellbook_bats" },
+	{ 2,										100,	-1,	"spell_overheal",	"spellbook_overheal" },
+	{ ARRAYSIZE( g_NormalSpellList ) + 2,		100,	-1,	"spell_meteor",		"spellbook_meteor" },
 };
-COMPILE_TIME_ASSERT( ARRAYSIZE( s_nWitchSpellIndex ) == ARRAYSIZE( s_nWitchSpellManaCost ) );
 
 int GetWitchSpellCount( void )
 {
-	return ARRAYSIZE( s_nWitchSpellIndex );
+	return WITCH_SPELL_SLOTS;
 }
 
-int GetWitchSpellGameIndex( int iSlot )
+int WitchSpellDefaultForMenuSlot( int menuSlot )
 {
-	if ( iSlot < 0 || iSlot >= ARRAYSIZE( s_nWitchSpellIndex ) )
+	switch ( menuSlot )
+	{
+	case 0:		return WITCH_SPELL_STEALTH;
+	case 1:		return WITCH_SPELL_TELEPORT;
+	case 2:		return WITCH_SPELL_FIREBALL;
+	case 3:		return WITCH_SPELL_LIGHTNING;
+	default:	return WITCH_SPELL_STEALTH;
+	}
+}
+
+int WitchSpellFromLogName( const char *pszLog )
+{
+	if ( !pszLog || !pszLog[0] )
 		return -1;
 
-	return s_nWitchSpellIndex[ iSlot ];
+	for ( int i = 0; i < WITCH_SPELL_TYPE_COUNT; ++i )
+	{
+		const char *pszStem = s_WitchCatalog[i].m_pszStem;
+		const int n = Q_strlen( pszStem );
+		if ( !Q_strnicmp( pszLog, pszStem, n ) && ( pszLog[n] == '\0' || pszLog[n] == '_' ) )
+			return i;
+	}
+	return -1;
 }
 
-int GetWitchSpellManaCost( int iSlot )
+const char *WitchSpellBlueprintLogName( int spell, int menuSlot )
 {
-	if ( iSlot < 0 || iSlot >= ARRAYSIZE( s_nWitchSpellManaCost ) )
-		return 100;
+	if ( menuSlot < 0 || menuSlot >= WITCH_SPELL_SLOTS )
+		menuSlot = 0;
+	if ( spell < 0 || spell >= WITCH_SPELL_TYPE_COUNT )
+		spell = WitchSpellDefaultForMenuSlot( menuSlot );
 
-	return s_nWitchSpellManaCost[ iSlot ];
+	// The unsuffixed name is the stock spell for that slot. Copies that move it use _N.
+	static const char *s_psz[WITCH_SPELL_TYPE_COUNT][WITCH_SPELL_SLOTS] =
+	{
+		{ "spell_stealth", "spell_stealth_2", "spell_stealth_3", "spell_stealth_4" },
+		{ "spell_teleport_1", "spell_teleport", "spell_teleport_3", "spell_teleport_4" },
+		{ "spell_fireball_1", "spell_fireball_2", "spell_fireball", "spell_fireball_4" },
+		{ "spell_lightning_1", "spell_lightning_2", "spell_lightning_3", "spell_lightning" },
+		{ "spell_blastjump_1", "spell_blastjump_2", "spell_blastjump_3", "spell_blastjump_4" },
+		{ "spell_athletic_1", "spell_athletic_2", "spell_athletic_3", "spell_athletic_4" },
+		{ "spell_mirv_1", "spell_mirv_2", "spell_mirv_3", "spell_mirv_4" },
+		{ "spell_bats_1", "spell_bats_2", "spell_bats_3", "spell_bats_4" },
+		{ "spell_overheal_1", "spell_overheal_2", "spell_overheal_3", "spell_overheal_4" },
+		{ "spell_meteor_1", "spell_meteor_2", "spell_meteor_3", "spell_meteor_4" },
+	};
+	return s_psz[spell][menuSlot];
+}
+
+const char *WitchSpellHudIcon( int spell )
+{
+	if ( spell < 0 || spell >= WITCH_SPELL_TYPE_COUNT )
+		return "";
+	return s_WitchCatalog[spell].m_pszIcon;
+}
+
+int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot )
+{
+	if ( menuSlot < 0 || menuSlot >= WITCH_SPELL_SLOTS )
+		menuSlot = 0;
+
+	CEconItemView *pItem = NULL;
+#ifdef GAME_DLL
+	if ( pPlayer )
+		pItem = pPlayer->GetLoadoutItem( TF_CLASS_WITCH, LOADOUT_POSITION_PDA_SLOT1 + menuSlot );
+#else
+	(void)pPlayer;
+	if ( TFInventoryManager() )
+		pItem = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_WITCH, LOADOUT_POSITION_PDA_SLOT1 + menuSlot );
+#endif
+	const int spell = WitchSpellFromLogName( TFInventoryItemLogName( pItem ) );
+	if ( spell < 0 )
+		return WitchSpellDefaultForMenuSlot( menuSlot );
+	return spell;
+}
+
+// Remote clients do not have her loadout. The selected slot's spell id is networked.
+static int WitchSpellForPlayerSlot( CTFPlayer *pPlayer, int menuSlot )
+{
+	if ( menuSlot < 0 || menuSlot >= WITCH_SPELL_SLOTS )
+		menuSlot = 0;
+	if ( !pPlayer )
+		return WitchSpellDefaultForMenuSlot( menuSlot );
+
+#ifdef CLIENT_DLL
+	if ( !pPlayer->IsLocalPlayer() )
+	{
+		if ( menuSlot == pPlayer->m_Shared.GetWitchSpell() )
+		{
+			const int iType = pPlayer->m_Shared.GetWitchSpellType();
+			if ( iType >= 0 && iType < WITCH_SPELL_TYPE_COUNT )
+				return iType;
+		}
+		return WitchSpellDefaultForMenuSlot( menuSlot );
+	}
+#endif
+	return WitchSpellInSlot( pPlayer, menuSlot );
+}
+
+static const spell_data_t *WitchSpellDataForSlot( CTFPlayer *pPlayer, int iSlot )
+{
+	const int spell = WitchSpellForPlayerSlot( pPlayer, iSlot );
+	if ( spell < 0 || spell >= WITCH_SPELL_TYPE_COUNT )
+		return NULL;
+	return GetSpellData( s_WitchCatalog[spell].m_iGameIndex );
+}
+
+int GetWitchSpellGameIndex( CTFPlayer *pPlayer, int iSlot )
+{
+	const int spell = WitchSpellForPlayerSlot( pPlayer, iSlot );
+	if ( spell < 0 || spell >= WITCH_SPELL_TYPE_COUNT )
+		return -1;
+	return s_WitchCatalog[spell].m_iGameIndex;
+}
+
+int GetWitchSpellManaCost( CTFPlayer *pPlayer, int iSlot )
+{
+	const int spell = WitchSpellForPlayerSlot( pPlayer, iSlot );
+	if ( spell < 0 || spell >= WITCH_SPELL_TYPE_COUNT )
+		return 100;
+	return s_WitchCatalog[spell].m_iManaCost;
 }
 
 // Raw attribute, then the same rewrite the cloak drain uses.
@@ -329,12 +433,12 @@ static float WitchCloakConsumeFactor( CTFPlayer *pPlayer )
 
 int GetWitchSpellManaCostForPlayer( CTFPlayer *pPlayer, int iSlot )
 {
-	const int iCost = GetWitchSpellManaCost( iSlot );
+	const int iCost = GetWitchSpellManaCost( pPlayer, iSlot );
 	if ( !pPlayer || iCost <= 0 )
 		return iCost;
 
 	// Overheal and meteor storm stay at full price. Not listed on the gun.
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( pSpell && ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
 		|| ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellmeteorshower" ) ) ) )
 		return iCost;
@@ -373,55 +477,52 @@ float GetWitchSpellDurationScale( CTFPlayer *pPlayer )
 	return 2.0f - flRaw;
 }
 
-const char *GetWitchSpellUiName( int iSlot )
+const char *GetWitchSpellUiName( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell || !pSpell->m_pSpellUiName )
 		return "";
 
 	return pSpell->m_pSpellUiName;
 }
 
-const char *GetWitchSpellIcon( int iSlot )
+const char *GetWitchSpellIcon( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
-	if ( !pSpell || !pSpell->m_pIconName )
-		return "";
-
-	return pSpell->m_pIconName;
+	const int spell = WitchSpellForPlayerSlot( pPlayer, iSlot );
+	return WitchSpellHudIcon( spell );
 }
 
-bool IsWitchSpellStealth( int iSlot )
+bool IsWitchSpellStealth( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	return pSpell && pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth;
 }
 
-bool IsWitchSpellOverheal( int iSlot )
+bool IsWitchSpellOverheal( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	return pSpell && pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal;
 }
 
-bool IsWitchSpellTeleport( int iSlot )
+bool IsWitchSpellTeleport( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	return pSpell && pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelltransposeteleport" );
 }
 
 float GetWitchTeleportManaCost( CTFPlayer *pPlayer, int iSlot )
 {
 	const float flBase = (float)GetWitchSpellManaCostForPlayer( pPlayer, iSlot );
-	if ( !IsWitchSpellTeleport( iSlot ) )
+	if ( !IsWitchSpellTeleport( pPlayer, iSlot ) )
 		return flBase;
 
 	return flBase + WitchTeleportChargeFraction( pPlayer ) * 50.f;
 }
 
 // Stealth and athletic only affect her. Everything else gets a hold-to-aim preview.
-bool WitchSpellHasPreview( int iSlot )
+bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return false;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth || pSpell->m_pCastSpell == &CTFSpellBook::CastSelfSpeedBoost )
@@ -431,9 +532,9 @@ bool WitchSpellHasPreview( int iSlot )
 
 // Overheal is a 250 sphere. Meteor shower spreads 200 from the impact.
 // Rocket spells use their projectile splash (fireball / lightning orb = 200).
-float WitchSpellPreviewRadius( int iSlot )
+float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return 0.f;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal )
@@ -449,9 +550,9 @@ float WitchSpellPreviewRadius( int iSlot )
 
 // Only Meteor and Overheal reward team coordination and leave her exposed.
 // Everything else is a private aim aid.
-bool WitchSpellIsTeamVisible( int iSlot )
+bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSlot ) );
+	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return false;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal )
@@ -598,11 +699,11 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 		return;
 
 	const int iSpell = pWitch->m_Shared.GetWitchSpell();
-	if ( !WitchSpellHasPreview( iSpell ) )
+	if ( !WitchSpellHasPreview( pWitch, iSpell ) )
 		return;
 
 	// Meteor and Overheal are team coordination tools. Everything else is private.
-	const bool bTeamVisible = WitchSpellIsTeamVisible( iSpell );
+	const bool bTeamVisible = WitchSpellIsTeamVisible( pWitch, iSpell );
 	if ( bTeamVisible )
 	{
 		if ( pLocal->GetTeamNumber() != pWitch->GetTeamNumber() )
@@ -613,8 +714,8 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 		return;
 	}
 
-	const float flRadius = WitchSpellPreviewRadius( iSpell );
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( iSpell ) );
+	const float flRadius = WitchSpellPreviewRadius( pWitch, iSpell );
+	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( pWitch, iSpell ) );
 	if ( !pSpell )
 		return;
 
@@ -634,7 +735,7 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 	Vector vecVel = ( ( vecForward * 1000.f ) + ( vecUp * 200.f ) ) * pSpell->m_flSpeedScale;
 	if ( bRocket )
 		vecVel = vecForward * 1000.f * pSpell->m_flSpeedScale;
-	else if ( IsWitchSpellTeleport( iSpell ) )
+	else if ( IsWitchSpellTeleport( pWitch, iSpell ) )
 	{
 		// Sticky curve: 900 at a tap, 2400 after the same 4 second charge.
 		const float flSpeed = RemapValClamped( WitchTeleportChargeFraction( pWitch ), 0.f, 1.f, TF_PIPEBOMB_MIN_CHARGE_VEL, TF_PIPEBOMB_MAX_CHARGE_VEL );
@@ -850,7 +951,7 @@ bool CHudSpellMenu::ShouldDraw( void )
 			return false;
 
 		const int iSlot = pPlayer->m_Shared.GetWitchSpell();
-		UpdateSpellText( GetWitchSpellGameIndex( iSlot ), GetWitchSpellManaCostForPlayer( pPlayer, iSlot ) );
+		UpdateSpellText( GetWitchSpellGameIndex( pPlayer, iSlot ), GetWitchSpellManaCostForPlayer( pPlayer, iSlot ) );
 		PlaceBesideManaMeter();
 		return CHudElement::ShouldDraw();
 	}

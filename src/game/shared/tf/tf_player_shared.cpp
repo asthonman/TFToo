@@ -414,6 +414,7 @@ BEGIN_RECV_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	RecvPropInt( RECVINFO( m_nTeamTeleporterUsed ) ),
 	RecvPropFloat( RECVINFO( m_flCloakMeter ) ),
 	RecvPropInt( RECVINFO( m_nWitchSpell ) ),
+	RecvPropInt( RECVINFO( m_nWitchSpellType ) ),
 	RecvPropBool( RECVINFO( m_bWitchManaExhausted ) ),
 	RecvPropBool( RECVINFO( m_bWitchHoldingCast ) ),
 	RecvPropFloat( RECVINFO( m_flWitchChargeBegin ) ),
@@ -468,6 +469,7 @@ BEGIN_PREDICTION_DATA_NO_BASE( CTFPlayerShared )
 	DEFINE_PRED_FIELD( m_nPlayerCond, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flCloakMeter, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_nWitchSpell, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_FIELD( m_nWitchSpellType, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bWitchManaExhausted, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bWitchHoldingCast, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flWitchChargeBegin, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
@@ -625,6 +627,7 @@ BEGIN_SEND_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	SendPropInt( SENDINFO( m_nTeamTeleporterUsed ), 3, SPROP_UNSIGNED ),
 	SendPropFloat( SENDINFO( m_flCloakMeter ), 16, SPROP_NOSCALE, 0.0, 100.0 ),
 	SendPropInt( SENDINFO( m_nWitchSpell ), 4, SPROP_UNSIGNED ),
+	SendPropInt( SENDINFO( m_nWitchSpellType ), 4, SPROP_UNSIGNED ),
 	SendPropBool( SENDINFO( m_bWitchManaExhausted ) ),
 	SendPropBool( SENDINFO( m_bWitchHoldingCast ) ),
 	SendPropFloat( SENDINFO( m_flWitchChargeBegin ) ),
@@ -896,6 +899,7 @@ CTFPlayerShared::CTFPlayerShared()
 
 	m_nMaskClass = 0;
 	m_nWitchSpell = 0;
+	m_nWitchSpellType = 0;
 	m_bWitchManaExhausted = false;
 	m_bWitchHoldingCast = false;
 	m_flWitchChargeBegin = 0.f;
@@ -13147,7 +13151,10 @@ bool CTFPlayer::DoClassSpecialSkill( void )
 
 			int iSpell = m_Shared.GetWitchSpell();
 			if ( iSpell < 0 || iSpell >= GetWitchSpellCount() )
+			{
 				iSpell = 0;
+				m_Shared.SetWitchSpell( iSpell );
+			}
 
 			if ( m_Shared.GetStealthNoAttackExpireTime() > gpGlobals->curtime )
 			{
@@ -13157,7 +13164,7 @@ bool CTFPlayer::DoClassSpecialSkill( void )
 				return false;
 			}
 
-			if ( IsWitchSpellTeleport( iSpell ) && WitchTeleportSpawnBlocked( this ) )
+			if ( IsWitchSpellTeleport( this, iSpell ) && WitchTeleportSpawnBlocked( this ) )
 			{
 #ifdef CLIENT_DLL
 				EmitSound( "Player.DenyWeaponSelection" );
@@ -13166,11 +13173,11 @@ bool CTFPlayer::DoClassSpecialSkill( void )
 			}
 
 			// Preview spells wait for the button release so the arc or circle can show.
-			if ( WitchSpellHasPreview( iSpell ) )
+			if ( WitchSpellHasPreview( this, iSpell ) )
 			{
 				m_Shared.SetWitchHoldingCast( true );
 				// Teleport charges like a sticky. Other previews do not.
-				if ( IsWitchSpellTeleport( iSpell ) )
+				if ( IsWitchSpellTeleport( this, iSpell ) )
 					m_Shared.SetWitchChargeBegin( gpGlobals->curtime );
 				else
 					m_Shared.SetWitchChargeBegin( 0.f );
@@ -13251,7 +13258,7 @@ void CTFPlayer::UpdateWitchHeldCast( void )
 	}
 
 	const int iSpell = m_Shared.GetWitchSpell();
-	const bool bCharged = IsWitchSpellTeleport( iSpell )
+	const bool bCharged = IsWitchSpellTeleport( this, iSpell )
 		&& m_Shared.GetWitchChargeBegin() > 0.f
 		&& WitchTeleportChargeFraction( this ) >= 1.f;
 	if ( !bCharged && ( m_nButtons & IN_ATTACK2 ) )
@@ -13259,14 +13266,14 @@ void CTFPlayer::UpdateWitchHeldCast( void )
 
 	m_Shared.SetWitchHoldingCast( false );
 
-	if ( iSpell < 0 || iSpell >= GetWitchSpellCount() || !WitchSpellHasPreview( iSpell )
+	if ( iSpell < 0 || iSpell >= GetWitchSpellCount() || !WitchSpellHasPreview( this, iSpell )
 		|| m_Shared.IsWitchManaExhausted()
 		|| m_Shared.InCond( TF_COND_STEALTHED_USER_BUFF )
-		|| ( IsWitchSpellTeleport( iSpell ) && WitchTeleportSpawnBlocked( this ) ) )
+		|| ( IsWitchSpellTeleport( this, iSpell ) && WitchTeleportSpawnBlocked( this ) ) )
 	{
 		m_Shared.SetWitchChargeBegin( 0.f );
 #ifdef CLIENT_DLL
-		if ( IsWitchSpellTeleport( iSpell ) && WitchTeleportSpawnBlocked( this ) )
+		if ( IsWitchSpellTeleport( this, iSpell ) && WitchTeleportSpawnBlocked( this ) )
 			EmitSound( "Player.DenyWeaponSelection" );
 #endif
 		return;
@@ -13274,7 +13281,7 @@ void CTFPlayer::UpdateWitchHeldCast( void )
 
 	float flBase = (float)GetWitchSpellManaCostForPlayer( this, iSpell );
 	float flCost = flBase;
-	if ( IsWitchSpellTeleport( iSpell ) )
+	if ( IsWitchSpellTeleport( this, iSpell ) )
 	{
 		if ( m_Shared.GetSpyCloakMeter() < flBase )
 		{
@@ -15557,6 +15564,11 @@ void CTFPlayerShared::UpdateCloakMeter( void )
 	// watch itself are not part of this.
 	if ( m_pOuter->IsPlayerClass( TF_CLASS_WITCH ) )
 	{
+#ifdef GAME_DLL
+		const int iType = WitchSpellInSlot( m_pOuter, m_nWitchSpell );
+		if ( m_nWitchSpellType != iType )
+			m_nWitchSpellType = iType;
+#endif
 		// L'Etranger's cloak rates apply to mana. Same conversion the watch uses.
 		float fCloakConsumeRate = tf_spy_cloak_consume_rate.GetFloat();
 		float fCloakConsumeFactor = 1.0f;

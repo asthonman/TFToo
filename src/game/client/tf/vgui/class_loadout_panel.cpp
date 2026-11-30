@@ -107,7 +107,7 @@ bool IsTauntPanelPosition( int iButtonPos )
 
 static bool ClassOpensPdaBlueprintPage( int iClass )
 {
-	return iClass == TF_CLASS_ENGINEER || iClass == TF_CLASS_CHEMIST;
+	return iClass == TF_CLASS_ENGINEER || iClass == TF_CLASS_CHEMIST || iClass == TF_CLASS_WITCH;
 }
 
 static bool LoadoutWrenchBuildsMiniSentry( int iClass )
@@ -1204,7 +1204,11 @@ void CClassLoadoutPanel::UpdateModelPanels( void )
 	SetDialogVariable( "loadoutclass", g_pVGuiLocalize->Find( pData->m_szLocalizableName ) );
 	if ( m_bInPdaLoadoutMode )
 	{
-		const char *pszPdaTitle = ( m_iCurrentClassIndex == TF_CLASS_ENGINEER ) ? "#TF_Loadout_ConstructionPDA" : "#TF_Weapon_ChemistrySet";
+		const char *pszPdaTitle = "#TF_Weapon_ChemistrySet";
+		if ( m_iCurrentClassIndex == TF_CLASS_ENGINEER )
+			pszPdaTitle = "#TF_Loadout_ConstructionPDA";
+		else if ( m_iCurrentClassIndex == TF_CLASS_WITCH )
+			pszPdaTitle = "#TF_Weapon_WitchSpellbook";
 		SetDialogVariable( "loadoutclass", g_pVGuiLocalize->Find( pszPdaTitle ) );
 	}
 
@@ -1527,9 +1531,9 @@ void CClassLoadoutPanel::OnCommand( const char *command )
 			int iSlot = atoi(pszNum);
 			if ( iSlot >= 0 && iSlot < CLASS_LOADOUT_POSITION_COUNT && m_iCurrentClassIndex != TF_CLASS_UNDEFINED )
 			{
-				// The construction PDA and the chemistry set open a page of
-				// their blueprints. Clicking the PDA on that page still opens
-				// the filtered backpack, which is the normal "change" path.
+				// The construction PDA, the chemistry set, and the spellbook open a
+				// page of their blueprints. Clicking the PDA on that page still
+				// opens the filtered backpack, which is the normal "change" path.
 				if ( iSlot == LOADOUT_POSITION_PDA && !m_bInPdaLoadoutMode && ClassOpensPdaBlueprintPage( m_iCurrentClassIndex ) )
 				{
 					m_bInPdaLoadoutMode = true;

@@ -501,6 +501,9 @@ public:
 	void	SetSpyCloakMeter( float val ) { m_flCloakMeter = val; }
 	int		GetWitchSpell( void ) const		{ return m_nWitchSpell; }
 	void	SetWitchSpell( int iSpell )	{ m_nWitchSpell = iSpell; }
+	// Catalog id of the spell in the selected slot. Remote clients do not have her loadout.
+	int		GetWitchSpellType( void ) const	{ return m_nWitchSpellType; }
+	void	SetWitchSpellType( int iType )	{ m_nWitchSpellType = iType; }
 	// True after the mana meter hits empty, until it reaches 100 again.
 	bool	IsWitchManaExhausted( void ) const	{ return m_bWitchManaExhausted; }
 	void	SetWitchManaExhausted( bool bExhausted ) { m_bWitchManaExhausted = bExhausted; }
@@ -1178,8 +1181,10 @@ private:
 	float m_flNextBurningSound;
 
 	CNetworkVar( float, m_flCloakMeter );	// [0,100]
-	// Witch spell menu slot, 0-8. Mana is m_flCloakMeter.
+	// Witch spell menu slot, 0-3. Mana is m_flCloakMeter.
 	CNetworkVar( int, m_nWitchSpell );
+	// Which spell that slot is (WITCH_SPELL_*). Networked so teammates can preview it.
+	CNetworkVar( int, m_nWitchSpellType );
 	// Set when her mana hits 0. Cleared only at a full meter.
 	CNetworkVar( bool, m_bWitchManaExhausted );
 	// Holding right-click to aim a spell. Teammates draw the arc or circle.

@@ -41,6 +41,7 @@
 #include "tf_item_inventory.h"
 #include "vgui_controls/ImagePanel.h"
 #include "tf_chemist.h"
+#include "halloween/tf_weapon_spellbook.h"
 #include "c_tf_player.h"
 #endif // TF_CLIENT_DLL
 #include "KeyValues.h"
@@ -3417,6 +3418,9 @@ static bool ItemWantsBlueprintIcon( const CEconItemView *pItem )
 	// Any chemist concoction, including the copies that move it between slots.
 	if ( ChemTypeFromLogName( pszLog ) >= 0 || ChemTypeFromLogName( pszName ) >= 0 )
 		return true;
+	// Witch spell blueprints. Same copies-per-slot pattern.
+	if ( WitchSpellFromLogName( pszLog ) >= 0 || WitchSpellFromLogName( pszName ) >= 0 )
+		return true;
 	const char *pszKeys[] =
 	{
 		"pda_sentry", "pda_dispenser", "pda_tele_entrance", "pda_tele_exit",
@@ -3501,6 +3505,13 @@ static const char *BlueprintVguiImage( const char *pszLog, bool bRed )
 	const int chem = ChemTypeFromLogName( pszLog );
 	if ( chem >= 0 )
 		return ChemIconVguiImage( chem, bRed );
+	const int iSpell = WitchSpellFromLogName( pszLog );
+	if ( iSpell >= 0 )
+	{
+		const char *pszIcon = WitchSpellHudIcon( iSpell );
+		if ( pszIcon && pszIcon[0] )
+			return pszIcon;
+	}
 	if ( BlueprintLogName( pszLog, "chem_poison" ) || BlueprintLogName( pszLog, "b26" ) )
 		return ChemIconVguiImage( CHEM_POISON, bRed );
 	if ( BlueprintLogName( pszLog, "chem_repulsion" ) || BlueprintLogName( pszLog, "b27" ) )

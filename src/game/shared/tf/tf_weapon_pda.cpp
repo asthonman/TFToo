@@ -533,8 +533,13 @@ bool CTFWeaponPDA_Spellbook::Deploy( void )
 	return bDeploy;
 }
 
-extern ConVar tf_simple_disguise_menu;
-extern ConVar tf_disguise_menu_controller_mode;
+static const char *const s_pszSpellStateRes[4] =
+{
+	"resource/UI/chem_menu/chem_active.res",
+	"resource/UI/chem_menu/chem_built.res",
+	"resource/UI/chem_menu/chem_cant_afford.res",
+	"resource/UI/chem_menu/chem_unavailable.res",
+};
 
 DECLARE_HUDELEMENT( CHudMenuSpellbook );
 
@@ -543,154 +548,132 @@ CHudMenuSpellbook::CHudMenuSpellbook( const char *pElementName )
 {
 	Panel *pParent = g_pClientMode->GetViewport();
 	SetParent( pParent );
-
 	SetHiddenBits( HIDEHUD_MISCSTATUS );
 
-	for ( int i = 0; i < 9; ++i )
+	for ( int i = 0; i < WITCH_SPELL_SLOTS; ++i )
 	{
 		char buf[32];
-		Q_snprintf( buf, sizeof( buf ), "class_item_red_%d", i + 1 );
-		m_pClassItems_Red[i] = new EditablePanel( this, buf );
-
-		m_pKeyIcons_Red[i] = new CIconPanel( m_pClassItems_Red[i], "NumberBg" );
-		m_pKeyLabels_Red[i] = new CExLabel( m_pClassItems_Red[i], "NumberLabel", "" );
-		m_pKeyLabelsNew_Red[i] = new CExLabel( m_pClassItems_Red[i], "NewNumberLabel", "" );
-		m_pSpellIcons_Red[i] = new ImagePanel( m_pClassItems_Red[i], "SpellIcon" );
-		m_pSpellIcons_Red[i]->SetShouldScaleImage( true );
-		m_pSpellIcons_Red[i]->SetVisible( false );
-		m_pCostLabels_Red[i] = new CExLabel( m_pClassItems_Red[i], "CostLabel", "" );
-		m_pCostLabels_Red[i]->SetContentAlignment( vgui::Label::a_center );
-		m_pCostLabels_Red[i]->SetVisible( false );
-
-		Q_snprintf( buf, sizeof( buf ), "class_item_blue_%d", i + 1 );
-		m_pClassItems_Blue[i] = new EditablePanel( this, buf );
-
-		m_pKeyIcons_Blue[i] = new CIconPanel( m_pClassItems_Blue[i], "NumberBg" );
-		m_pKeyLabels_Blue[i] = new CExLabel( m_pClassItems_Blue[i], "NumberLabel", "" );
-		m_pKeyLabelsNew_Blue[i] = new CExLabel( m_pClassItems_Blue[i], "NewNumberLabel", "" );
-		m_pSpellIcons_Blue[i] = new ImagePanel( m_pClassItems_Blue[i], "SpellIcon" );
-		m_pSpellIcons_Blue[i]->SetShouldScaleImage( true );
-		m_pSpellIcons_Blue[i]->SetVisible( false );
-		m_pCostLabels_Blue[i] = new CExLabel( m_pClassItems_Blue[i], "CostLabel", "" );
-		m_pCostLabels_Blue[i]->SetContentAlignment( vgui::Label::a_center );
-		m_pCostLabels_Blue[i]->SetVisible( false );
+		Q_snprintf( buf, sizeof( buf ), "active_item_%d", i + 1 );
+		m_pAvailable[i] = new EditablePanel( this, buf );
+		Q_snprintf( buf, sizeof( buf ), "already_built_item_%d", i + 1 );
+		m_pAlreadyBuilt[i] = new EditablePanel( this, buf );
+		Q_snprintf( buf, sizeof( buf ), "cant_afford_item_%d", i + 1 );
+		m_pCantAfford[i] = new EditablePanel( this, buf );
+		Q_snprintf( buf, sizeof( buf ), "unavailable_item_%d", i + 1 );
+		m_pUnavailable[i] = new EditablePanel( this, buf );
 	}
 
-	m_pKeyIcons_Category[0] = new CIconPanel( this, "NumberBg1" );
-	m_pKeyIcons_Category[1] = new CIconPanel( this, "NumberBg2" );
-	m_pKeyIcons_Category[2] = new CIconPanel( this, "NumberBg3" );
-	m_pKeyLabels_Category[0] = new CExLabel( this, "NumberLabel1", "" );
-	m_pKeyLabels_Category[1] = new CExLabel( this, "NumberLabel2", "" );
-	m_pKeyLabels_Category[2] = new CExLabel( this, "NumberLabel3", "" );
-
-	m_iShowingTeam = TF_TEAM_RED;
-
-	ListenForGameEvent( "spellbook_pda_reset" );
-	ListenForGameEvent( "gameui_hidden" );
-
-	m_iSelectedItem = -1;
-	m_iGroupSelection = -1;
-	m_pActiveSelection = NULL;
-
-	InvalidateLayout( false, true );
-
-	m_bInConsoleMode = false;
-
+	vgui::ivgui()->AddTickSignal( GetVPanel() );
 	RegisterForRenderGroup( "mid" );
+}
+
+static void SpellMenu_FillCard( vgui::Panel *pPanel, C_TFPlayer *pPlayer, int iSlot )
+{
+	if ( !pPanel )
+		return;
+
+	const char *pszName = GetWitchSpellUiName( pPlayer, iSlot );
+	const char *pszIcon = GetWitchSpellIcon( pPlayer, iSlot );
+	const int iBase = GetWitchSpellManaCost( pPlayer, iSlot );
+	const int iCost = GetWitchSpellManaCostForPlayer( pPlayer, iSlot );
+
+	CExLabel *pName = dynamic_cast< CExLabel * >( pPanel->FindChildByName( "ItemNameLabel" ) );
+	if ( pName )
+		pName->SetText( pszName && pszName[0] ? pszName : "" );
+
+	vgui::ImagePanel *pImage = dynamic_cast< vgui::ImagePanel * >( pPanel->FindChildByName( "DebuffIcon" ) );
+	if ( pImage )
+	{
+		pImage->SetVisible( true );
+		pImage->SetShouldScaleImage( true );
+		pImage->SetImage( pszIcon && pszIcon[0] ? pszIcon : "spellbook_fireball" );
+		pImage->SetDrawColor( Color( 255, 255, 255, 255 ) );
+	}
+	CIconPanel *pHud = dynamic_cast< CIconPanel * >( pPanel->FindChildByName( "DebuffHudIcon" ) );
+	if ( pHud )
+		pHud->SetVisible( false );
+
+	vgui::Panel *pMetal = pPanel->FindChildByName( "MetalIcon" );
+	if ( pMetal )
+		pMetal->SetVisible( false );
+	vgui::Panel *pCost = pPanel->FindChildByName( "CostLabel" );
+	if ( pCost )
+		pCost->SetVisible( false );
+
+	CExLabel *pStatus = dynamic_cast< CExLabel * >( pPanel->FindChildByName( "StatusLabel" ) );
+	if ( pStatus )
+	{
+		char szCost[16];
+		Q_snprintf( szCost, sizeof( szCost ), "%d%%", iCost );
+		pStatus->SetText( szCost );
+		pStatus->SetVisible( true );
+		if ( iCost < iBase )
+			pStatus->SetFgColor( Color( 90, 200, 90, 255 ) );
+		else
+			pStatus->SetFgColor( Color( 235, 226, 202, 255 ) );
+	}
+
+	CExLabel *pNumber = dynamic_cast< CExLabel * >( pPanel->FindChildByName( "NumberLabel" ) );
+	if ( pNumber )
+		pNumber->SetText( CFmtStr( "%d", iSlot + 1 ) );
 }
 
 void CHudMenuSpellbook::ApplySchemeSettings( IScheme *pScheme )
 {
-	bool bSteamController = ::input->IsSteamControllerActive();
-	bool b360Style = ( bSteamController || IsConsole() || tf_disguise_menu_controller_mode.GetBool() );
+	LoadControlSettings( "resource/UI/chem_menu/HudMenuChemistry.res" );
 
-	if ( b360Style )
+	for ( int i = 0; i < WITCH_SPELL_SLOTS; ++i )
 	{
-		auto res_dir = bSteamController ? "resource/UI/disguise_menu_sc" : "resource/UI/disguise_menu_360";
-		LoadControlSettings( VarArgs( "%s/HudMenuSpyDisguise.res", res_dir ) );
-
-		m_pClassItems_Red[0]->LoadControlSettings( VarArgs( "%s/scout_red.res", res_dir ) );
-		m_pClassItems_Red[1]->LoadControlSettings( VarArgs( "%s/soldier_red.res", res_dir ) );
-		m_pClassItems_Red[2]->LoadControlSettings( VarArgs( "%s/pyro_red.res", res_dir ) );
-		m_pClassItems_Red[3]->LoadControlSettings( VarArgs( "%s/demoman_red.res", res_dir ) );
-		m_pClassItems_Red[4]->LoadControlSettings( VarArgs( "%s/heavy_red.res", res_dir ) );
-		m_pClassItems_Red[5]->LoadControlSettings( VarArgs( "%s/engineer_red.res", res_dir ) );
-		m_pClassItems_Red[6]->LoadControlSettings( VarArgs( "%s/medic_red.res", res_dir ) );
-		m_pClassItems_Red[7]->LoadControlSettings( VarArgs( "%s/sniper_red.res", res_dir ) );
-		m_pClassItems_Red[8]->LoadControlSettings( VarArgs( "%s/spy_red.res", res_dir ) );
-
-		m_pClassItems_Blue[0]->LoadControlSettings( VarArgs( "%s/scout_blue.res", res_dir ) );
-		m_pClassItems_Blue[1]->LoadControlSettings( VarArgs( "%s/soldier_blue.res", res_dir ) );
-		m_pClassItems_Blue[2]->LoadControlSettings( VarArgs( "%s/pyro_blue.res", res_dir ) );
-		m_pClassItems_Blue[3]->LoadControlSettings( VarArgs( "%s/demoman_blue.res", res_dir ) );
-		m_pClassItems_Blue[4]->LoadControlSettings( VarArgs( "%s/heavy_blue.res", res_dir ) );
-		m_pClassItems_Blue[5]->LoadControlSettings( VarArgs( "%s/engineer_blue.res", res_dir ) );
-		m_pClassItems_Blue[6]->LoadControlSettings( VarArgs( "%s/medic_blue.res", res_dir ) );
-		m_pClassItems_Blue[7]->LoadControlSettings( VarArgs( "%s/sniper_blue.res", res_dir ) );
-		m_pClassItems_Blue[8]->LoadControlSettings( VarArgs( "%s/spy_blue.res", res_dir ) );
-
-		m_pActiveSelection = dynamic_cast< EditablePanel * >( FindChildByName( "active_selection_bg" ) );
-
-		m_iSelectedItem = -1;
-		SetSelectedItem( 1 );
-	}
-	else
-	{
-		LoadControlSettings( "resource/UI/disguise_menu/HudMenuSpyDisguise.res" );
-
-		m_pClassItems_Red[0]->LoadControlSettings( "resource/UI/disguise_menu/scout_red.res" );
-		m_pClassItems_Red[1]->LoadControlSettings( "resource/UI/disguise_menu/soldier_red.res" );
-		m_pClassItems_Red[2]->LoadControlSettings( "resource/UI/disguise_menu/pyro_red.res" );
-		m_pClassItems_Red[3]->LoadControlSettings( "resource/UI/disguise_menu/demoman_red.res" );
-		m_pClassItems_Red[4]->LoadControlSettings( "resource/UI/disguise_menu/heavy_red.res" );
-		m_pClassItems_Red[5]->LoadControlSettings( "resource/UI/disguise_menu/engineer_red.res" );
-		m_pClassItems_Red[6]->LoadControlSettings( "resource/UI/disguise_menu/medic_red.res" );
-		m_pClassItems_Red[7]->LoadControlSettings( "resource/UI/disguise_menu/sniper_red.res" );
-		m_pClassItems_Red[8]->LoadControlSettings( "resource/UI/disguise_menu/spy_red.res" );
-
-		m_pClassItems_Blue[0]->LoadControlSettings( "resource/UI/disguise_menu/scout_blue.res" );
-		m_pClassItems_Blue[1]->LoadControlSettings( "resource/UI/disguise_menu/soldier_blue.res" );
-		m_pClassItems_Blue[2]->LoadControlSettings( "resource/UI/disguise_menu/pyro_blue.res" );
-		m_pClassItems_Blue[3]->LoadControlSettings( "resource/UI/disguise_menu/demoman_blue.res" );
-		m_pClassItems_Blue[4]->LoadControlSettings( "resource/UI/disguise_menu/heavy_blue.res" );
-		m_pClassItems_Blue[5]->LoadControlSettings( "resource/UI/disguise_menu/engineer_blue.res" );
-		m_pClassItems_Blue[6]->LoadControlSettings( "resource/UI/disguise_menu/medic_blue.res" );
-		m_pClassItems_Blue[7]->LoadControlSettings( "resource/UI/disguise_menu/sniper_blue.res" );
-		m_pClassItems_Blue[8]->LoadControlSettings( "resource/UI/disguise_menu/spy_blue.res" );
-
-		m_pActiveSelection = NULL;
+		EditablePanel *pStates[4] = { m_pAvailable[i], m_pAlreadyBuilt[i], m_pCantAfford[i], m_pUnavailable[i] };
+		for ( int s = 0; s < 4; ++s )
+			pStates[s]->LoadControlSettings( s_pszSpellStateRes[s] );
 	}
 
-	m_iGroupSelection = -1;
-	ToggleSelectionIcons( false );
+	vgui::Label *pTitle = dynamic_cast< vgui::Label * >( FindChildByName( "TitleLabel" ) );
+	if ( pTitle )
+		pTitle->SetText( "#TF_Weapon_WitchSpellbook" );
 
 	BaseClass::ApplySchemeSettings( pScheme );
-
-	vgui::IScheme *pFonts = vgui::scheme()->GetIScheme( GetScheme() );
-	if ( pFonts )
-	{
-		vgui::HFont hCostFont = pFonts->GetFont( "HudFontSmallestBold", true );
-		if ( hCostFont == vgui::INVALID_FONT )
-			hCostFont = pFonts->GetFont( "DefaultSmall", true );
-		for ( int i = 0; i < 9; ++i )
-		{
-			if ( hCostFont != vgui::INVALID_FONT )
-			{
-				m_pCostLabels_Red[i]->SetFont( hCostFont );
-				m_pCostLabels_Blue[i]->SetFont( hCostFont );
-			}
-			m_pCostLabels_Red[i]->SetFgColor( Color( 235, 226, 202, 255 ) );
-			m_pCostLabels_Blue[i]->SetFgColor( Color( 235, 226, 202, 255 ) );
-		}
-	}
-
 	PlaceOnScreen();
-	UpdateSpellItems();
+	UpdateSlots();
 }
 
-//-----------------------------------------------------------------------------
-// HudLayout positions HudMenuSpyDisguise. This panel has its own name, so size it the same way.
-//-----------------------------------------------------------------------------
+void CHudMenuSpellbook::UpdateSlots( void )
+{
+	C_TFPlayer *pPlayer = C_TFPlayer::GetLocalTFPlayer();
+	const int iSelected = pPlayer ? pPlayer->m_Shared.GetWitchSpell() : 0;
+	const float flMeter = pPlayer ? pPlayer->m_Shared.GetSpyCloakMeter() : 0.f;
+	const bool bExhausted = pPlayer && pPlayer->m_Shared.IsWitchManaExhausted();
+
+	vgui::Label *pSelected = dynamic_cast< vgui::Label * >( FindChildByName( "SelectedLabel" ) );
+	if ( pSelected )
+		pSelected->SetText( GetWitchSpellUiName( pPlayer, ( iSelected >= 0 && iSelected < WITCH_SPELL_SLOTS ) ? iSelected : 0 ) );
+
+	for ( int i = 0; i < WITCH_SPELL_SLOTS; ++i )
+	{
+		const int iCost = GetWitchSpellManaCostForPlayer( pPlayer, i );
+		const bool bAfford = pPlayer && !bExhausted && flMeter + 0.01f >= (float)iCost;
+		const bool bSel = ( i == iSelected );
+
+		m_pAvailable[i]->SetVisible( bAfford && !bSel );
+		m_pAlreadyBuilt[i]->SetVisible( bAfford && bSel );
+		m_pCantAfford[i]->SetVisible( !bAfford );
+		m_pUnavailable[i]->SetVisible( false );
+
+		EditablePanel *pStates[4] = { m_pAvailable[i], m_pAlreadyBuilt[i], m_pCantAfford[i], m_pUnavailable[i] };
+		for ( int s = 0; s < 4; ++s )
+			SpellMenu_FillCard( pStates[s], pPlayer, i );
+	}
+}
+
+void CHudMenuSpellbook::OnTick( void )
+{
+	if ( !ShouldDraw() )
+		return;
+	PlaceOnScreen();
+	UpdateSlots();
+}
+
 void CHudMenuSpellbook::PlaceOnScreen( void )
 {
 	vgui::Panel *pParent = GetParent();
@@ -698,9 +681,9 @@ void CHudMenuSpellbook::PlaceOnScreen( void )
 		return;
 
 	const int iWide = scheme()->GetProportionalScaledValueEx( GetScheme(), 470 );
-	const int iTall = scheme()->GetProportionalScaledValueEx( GetScheme(), 200 );
+	const int iTall = scheme()->GetProportionalScaledValueEx( GetScheme(), 190 );
 	const int x = pParent->GetWide() / 2 - scheme()->GetProportionalScaledValueEx( GetScheme(), 235 );
-	const int y = pParent->GetTall() / 2 - scheme()->GetProportionalScaledValueEx( GetScheme(), 52 );
+	const int y = pParent->GetTall() / 2 - scheme()->GetProportionalScaledValueEx( GetScheme(), 70 );
 	SetBounds( x, y, iWide, iTall );
 	SetZPos( 20 );
 }
@@ -723,257 +706,17 @@ bool CHudMenuSpellbook::ShouldDraw( void )
 
 int CHudMenuSpellbook::HudElementKeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding )
 {
-	if ( !ShouldDraw() )
+	if ( !ShouldDraw() || !down )
 		return 1;
-
-	if ( !down )
-		return 1;
-
-	bool bController = ( IsConsole() || ( keynum >= JOYSTICK_FIRST ) );
-
-	if ( bController )
-	{
-		int iNewSelection = m_iSelectedItem;
-
-		switch ( keynum )
-		{
-		case KEY_XBUTTON_UP:
-		case STEAMCONTROLLER_DPAD_UP:
-			iNewSelection = 9;
-			break;
-
-		case KEY_XBUTTON_DOWN:
-		case STEAMCONTROLLER_DPAD_DOWN:
-			iNewSelection = 1;
-			break;
-
-		case KEY_XBUTTON_RIGHT:
-		case STEAMCONTROLLER_DPAD_RIGHT:
-			iNewSelection++;
-			if ( iNewSelection > 9 )
-				iNewSelection = 1;
-			break;
-
-		case KEY_XBUTTON_LEFT:
-		case STEAMCONTROLLER_DPAD_LEFT:
-			iNewSelection--;
-			if ( iNewSelection < 1 )
-				iNewSelection = 9;
-			break;
-
-		case KEY_XBUTTON_RTRIGGER:
-		case KEY_XBUTTON_A:
-		case STEAMCONTROLLER_A:
-			ChooseSlot( m_iSelectedItem - 1 );
-			return 0;
-
-		case KEY_XBUTTON_B:
-		case STEAMCONTROLLER_B:
-			engine->ExecuteClientCmd( "lastinv" );
-			return 0;
-
-		default:
-			return 1;
-		}
-
-		SetSelectedItem( iNewSelection );
-		return 0;
-	}
 
 	int iSlot = -1;
+	if ( pszCurrentBinding && !Q_strncmp( pszCurrentBinding, "slot", 4 ) && Q_strlen( pszCurrentBinding ) > 4 )
+		iSlot = atoi( pszCurrentBinding + 4 ) - 1;
+	else if ( keynum >= KEY_1 && keynum <= KEY_4 )
+		iSlot = keynum - KEY_1;
 
-#ifdef SIXENSE
-	if ( !tf_simple_disguise_menu.GetBool() && !g_pSixenseInput->IsEnabled() )
-#else
-	if ( !tf_simple_disguise_menu.GetBool() )
-#endif
-	{
-		if ( pszCurrentBinding && !Q_strncmp( pszCurrentBinding, "slot", 4 ) && Q_strlen( pszCurrentBinding ) > 4 )
-		{
-			const char *pszNum = pszCurrentBinding + 4;
-			iSlot = atoi( pszNum );
-
-			if ( iSlot == 10 )
-			{
-				engine->ExecuteClientCmd( "lastinv" );
-				return 0;
-			}
-
-			iSlot -= 1;
-
-			if ( iSlot < 0 || iSlot > 8 )
-				return 1;
-		}
-	}
-
-	if ( iSlot == -1 )
-	{
-		if ( m_iGroupSelection > -1 )
-		{
-			switch ( keynum )
-			{
-			case KEY_1:
-			case KEY_2:
-			case KEY_3:
-				iSlot = m_iGroupSelection * 3 + keynum - KEY_1;
-				break;
-			case KEY_4:
-			case KEY_5:
-			case KEY_6:
-			case KEY_7:
-			case KEY_8:
-			case KEY_9:
-#ifdef SIXENSE
-				if ( !tf_simple_disguise_menu.GetBool() && !g_pSixenseInput->IsEnabled() )
-#else
-				if ( !tf_simple_disguise_menu.GetBool() )
-#endif
-				{
-					iSlot = keynum - KEY_1;
-				}
-				break;
-
-			case KEY_0:
-				engine->ExecuteClientCmd( "lastinv" );
-				return 0;
-			}
-		}
-		else
-		{
-#ifdef SIXENSE
-			if ( !tf_simple_disguise_menu.GetBool() && !g_pSixenseInput->IsEnabled() )
-#else
-			if ( !tf_simple_disguise_menu.GetBool() )
-#endif
-			{
-				switch ( keynum )
-				{
-				case KEY_1:
-				case KEY_2:
-				case KEY_3:
-				case KEY_4:
-				case KEY_5:
-				case KEY_6:
-				case KEY_7:
-				case KEY_8:
-				case KEY_9:
-					iSlot = keynum - KEY_1;
-					break;
-
-				case KEY_0:
-					engine->ExecuteClientCmd( "lastinv" );
-					return 0;
-
-				default:
-					return 1;
-				}
-			}
-			else
-			{
-				switch ( keynum )
-				{
-				case KEY_1:
-				case KEY_2:
-				case KEY_3:
-					m_iGroupSelection = keynum - KEY_1;
-					ToggleSelectionIcons( true );
-					return 0;
-				}
-			}
-		}
-	}
-
-	if ( iSlot >= 0 )
-	{
-		ChooseSlot( iSlot );
-
-		m_iGroupSelection = -1;
-		ToggleSelectionIcons( false );
-		return 0;
-	}
-
-	return 1;
-}
-
-void CHudMenuSpellbook::FindToggleBinding( void )
-{
-	const char *key = engine->Key_LookupBinding( "lastinv" );
-	if ( !key )
-	{
-		key = "< not bound >";
-	}
-	SetDialogVariable( "lastinv", key );
-	SetDialogVariable( "disguiseteam", "" );
-	SetDialogVariable( "reload", "" );
-
-	vgui::Label *pToggle = dynamic_cast< vgui::Label * >( FindChildByName( "ToggleLabel" ) );
-	if ( pToggle )
-	{
-		pToggle->SetVisible( false );
-	}
-}
-
-void CHudMenuSpellbook::ToggleSelectionIcons( bool bGroup )
-{
-	if ( tf_disguise_menu_controller_mode.GetBool() || ::input->IsSteamControllerActive() )
-	{
-		for ( int i = 0; i < 9; ++i )
-		{
-			m_pKeyIcons_Red[i]->SetVisible( false );
-			m_pKeyLabels_Red[i]->SetVisible( false );
-			m_pKeyLabelsNew_Red[i]->SetVisible( false );
-			m_pKeyIcons_Blue[i]->SetVisible( false );
-			m_pKeyLabels_Blue[i]->SetVisible( false );
-			m_pKeyLabelsNew_Blue[i]->SetVisible( false );
-		}
-	}
-	else
-#ifdef SIXENSE
-	if ( tf_simple_disguise_menu.GetBool() || g_pSixenseInput->IsEnabled() )
-#else
-	if ( tf_simple_disguise_menu.GetBool() )
-#endif
-	{
-		for ( int i = 0; i < 3; ++i )
-		{
-			m_pKeyIcons_Category[i]->SetVisible( !bGroup );
-			m_pKeyLabels_Category[i]->SetVisible( !bGroup );
-		}
-		for ( int i = 0; i < 9; ++i )
-		{
-			int index = i - ( m_iGroupSelection * 3 );
-			bool bVisible = bGroup && ( ( m_iGroupSelection == -1 ) || ( ( index <= 2 ) && ( index >= 0 ) ) );
-			m_pKeyIcons_Red[i]->SetVisible( bVisible );
-			m_pKeyLabels_Red[i]->SetVisible( false );
-			m_pKeyLabelsNew_Red[i]->SetVisible( bVisible );
-			m_pKeyIcons_Blue[i]->SetVisible( bVisible );
-			m_pKeyLabels_Blue[i]->SetVisible( false );
-			m_pKeyLabelsNew_Blue[i]->SetVisible( bVisible );
-		}
-	}
-	else
-	{
-		for ( int i = 0; i < 3; ++i )
-		{
-			m_pKeyIcons_Category[i]->SetVisible( false );
-			m_pKeyLabels_Category[i]->SetVisible( false );
-		}
-		for ( int i = 0; i < 9; ++i )
-		{
-			m_pKeyIcons_Red[i]->SetVisible( true );
-			m_pKeyLabels_Red[i]->SetVisible( true );
-			m_pKeyLabelsNew_Red[i]->SetVisible( false );
-			m_pKeyIcons_Blue[i]->SetVisible( true );
-			m_pKeyLabels_Blue[i]->SetVisible( true );
-			m_pKeyLabelsNew_Blue[i]->SetVisible( false );
-		}
-	}
-}
-
-void CHudMenuSpellbook::ChooseSlot( int iSlot )
-{
-	if ( iSlot < 0 || iSlot >= GetWitchSpellCount() )
-		return;
+	if ( iSlot < 0 || iSlot >= WITCH_SPELL_SLOTS )
+		return 1;
 
 	C_TFPlayer *pLocal = C_TFPlayer::GetLocalTFPlayer();
 	if ( pLocal )
@@ -982,175 +725,7 @@ void CHudMenuSpellbook::ChooseSlot( int iSlot )
 	char szCmd[32];
 	Q_snprintf( szCmd, sizeof( szCmd ), "witch_spell %d", iSlot + 1 );
 	engine->ClientCmd( szCmd );
-	engine->ExecuteClientCmd( "lastinv" );
-}
-
-void CHudMenuSpellbook::UpdateSpellItems( void )
-{
-	C_TFPlayer *pLocal = C_TFPlayer::GetLocalTFPlayer();
-	m_iShowingTeam = ( pLocal && pLocal->GetTeamNumber() == TF_TEAM_BLUE ) ? TF_TEAM_BLUE : TF_TEAM_RED;
-	const bool bShowBlue = ( m_iShowingTeam == TF_TEAM_BLUE );
-
-	vgui::Label *pTitle = dynamic_cast< vgui::Label * >( FindChildByName( "TitleLabel" ) );
-	if ( pTitle )
-	{
-		pTitle->SetText( "Spells" );
-		pTitle->SetVisible( true );
-	}
-	vgui::Label *pTitleShadow = dynamic_cast< vgui::Label * >( FindChildByName( "TitleLabelDropshadow" ) );
-	if ( pTitleShadow )
-	{
-		pTitleShadow->SetText( "Spells" );
-		pTitleShadow->SetVisible( true );
-	}
-	vgui::Label *pDisguiseTitle = dynamic_cast< vgui::Label * >( FindChildByName( "DisguiseTitle" ) );
-	if ( pDisguiseTitle )
-	{
-		pDisguiseTitle->SetText( "Spells" );
-	}
-
-	const int nSpells = GetWitchSpellCount();
-	int iHudW = 26;
-	int iHudH = 26;
-	CHudSpellMenu *pSpellHud = GET_HUDELEMENT( CHudSpellMenu );
-	if ( pSpellHud )
-		pSpellHud->GetSpellIconSize( iHudW, iHudH );
-	if ( iHudW <= 0 )
-		iHudW = 26;
-	if ( iHudH <= 0 )
-		iHudH = 26;
-
-	for ( int i = 0; i < 9; ++i )
-	{
-		const bool bHasSpell = ( i < nSpells );
-		m_pClassItems_Red[i]->SetVisible( bHasSpell && !bShowBlue );
-		m_pClassItems_Blue[i]->SetVisible( bHasSpell && bShowBlue );
-
-		if ( !bHasSpell )
-			continue;
-
-		const char *pszIcon = GetWitchSpellIcon( i );
-		const char *pszName = GetWitchSpellUiName( i );
-
-		EditablePanel *pPanels[2] = { m_pClassItems_Red[i], m_pClassItems_Blue[i] };
-		ImagePanel *pSpellIcons[2] = { m_pSpellIcons_Red[i], m_pSpellIcons_Blue[i] };
-		CExLabel *pCosts[2] = { m_pCostLabels_Red[i], m_pCostLabels_Blue[i] };
-		for ( int nSide = 0; nSide < 2; ++nSide )
-		{
-			CIconPanel *pIcon = dynamic_cast< CIconPanel * >( pPanels[nSide]->FindChildByName( "ClassIcon" ) );
-			if ( pIcon )
-			{
-				int x, y, w, h;
-				pIcon->GetBounds( x, y, w, h );
-				if ( w <= 0 )
-					w = 32;
-				if ( h <= 0 )
-					h = w;
-
-				// Class portraits are tall. Keep the HUD icon's height/width.
-				int iDrawW = w;
-				int iDrawH = ( iDrawW * iHudH + iHudW / 2 ) / iHudW;
-				if ( iDrawH < 1 )
-					iDrawH = 1;
-				if ( iDrawH > h )
-				{
-					iDrawH = h;
-					iDrawW = ( iDrawH * iHudW + iHudH / 2 ) / iHudH;
-					if ( iDrawW < 1 )
-						iDrawW = 1;
-					if ( iDrawW > w )
-						iDrawW = w;
-				}
-				pSpellIcons[nSide]->SetBounds( x + ( w - iDrawW ) / 2, y + ( h - iDrawH ) / 2, iDrawW, iDrawH );
-				pIcon->SetVisible( false );
-			}
-
-			pSpellIcons[nSide]->SetVisible( true );
-			pSpellIcons[nSide]->SetImage( pszIcon ? pszIcon : "" );
-			pSpellIcons[nSide]->MoveToFront();
-
-			if ( nSide == 0 )
-			{
-				m_pKeyIcons_Red[i]->MoveToFront();
-				m_pKeyLabels_Red[i]->MoveToFront();
-				m_pKeyLabelsNew_Red[i]->MoveToFront();
-			}
-			else
-			{
-				m_pKeyIcons_Blue[i]->MoveToFront();
-				m_pKeyLabels_Blue[i]->MoveToFront();
-				m_pKeyLabelsNew_Blue[i]->MoveToFront();
-			}
-
-			vgui::Label *pName = dynamic_cast< vgui::Label * >( pPanels[nSide]->FindChildByName( "ItemNameLabel" ) );
-			if ( !pName )
-				pName = dynamic_cast< vgui::Label * >( pPanels[nSide]->FindChildByName( "ItemName" ) );
-			if ( pName && pszName && pszName[0] )
-			{
-				pName->SetText( pszName );
-			}
-
-			if ( pCosts[nSide] )
-			{
-				int sw, sh;
-				pPanels[nSide]->GetSize( sw, sh );
-				const int iCostH = scheme()->GetProportionalScaledValueEx( GetScheme(), 16 );
-				if ( sw <= 0 )
-					sw = scheme()->GetProportionalScaledValueEx( GetScheme(), 45 );
-				if ( sh <= 0 )
-					sh = scheme()->GetProportionalScaledValueEx( GetScheme(), 120 );
-				pCosts[nSide]->SetBounds( 0, sh - iCostH, sw, iCostH );
-				pCosts[nSide]->SetContentAlignment( vgui::Label::a_center );
-				const int iBase = GetWitchSpellManaCost( i );
-				const int iCost = GetWitchSpellManaCostForPlayer( C_TFPlayer::GetLocalTFPlayer(), i );
-				char szCost[16];
-				Q_snprintf( szCost, sizeof( szCost ), "%d%%", iCost );
-				pCosts[nSide]->SetText( szCost );
-				pCosts[nSide]->SetVisible( true );
-				// Same idea as the Eureka Effect's cheaper teleporter metal: show the price you actually pay.
-				if ( iCost < iBase )
-					pCosts[nSide]->SetFgColor( Color( 90, 200, 90, 255 ) );
-				else
-					pCosts[nSide]->SetFgColor( Color( 235, 226, 202, 255 ) );
-				pCosts[nSide]->MoveToFront();
-			}
-		}
-	}
-}
-
-void CHudMenuSpellbook::SetSelectedItem( int iSlot )
-{
-	if ( m_iSelectedItem != iSlot )
-	{
-		m_iSelectedItem = iSlot;
-
-		if ( m_pActiveSelection && m_iSelectedItem >= 1 && m_iSelectedItem <= 9 )
-		{
-			int x, y;
-			m_pClassItems_Blue[m_iSelectedItem - 1]->GetPos( x, y );
-			m_pActiveSelection->SetPos( x, y );
-		}
-	}
-}
-
-void CHudMenuSpellbook::FireGameEvent( IGameEvent *event )
-{
-	const char *type = event->GetName();
-
-	if ( Q_strcmp( type, "spellbook_pda_reset" ) == 0 )
-	{
-		m_iGroupSelection = -1;
-		UpdateSpellItems();
-		ToggleSelectionIcons( false );
-	}
-	else if ( Q_strcmp( type, "gameui_hidden" ) == 0 )
-	{
-		FindToggleBinding();
-	}
-	else
-	{
-		CHudElement::FireGameEvent( event );
-	}
+	return 0;
 }
 
 void CHudMenuSpellbook::SetVisible( bool state )
@@ -1159,23 +734,8 @@ void CHudMenuSpellbook::SetVisible( bool state )
 	{
 		PlaceOnScreen();
 		engine->ClientCmd( "cancelselect" );
-
-		bool bConsoleMode = ( IsConsole() || tf_disguise_menu_controller_mode.GetBool() || ::input->IsSteamControllerActive() );
-
-		if ( bConsoleMode != m_bInConsoleMode )
-		{
-			InvalidateLayout( true, true );
-			m_bInConsoleMode = bConsoleMode;
-		}
-
-		FindToggleBinding();
-
 		HideLowerPriorityHudElementsInGroup( "mid" );
-
-		m_iGroupSelection = -1;
-		ToggleSelectionIcons( false );
-		// Costs depend on the gun she is holding. Refresh when the menu opens.
-		UpdateSpellItems();
+		UpdateSlots();
 	}
 	else
 	{

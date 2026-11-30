@@ -512,7 +512,7 @@ ActionResult< CTFBot >	CTFBotTacticalMonitor::Update( CTFBot *me, float interval
 			continue;
 		if ( !pWitch->IsPlayerClass( TF_CLASS_WITCH ) || !pWitch->m_Shared.IsWitchHoldingCast() )
 			continue;
-		if ( !IsWitchSpellOverheal( pWitch->m_Shared.GetWitchSpell() ) )
+		if ( !IsWitchSpellOverheal( pWitch, pWitch->m_Shared.GetWitchSpell() ) )
 			continue;
 		if ( me->GetAbsOrigin().DistTo( pWitch->GetAbsOrigin() ) > 800.f )
 			continue;

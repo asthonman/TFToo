@@ -140,10 +140,35 @@ private:
 void RemoveAll2013HalloweenTeleportSpellsInMidFlight( void );
 #endif
 
-// Witch spellbook. Slot order is the disguise-menu keys, not the Halloween list.
+// Witch spellbook. Four blueprint slots, same idea as the chemistry set.
+// The menu slot is which card is selected. The spell in that card comes from the loadout.
+enum
+{
+	WITCH_SPELL_STEALTH = 0,
+	WITCH_SPELL_TELEPORT,
+	WITCH_SPELL_FIREBALL,
+	WITCH_SPELL_LIGHTNING,
+	WITCH_SPELL_BLASTJUMP,
+	WITCH_SPELL_ATHLETIC,
+	WITCH_SPELL_MIRV,
+	WITCH_SPELL_BATS,
+	WITCH_SPELL_OVERHEAL,
+	WITCH_SPELL_METEOR,
+	WITCH_SPELL_TYPE_COUNT
+};
+
+static const int WITCH_SPELL_SLOTS = 4;
+
 int GetWitchSpellCount( void );
-int GetWitchSpellGameIndex( int iSlot );
-int GetWitchSpellManaCost( int iSlot );
+int WitchSpellDefaultForMenuSlot( int menuSlot );
+int WitchSpellFromLogName( const char *pszLog );
+const char *WitchSpellBlueprintLogName( int spell, int menuSlot );
+// Loadout only. The local inventory on the client, this player's items on the server.
+int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot );
+const char *WitchSpellHudIcon( int spell );
+// Menu slot to Halloween spell index. Remote clients use the networked type for the selected slot.
+int GetWitchSpellGameIndex( CTFPlayer *pPlayer, int iSlot );
+int GetWitchSpellManaCost( CTFPlayer *pPlayer, int iSlot );
 // L'Etranger's slower drain also cuts this, except Overheal and meteor storm.
 int GetWitchSpellManaCostForPlayer( CTFPlayer *pPlayer, int iSlot );
 // 0 at the start of a teleport charge, 1 after the stickybomb charge time.
@@ -153,17 +178,16 @@ float GetWitchTeleportManaCost( CTFPlayer *pPlayer, int iSlot );
 // Same gun. 0.6 consume rate is +40% cloak, so these spells last 1.4x as long.
 // 1 for anyone who is not a Witch, or who is not holding that bonus.
 float GetWitchSpellDurationScale( CTFPlayer *pPlayer );
-const char *GetWitchSpellUiName( int iSlot );
-const char *GetWitchSpellIcon( int iSlot );
-// Stealth is a Spy cloak toggle. It drains the mana meter instead of spending a lump cost.
-bool IsWitchSpellStealth( int iSlot );
-bool IsWitchSpellOverheal( int iSlot );
-bool IsWitchSpellTeleport( int iSlot );
+const char *GetWitchSpellUiName( CTFPlayer *pPlayer, int iSlot );
+const char *GetWitchSpellIcon( CTFPlayer *pPlayer, int iSlot );
+bool IsWitchSpellStealth( CTFPlayer *pPlayer, int iSlot );
+bool IsWitchSpellOverheal( CTFPlayer *pPlayer, int iSlot );
+bool IsWitchSpellTeleport( CTFPlayer *pPlayer, int iSlot );
 // False for stealth and athletic. Those only affect her.
-bool WitchSpellHasPreview( int iSlot );
+bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot );
 // Ground circle radius. 0 if the spell is not an area effect.
-float WitchSpellPreviewRadius( int iSlot );
-bool WitchSpellIsTeamVisible( int iSlot );
+float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot );
+bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot );
 // True when the teleport check box, 32 units along her aim, is already inside something,
 // or her hull is touching a surface she is facing.
 bool WitchTeleportSpawnBlocked( CTFPlayer *pPlayer );

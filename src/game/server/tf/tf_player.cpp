@@ -1675,7 +1675,7 @@ void CTFPlayer::ThinkAthleticGrow( void )
 //-----------------------------------------------------------------------------
 bool CTFPlayer::CastWitchSpell( int iSlot )
 {
-	const int iIndex = GetWitchSpellGameIndex( iSlot );
+	const int iIndex = GetWitchSpellGameIndex( this, iSlot );
 	if ( iIndex < 0 )
 		return false;
 
@@ -1724,6 +1724,7 @@ void CTFPlayer::SelectWitchSpell( int iSlot )
 	CancelWitchHeldCast();
 	m_nLastWitchSpell = iCur;
 	m_Shared.SetWitchSpell( iSlot );
+	m_Shared.SetWitchSpellType( WitchSpellInSlot( this, iSlot ) );
 }
 
 void CTFPlayer::SwitchLastWitchSpell( void )
@@ -1744,7 +1745,7 @@ static void CC_WitchSpell( const CCommand &args )
 	const int iSlot = atoi( args.Arg( 1 ) ) - 1;
 	pPlayer->SelectWitchSpell( iSlot );
 }
-static ConCommand witch_spell( "witch_spell", CC_WitchSpell, "Select the Witch's spell, 1 through 9.", 0 );
+static ConCommand witch_spell( "witch_spell", CC_WitchSpell, "Select the Witch's spell, 1 through 4.", 0 );
 
 static void CC_WitchLastSpell( const CCommand &args )
 {

@@ -35,6 +35,7 @@
 		#include "tf_gamerules.h"
 		#include "tf_mapinfo.h"
 		#include "c_tf_player.h"
+		#include "tf_chemist.h"
 	#endif 
 #endif
 
@@ -1604,6 +1605,17 @@ void CEconItemDescription::Generate_ItemDesc( const CLocalizationProvider *pLoca
 	{
 		LocalizedAddDescLine( pLocalizationProvider, pItemDef->GetItemDesc(), ATTRIB_COL_NEUTRAL, kDescLineFlag_Desc );
 	}
+
+#ifdef TF_CLIENT_DLL
+	// Jarate and Mad Milk keep their stock text. On the Chemist they are one
+	// blueprint charge, on the same timer as the jar's effect bar.
+	if ( pItemDef && ChemDefIsJarFamily( pItemDef ) && TF_GetItemDescriptionClass() == TF_CLASS_CHEMIST )
+	{
+		const char *pszClass = pItemDef->GetItemClass();
+		const char *pszExtra = ( pszClass && !Q_stricmp( pszClass, "tf_weapon_jar_milk" ) ) ? "#TF_Chem_MadMilk_Brew" : "#TF_Chem_Jarate_Brew";
+		LocalizedAddDescLine( pLocalizationProvider, pszExtra, ATTRIB_COL_NEUTRAL, kDescLineFlag_Desc );
+	}
+#endif
 
 	// If we're a store preview item, show the available styles in the tooltip so potential buyers
 	// have more information.
