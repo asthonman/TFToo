@@ -26,5 +26,37 @@
 			"width"		"128"
 			"height"	"128"
 		}
+		"d_nailgun"
+		{
+			"file"		"hud/d_images_mod"
+			"x"			"0"
+			"y"			"0"
+			"width"		"72"
+			"height"	"30"
+		}
+		"d_brick"
+		{
+			"file"		"hud/d_images_mod"
+			"x"			"72"
+			"y"			"0"
+			"width"		"55"
+			"height"	"30"
+		}
+		"d_brick_bounce"
+		{
+			"file"		"hud/d_images_mod"
+			"x"			"127"
+			"y"			"0"
+			"width"		"55"
+			"height"	"24"
+		}
+		"d_propkill"
+		{
+			"file"		"hud/d_images_mod"
+			"x"			"182"
+			"y"			"0"
+			"width"		"38"
+			"height"	"30"
+		}
 	}
 }

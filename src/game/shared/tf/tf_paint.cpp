@@ -2709,6 +2709,49 @@ void TFPaint_IgniteNitricAt( const Vector &pos, float extra )
 #endif
 }
 
+#ifndef CLIENT_DLL
+static CUtlVector< EHANDLE > s_KillIconReflect;
+#endif
+
+void TFPaint_NoteKillIconReflect( CBaseEntity *pEnt )
+{
+#ifndef CLIENT_DLL
+	if ( !pEnt )
+		return;
+	for ( int i = s_KillIconReflect.Count() - 1; i >= 0; --i )
+	{
+		CBaseEntity *pNoted = s_KillIconReflect[i].Get();
+		if ( !pNoted )
+		{
+			s_KillIconReflect.FastRemove( i );
+			continue;
+		}
+		if ( pNoted == pEnt )
+			return;
+	}
+	s_KillIconReflect.AddToTail( pEnt );
+#else
+	(void)pEnt;
+#endif
+}
+
+bool TFPaint_KillIconWasReflected( const CBaseEntity *pEnt )
+{
+#ifndef CLIENT_DLL
+	if ( !pEnt )
+		return false;
+	for ( int i = 0; i < s_KillIconReflect.Count(); ++i )
+	{
+		if ( s_KillIconReflect[i].Get() == pEnt )
+			return true;
+	}
+	return false;
+#else
+	(void)pEnt;
+	return false;
+#endif
+}
+
 bool TFPaint_ReflectProjectile( CBaseEntity *pEnt, const Vector &hitPos, const Vector &nOutward, bool bForce )
 {
 	if ( !pEnt || !tf_paint_enabled.GetBool() )
@@ -2759,6 +2802,13 @@ bool TFPaint_ReflectProjectile( CBaseEntity *pEnt, const Vector &hitPos, const V
 		pPhys->SetVelocity( &out, &zero );
 		pPhys->Wake();
 	}
+
+#ifndef CLIENT_DLL
+	// Any gel bounce of a brick, including a floor puddle. Airblast already sets GetDeflected().
+	const char *pszClass = pEnt->GetClassname();
+	if ( pszClass && FStrEq( pszClass, "tf_projectile_throwable_brick" ) )
+		TFPaint_NoteKillIconReflect( pEnt );
+#endif
 	return true;
 }
 
@@ -2875,8 +2925,11 @@ bool TFPaint_ReflectOffCoated( CBaseEntity *pProj, CBaseEntity *pHit, const Vect
 
 #ifndef CLIENT_DLL
 	// Enemy shots off a friendly Brick change teams like an airblast, but
-	// GetDeflected() stays 0 so the hit is not a mini-crit.
+	// GetDeflected() stays 0 so the hit is not a mini-crit. Any projectile
+	// that leaves a coated Brick still uses the airblast kill icon.
 	CTFPlayer *pBrick = ToTFPlayer( pHit );
+	if ( pBrick && pBrick->IsPlayerClass( TF_CLASS_BRICK ) )
+		TFPaint_NoteKillIconReflect( pProj );
 	if ( pBrick && pBrick->m_Shared.HasRepulseBuff() && pProj->GetTeamNumber() != pBrick->GetTeamNumber() )
 		TFPaint_ClaimNoCrit( pProj, pBrick );
 #endif

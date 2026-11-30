@@ -139,6 +139,11 @@ bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team );
 // projectile is already leaving. A miss still means "do not apply the hit."
 bool TFPaint_ReflectOffCoated( CBaseEntity *pProj, CBaseEntity *pHit, const Vector &hitPos );
 
+// A gel bounce that should use the airblast kill icon. GetDeflected() stays 0,
+// so the hit is not a mini-crit. The list is server-only; the client returns false.
+void TFPaint_NoteKillIconReflect( CBaseEntity *pEnt );
+bool TFPaint_KillIconWasReflected( const CBaseEntity *pEnt );
+
 #ifdef GAME_DLL
 // Enemy players last tf_paint_repulse_enemy_time. Allies, enemy buildings,
 // and physics props last tf_paint_repulse_ally_time. Allied buildings are skipped.

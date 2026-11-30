@@ -12341,7 +12341,7 @@ const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTF
 
 			if ( pBaseRocket )
 			{
-				if ( pBaseRocket->GetDeflected() )
+				if ( pBaseRocket->GetDeflected() || TFPaint_KillIconWasReflected( pBaseRocket ) )
 				{
 					killer_weapon_name = "deflect_flare";
 				}
@@ -12369,7 +12369,7 @@ const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTF
 			CTFBaseRocket *pBaseRocket = dynamic_cast<CTFBaseRocket*>( pInflictor );
 			if ( pBaseRocket )
 			{
-				if ( pBaseRocket->GetDeflected() )
+				if ( pBaseRocket->GetDeflected() || TFPaint_KillIconWasReflected( pBaseRocket ) )
 				{
 					killer_weapon_name = "deflect_flare_detonator";
 				}
@@ -12613,15 +12613,32 @@ const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTF
 	else if ( info.GetDamageCustom() == TF_DMG_CUSTOM_THROWABLE ||
 			  info.GetDamageCustom() == TF_DMG_CUSTOM_THROWABLE_KILL )			// Throwables
 	{
-		if ( pVictim && pVictim->GetHealth() <= 0 )
+		CTFWeaponBaseGrenadeProj *pGrenade = dynamic_cast< CTFWeaponBaseGrenadeProj * >( pInflictor );
+		const bool bBrick = pInflictor && FStrEq( STRING( pInflictor->m_iClassname ), "tf_projectile_throwable_brick" );
+		// Airblast sets GetDeflected(). A gel bounce does not, so it is not a mini-crit.
+		const bool bBounced = bBrick && ( ( pGrenade && pGrenade->GetDeflected() ) || TFPaint_KillIconWasReflected( pInflictor ) );
+
+		if ( bBounced )
 		{
-			killer_weapon_name = "water_balloon_kill";	
+			// TF_WEAPON_THROWABLE's item icon is "brick" and would replace this.
+			killer_weapon_name = "brick_bounce";
+			*iWeaponID = TF_WEAPON_NONE;
+		}
+		else if ( bBrick )
+		{
+			killer_weapon_name = "brick";
+			*iWeaponID = TF_WEAPON_THROWABLE;
+		}
+		else if ( pVictim && pVictim->GetHealth() <= 0 )
+		{
+			killer_weapon_name = "water_balloon_kill";
+			*iWeaponID = TF_WEAPON_THROWABLE;
 		}
 		else
 		{
 			killer_weapon_name = "water_balloon_hit";
+			*iWeaponID = TF_WEAPON_THROWABLE;
 		}
-		*iWeaponID = TF_WEAPON_THROWABLE;
 	}
 	else if ( info.GetDamageCustom() == TF_DMG_CUSTOM_TRIGGER_HURT )
 	{
@@ -12656,7 +12673,19 @@ const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTF
 	}
 	else if ( pInflictor )
 	{
-		killer_weapon_name = STRING( pInflictor->m_iClassname );
+#ifdef GAME_DLL
+		// Propulsion-gel coat only. A repulsion bounce uses the same smash, but that is not a prop kill.
+		const char *pszProp = pInflictor->GetClassname();
+		if ( pszProp && !Q_strnicmp( pszProp, "prop_physics", 12 ) && TFPaint_InPropulsionIce( pInflictor ) )
+		{
+			killer_weapon_name = "propkill";
+			*iWeaponID = TF_WEAPON_NONE;
+		}
+		else
+#endif
+		{
+			killer_weapon_name = STRING( pInflictor->m_iClassname );
+		}
 
 		CTFWeaponBase *pWeapon = dynamic_cast< CTFWeaponBase * >( pInflictor );
 		if ( pWeapon )
@@ -12670,7 +12699,7 @@ const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTF
 			{
 				*iWeaponID = pBaseRocket->GetWeaponID();
 
-				if ( pBaseRocket->GetDeflected() )
+				if ( pBaseRocket->GetDeflected() || TFPaint_KillIconWasReflected( pBaseRocket ) )
 				{
 					if ( *iWeaponID == TF_WEAPON_ROCKETLAUNCHER || *iWeaponID == TF_WEAPON_ROCKETLAUNCHER_DIRECTHIT )
 					{
@@ -12705,7 +12734,7 @@ const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTF
 				{
 					*iWeaponID = pBaseGrenade->GetWeaponID();
 
-					if ( pBaseGrenade->GetDeflected() )
+					if ( pBaseGrenade->GetDeflected() || TFPaint_KillIconWasReflected( pBaseGrenade ) )
 					{
 						if ( *iWeaponID == TF_WEAPON_GRENADE_PIPEBOMB )
 						{
