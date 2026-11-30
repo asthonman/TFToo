@@ -123,8 +123,11 @@ sampler NormalStretchSampler	: register( s12 );	// Expansion base
 sampler DetailSampler			: register( s13 );	// detail texture
 #endif
 
-#if DETAILTEXTURE2
-sampler Detail2Sampler			: register( s15 );	// gel coat mask
+#if DETAILTEXTURE2 && !WRINKLEMAP
+// s15 is the ps2b linear->sRGB gamma table (see common_ps_fxc.h). Sampling it
+// here shows the error texture instead of $detail2. s9 is the wrinkle map,
+// which this combo does not use.
+sampler Detail2Sampler			: register( s9 );	// gel coat mask
 // c30 is the light scale. c3 is free unless selfillum fresnel owns it, and that
 // combo never pairs with the flashlight matrix (c15).
 #if SELFILLUMFRESNEL
@@ -192,7 +195,7 @@ float4 main( PS_INPUT i ) : COLOR
 	baseColor = TextureCombine( baseColor, detailColor, DETAIL_BLEND_MODE, g_SelfIllumTint_and_DetailBlendFactor.w );
 #endif
 
-#if DETAILTEXTURE2
+#if DETAILTEXTURE2 && !WRINKLEMAP
 	// $detailScale2 lives in g_ShaderControls.y. Blend mode 2 paints the mask over the base.
 	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoordDetailTexCoord.xy * max( g_ShaderControls.y, 0.001f ) );
 	detail2Color.rgb *= g_Detail2TintBlend.rgb;

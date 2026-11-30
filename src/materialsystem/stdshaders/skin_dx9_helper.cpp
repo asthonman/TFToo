@@ -36,13 +36,13 @@ static ConVar r_rimlight( "r_rimlight", "1", FCVAR_NONE );
 //	SHADER_SAMPLER6	 Flashlight Cookie
 //	SHADER_SAMPLER7	 Specular exponent
 //	SHADER_SAMPLER8	 Cubic environment map
-//  SHADER_SAMPLER9  Compressed wrinklemap
+//  SHADER_SAMPLER9  Compressed wrinklemap, or the gel coat mask when there is no wrinkle map
+//                   (s15 is the ps2b sRGB gamma table, so $detail2 cannot go there)
 //  SHADER_SAMPLER10 Stretched wrinklemap
 //  SHADER_SAMPLER11 Compressed wrinkle normal map
 //  SHADER_SAMPLER12 Stretched wrinkle normal map
 //  SHADER_SAMPLER13 Detail texture
 //  SHADER_SAMPLER14 Self-illum mask
-//  SHADER_SAMPLER15 Second detail texture (gel coat)
 
 
 //-----------------------------------------------------------------------------
@@ -277,6 +277,8 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 	float fBlendFactor=( info.m_nDetailTextureBlendFactor == -1 )? 1 : params[info.m_nDetailTextureBlendFactor]->GetFloatValue();
 	bool hasDetailTexture = ( info.m_nDetail != -1 ) && params[info.m_nDetail]->IsTexture();
 	bool hasDetailTexture2 = ( info.m_nDetail2 != -1 ) && params[info.m_nDetail2]->IsTexture();
+	// Sampler 15 is the hardware sRGB gamma table. Wrinkle compression uses sampler 9.
+	const bool bDetail2OnSampler9 = hasDetailTexture2 && !bHasBaseTextureWrinkle && !bHasBumpWrinkle;
 	int nDetailBlendMode = ( hasDetailTexture && info.m_nDetailTextureCombineMode != -1 ) ? params[info.m_nDetailTextureCombineMode]->GetIntValue() : 0;
 
 	bool bBlendTintByBaseAlpha = IsBoolSet( info.m_nBlendTintByBaseAlpha, params ) && !bHasSelfIllum;	// Pixel shader can't do both BLENDTINTBYBASEALPHA and SELFILLUM, so let selfillum win
@@ -315,7 +317,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			(! bHasPhongWarp ) && 
 			(! bHasRimLight ) && 
 			(! hasDetailTexture ) &&
-			(! hasDetailTexture2 ) &&
+			(! bDetail2OnSampler9 ) &&
 			bCanUseBaseAlphaPhongMaskFastPath &&
 			(! bHasSelfIllum ) &&
 			(! bBlendTintByBaseAlpha );
@@ -430,12 +432,12 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 				pShaderShadow->EnableSRGBRead( SHADER_SAMPLER13, true );
 		}
 
-		if ( hasDetailTexture2 )
+		if ( bDetail2OnSampler9 )
 		{
-			pShaderShadow->EnableTexture( SHADER_SAMPLER15, true );
+			pShaderShadow->EnableTexture( SHADER_SAMPLER9, true );
 			int nDetailBlendMode2 = ( info.m_nDetailTextureCombineMode2 != -1 ) ? params[info.m_nDetailTextureCombineMode2]->GetIntValue() : 2;
 			if ( nDetailBlendMode2 != 0 )
-				pShaderShadow->EnableSRGBRead( SHADER_SAMPLER15, true );
+				pShaderShadow->EnableSRGBRead( SHADER_SAMPLER9, true );
 		}
 
 		if ( bHasSelfIllum )
@@ -487,7 +489,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			SET_STATIC_PIXEL_SHADER_COMBO( PHONGWARPTEXTURE, bHasPhongWarp && bHasPhong );
 			SET_STATIC_PIXEL_SHADER_COMBO( WRINKLEMAP, bHasBaseTextureWrinkle || bHasBumpWrinkle );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  hasDetailTexture );
-			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, hasDetailTexture2 );
+			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, bDetail2OnSampler9 );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
 			SET_STATIC_PIXEL_SHADER_COMBO( RIMLIGHT, bHasRimLight );
 			SET_STATIC_PIXEL_SHADER_COMBO( CUBEMAP, bHasEnvmap );
@@ -515,7 +517,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			SET_STATIC_PIXEL_SHADER_COMBO( PHONGWARPTEXTURE, bHasPhongWarp && bHasPhong );
 			SET_STATIC_PIXEL_SHADER_COMBO( WRINKLEMAP, bHasBaseTextureWrinkle || bHasBumpWrinkle );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE,  hasDetailTexture );
-			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, hasDetailTexture2 );
+			SET_STATIC_PIXEL_SHADER_COMBO( DETAILTEXTURE2, bDetail2OnSampler9 );
 			SET_STATIC_PIXEL_SHADER_COMBO( DETAIL_BLEND_MODE, nDetailBlendMode );
 			SET_STATIC_PIXEL_SHADER_COMBO( RIMLIGHT, bHasRimLight );
 			SET_STATIC_PIXEL_SHADER_COMBO( CUBEMAP, bHasEnvmap );
@@ -626,9 +628,9 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			pShader->BindTexture( SHADER_SAMPLER13, info.m_nDetail, info.m_nDetailFrame );
 		}
 
-		if ( hasDetailTexture2 )
+		if ( bDetail2OnSampler9 )
 		{
-			pShader->BindTexture( SHADER_SAMPLER15, info.m_nDetail2, info.m_nDetailFrame2 );
+			pShader->BindTexture( SHADER_SAMPLER9, info.m_nDetail2, info.m_nDetailFrame2 );
 		}
 
 		if ( bHasSelfIllum )
@@ -765,7 +767,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 		bool bHasBaseAlphaPhongMask = (info.m_nBaseMapAlphaPhongMask != -1) && ( params[info.m_nBaseMapAlphaPhongMask]->GetIntValue() != 0 );
 		float fHasBaseAlphaPhongMask = bHasBaseAlphaPhongMask ? 1 : 0;
 		float flDetail2Scale = 0.0f;
-		if ( hasDetailTexture2 )
+		if ( bDetail2OnSampler9 )
 		{
 			flDetail2Scale = ( info.m_nDetailScale2 != -1 ) ? params[info.m_nDetailScale2]->GetFloatValue() : 1.0f;
 			if ( flDetail2Scale == 0.0f )
@@ -775,7 +777,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 		float vShaderControls[4] = { fHasBaseAlphaPhongMask, flDetail2Scale, flTintReplacementAmount, fInvertPhongMask };
 		pShaderAPI->SetPixelShaderConstant( PSREG_CONSTANT_27, vShaderControls, 1 );
 
-		if ( hasDetailTexture2 )
+		if ( bDetail2OnSampler9 )
 		{
 			float tint[3] = { 1.0f, 1.0f, 1.0f };
 			if ( info.m_nDetailTint2 != -1 )
@@ -944,9 +946,9 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			{
 				pShaderAPI->BindStandardTexture( SHADER_SAMPLER13, TEXTURE_GREY );
 			}
-			if ( hasDetailTexture2 )
+			if ( bDetail2OnSampler9 )
 			{
-				pShaderAPI->BindStandardTexture( SHADER_SAMPLER15, TEXTURE_GREY );
+				pShaderAPI->BindStandardTexture( SHADER_SAMPLER9, TEXTURE_GREY );
 			}
 
 			// turn off specularity
