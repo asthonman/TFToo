@@ -911,6 +911,15 @@ CTFPlayerShared::CTFPlayerShared()
 	m_flPoisonNextDamage = 0.f;
 	m_hPoisonAttacker = NULL;
 	m_hNitricAttacker = NULL;
+	m_hIceProvider = NULL;
+	m_hPropulsionProvider = NULL;
+	m_hGreaseProvider = NULL;
+	m_hGlueProvider = NULL;
+	m_hRepulseProvider = NULL;
+	m_hWetProvider = NULL;
+	m_hMoveBuffProvider = NULL;
+	m_flMoveBuffUntil = 0.f;
+	m_flNitricAssistUntil = 0.f;
 	m_flSalveBonusFraction = 0.f;
 #endif
 
@@ -1005,6 +1014,19 @@ CTFPlayerShared::CTFPlayerShared()
 	m_flPoisonExpire = 0.f;
 	m_flNitricUntil = 0.f;
 	m_flWetUntil = 0.f;
+#ifdef GAME_DLL
+	m_hPoisonAttacker = NULL;
+	m_hNitricAttacker = NULL;
+	m_hIceProvider = NULL;
+	m_hPropulsionProvider = NULL;
+	m_hGreaseProvider = NULL;
+	m_hGlueProvider = NULL;
+	m_hRepulseProvider = NULL;
+	m_hWetProvider = NULL;
+	m_hMoveBuffProvider = NULL;
+	m_flMoveBuffUntil = 0.f;
+	m_flNitricAssistUntil = 0.f;
+#endif
 	for ( int iChem = 0; iChem < 4; ++iChem )
 		m_flChemCharge.Set( iChem, 0.f );
 	m_hSwitchTo = NULL;
@@ -1015,13 +1037,28 @@ CTFPlayerShared::CTFPlayerShared()
 	m_ConditionData.EnsureCount( TF_COND_LAST );
 }
 
-void CTFPlayerShared::AddIcePhysics( float flSeconds )
+void CTFPlayerShared::SetConditionProvider( ETFCond eCond, CBaseEntity *pProvider )
+{
+	if ( !pProvider || eCond < 0 || eCond >= m_ConditionData.Count() || !InCond( eCond ) )
+		return;
+	m_ConditionData[eCond].m_pProvider = pProvider;
+}
+
+void CTFPlayerShared::AddIcePhysics( float flSeconds, CBaseEntity *pProvider )
 {
 	if ( flSeconds <= 0.f )
 		return;
 	float flUntil = gpGlobals->curtime + flSeconds;
+	const bool bOwns = flUntil >= m_flIceUntil;
 	if ( flUntil > m_flIceUntil )
 		m_flIceUntil = flUntil;
+#ifdef GAME_DLL
+	if ( bOwns )
+		m_hIceProvider = pProvider;
+#else
+	(void)pProvider;
+	(void)bOwns;
+#endif
 }
 
 bool CTFPlayerShared::InIcePhysics( void ) const
@@ -1029,13 +1066,21 @@ bool CTFPlayerShared::InIcePhysics( void ) const
 	return m_flIceUntil > gpGlobals->curtime;
 }
 
-void CTFPlayerShared::AddPropulsionSpeed( float flSeconds )
+void CTFPlayerShared::AddPropulsionSpeed( float flSeconds, CBaseEntity *pProvider )
 {
 	if ( flSeconds <= 0.f )
 		return;
 	const float flUntil = gpGlobals->curtime + flSeconds;
+	const bool bOwns = flUntil >= m_flPropulsionSpeedUntil;
 	if ( flUntil > m_flPropulsionSpeedUntil )
 		m_flPropulsionSpeedUntil = flUntil;
+#ifdef GAME_DLL
+	if ( bOwns )
+		m_hPropulsionProvider = pProvider;
+#else
+	(void)pProvider;
+	(void)bOwns;
+#endif
 }
 
 bool CTFPlayerShared::InPropulsionSpeed( void ) const
@@ -1043,14 +1088,21 @@ bool CTFPlayerShared::InPropulsionSpeed( void ) const
 	return m_flPropulsionSpeedUntil > gpGlobals->curtime;
 }
 
-void CTFPlayerShared::AddGreaseDebuff( float flSeconds )
+void CTFPlayerShared::AddGreaseDebuff( float flSeconds, CBaseEntity *pProvider )
 {
-	AddIcePhysics( flSeconds );
+	AddIcePhysics( flSeconds, pProvider );
 	if ( flSeconds <= 0.f )
 		return;
 	const float flUntil = gpGlobals->curtime + flSeconds;
+	const bool bOwns = flUntil >= m_flGreaseDebuffUntil;
 	if ( flUntil > m_flGreaseDebuffUntil )
 		m_flGreaseDebuffUntil = flUntil;
+#ifdef GAME_DLL
+	if ( bOwns )
+		m_hGreaseProvider = pProvider;
+#else
+	(void)bOwns;
+#endif
 }
 
 bool CTFPlayerShared::InGreaseDebuff( void ) const
@@ -1058,13 +1110,21 @@ bool CTFPlayerShared::InGreaseDebuff( void ) const
 	return m_flGreaseDebuffUntil > gpGlobals->curtime;
 }
 
-void CTFPlayerShared::AddGlue( float flSeconds )
+void CTFPlayerShared::AddGlue( float flSeconds, CBaseEntity *pProvider )
 {
 	if ( flSeconds <= 0.f )
 		return;
 	float flUntil = gpGlobals->curtime + flSeconds;
+	const bool bOwns = flUntil >= m_flGlueUntil;
 	if ( flUntil > m_flGlueUntil )
 		m_flGlueUntil = flUntil;
+#ifdef GAME_DLL
+	if ( bOwns )
+		m_hGlueProvider = pProvider;
+#else
+	(void)pProvider;
+	(void)bOwns;
+#endif
 }
 
 bool CTFPlayerShared::InGlue( void ) const
@@ -1072,7 +1132,7 @@ bool CTFPlayerShared::InGlue( void ) const
 	return m_flGlueUntil > gpGlobals->curtime;
 }
 
-void CTFPlayerShared::AddRepulseGel( float flSeconds, bool bBuff )
+void CTFPlayerShared::AddRepulseGel( float flSeconds, bool bBuff, CBaseEntity *pProvider )
 {
 	if ( m_flRepulseUntil <= gpGlobals->curtime )
 		m_bRepulseBuff = false;
@@ -1086,8 +1146,34 @@ void CTFPlayerShared::AddRepulseGel( float flSeconds, bool bBuff )
 	if ( bBuff )
 		m_bRepulseBuff = true;
 	float flUntil = gpGlobals->curtime + flSeconds;
+	const bool bOwns = flUntil >= m_flRepulseUntil;
 	if ( flUntil > m_flRepulseUntil )
 		m_flRepulseUntil = flUntil;
+#ifdef GAME_DLL
+	if ( bOwns )
+		m_hRepulseProvider = pProvider;
+#else
+	(void)pProvider;
+	(void)bOwns;
+#endif
+}
+
+void CTFPlayerShared::NoteGelMoveBuff( CBaseEntity *pProvider, float flSeconds )
+{
+#ifdef GAME_DLL
+	if ( flSeconds <= 0.f )
+		return;
+	// The gel underfoot this tick. No painter means this surface does not assist.
+	m_hMoveBuffProvider = pProvider;
+	if ( !pProvider )
+		return;
+	const float until = gpGlobals->curtime + flSeconds;
+	if ( until > m_flMoveBuffUntil )
+		m_flMoveBuffUntil = until;
+#else
+	(void)pProvider;
+	(void)flSeconds;
+#endif
 }
 
 bool CTFPlayerShared::InRepulseGel( void ) const
@@ -1478,6 +1564,7 @@ CBaseEntity *CTFPlayerShared::GetConditionAssistFromVictim( void )
 {
 	// We only give an assist to one person.  That means this list is order
 	// sensitive, so consider how "powerful" an effect is when adding it here.
+	// Jarate, milk, mark, and gas stay ahead of chemist debuffs.
 	static const ETFCond nTrackedConditions[] = 
 	{
 		TF_COND_URINE,
@@ -1486,17 +1573,40 @@ CBaseEntity *CTFPlayerShared::GetConditionAssistFromVictim( void )
 		TF_COND_GAS,
 	};
 
-	CBaseEntity *pProvider = NULL;
 	for ( int i = 0; i < ARRAYSIZE( nTrackedConditions ); i++ )
 	{
 		if ( InCond( nTrackedConditions[i] ) )
-		{
-			pProvider = GetConditionProvider( nTrackedConditions[i] );
-			break;
-		}
+			return GetConditionProvider( nTrackedConditions[i] );
 	}
 
-	return pProvider;
+#ifdef GAME_DLL
+	// Nitric is consumed by the hit that lights it. The painter still assists
+	// for that burn, the same way gas does. The painter is never their own assist.
+	if ( ( IsNitricCoated() || m_flNitricAssistUntil > gpGlobals->curtime ) && m_hNitricAttacker.Get() && m_hNitricAttacker.Get() != m_pOuter )
+		return m_hNitricAttacker.Get();
+
+	if ( IsPoisoned() && m_hPoisonAttacker.Get() && m_hPoisonAttacker.Get() != m_pOuter )
+		return m_hPoisonAttacker.Get();
+
+	// Slipping, or still burning because enemy grease let the fire start.
+	if ( ( InGreaseDebuff() || GreaseBurning() ) && m_hGreaseProvider.Get() && m_hGreaseProvider.Get() != m_pOuter )
+		return m_hGreaseProvider.Get();
+
+	if ( InIcePhysics() && m_hIceProvider.Get() && m_hIceProvider.Get() != m_pOuter )
+		return m_hIceProvider.Get();
+
+	if ( InGlue() && m_hGlueProvider.Get() && m_hGlueProvider.Get() != m_pOuter )
+		return m_hGlueProvider.Get();
+
+	// Covered in repulsion gel. A friendly Brick's coat is a buff, not this.
+	if ( InRepulseGel() && !HasRepulseBuff() && m_hRepulseProvider.Get() && m_hRepulseProvider.Get() != m_pOuter )
+		return m_hRepulseProvider.Get();
+
+	if ( IsChemWet() && m_hWetProvider.Get() && m_hWetProvider.Get() != m_pOuter )
+		return m_hWetProvider.Get();
+#endif
+
+	return NULL;
 }
 
 //-----------------------------------------------------------------------------
@@ -1506,30 +1616,43 @@ CBaseEntity *CTFPlayerShared::GetConditionAssistFromAttacker( void )
 {
 	// We only give an assist to one person.  That means this list is order
 	// sensitive, so consider how "powerful" an effect is when adding it here.
+	// Banners stay ahead of chemist buffs. A missing provider does not eat the slot.
 	static const ETFCond nTrackedConditions[] = 
 	{
 		TF_COND_OFFENSEBUFF,			// Highest priority
 		TF_COND_DEFENSEBUFF,
 		TF_COND_REGENONDAMAGEBUFF,
-		TF_COND_NOHEALINGDAMAGEBUFF,	// Lowest priority
+		TF_COND_NOHEALINGDAMAGEBUFF,
+		TF_COND_POWER_PUTTY,
+		TF_COND_LUBRICANT,
+		TF_COND_HEALING_SALVE,			// Lowest of the conditions
 	};
 
-	CBaseEntity *pProvider = NULL;
 	for ( int i = 0; i < ARRAYSIZE( nTrackedConditions ); i++ )
 	{
-		if ( InCond( nTrackedConditions[i] ) )
-		{
-			CBaseEntity* pPotentialProvider = GetConditionProvider( nTrackedConditions[i] );
-			// Check to make sure we're not providing the condition to ourselves
-			if( pPotentialProvider != m_pOuter )
-			{
-				pProvider = pPotentialProvider;
-				break;
-			}
-		}
+		if ( !InCond( nTrackedConditions[i] ) )
+			continue;
+
+		CBaseEntity *pPotentialProvider = GetConditionProvider( nTrackedConditions[i] );
+		// Not ourselves, and not a condition that never recorded who applied it.
+		if ( !pPotentialProvider || pPotentialProvider == m_pOuter )
+			continue;
+
+		return pPotentialProvider;
 	}
 
-	return pProvider;
+#ifdef GAME_DLL
+	if ( InPropulsionSpeed() && m_hPropulsionProvider.Get() && m_hPropulsionProvider.Get() != m_pOuter )
+		return m_hPropulsionProvider.Get();
+
+	if ( m_flMoveBuffUntil > gpGlobals->curtime && m_hMoveBuffProvider.Get() && m_hMoveBuffProvider.Get() != m_pOuter )
+		return m_hMoveBuffProvider.Get();
+
+	if ( HasRepulseBuff() && m_hRepulseProvider.Get() && m_hRepulseProvider.Get() != m_pOuter )
+		return m_hRepulseProvider.Get();
+#endif
+
+	return NULL;
 }
 
 //-----------------------------------------------------------------------------
@@ -7209,6 +7332,7 @@ void CTFPlayerShared::OnRemoveBurning( void )
 	m_hOriginalBurnAttacker = NULL;
 	m_hBurnWeapon = NULL;
 	m_bGreaseBurn = false;
+	m_flNitricAssistUntil = 0.f;
 
 	m_pOuter->ClearBurnFromBehindAttackers();
 
@@ -15222,17 +15346,22 @@ void CTFPlayerShared::ClearPoison( void )
 	m_flNitricUntil = 0.f;
 	m_flWetUntil = 0.f;
 	m_hNitricAttacker = NULL;
+	m_hWetProvider = NULL;
+	m_flNitricAssistUntil = 0.f;
 }
 
-void CTFPlayerShared::AddWet( float flSeconds )
+void CTFPlayerShared::AddWet( float flSeconds, CBaseEntity *pProvider )
 {
 	if ( flSeconds <= 0.f || !m_pOuter || !m_pOuter->IsAlive() )
 		return;
 	if ( !m_pOuter->CanGetWet() )
 		return;
 	const float until = gpGlobals->curtime + flSeconds;
+	const bool bOwns = until >= m_flWetUntil;
 	if ( until > m_flWetUntil )
 		m_flWetUntil = until;
+	if ( bOwns )
+		m_hWetProvider = pProvider;
 }
 
 void CTFPlayerShared::ApplyNitric( CTFPlayer *pAttacker, float flDuration )
@@ -15246,7 +15375,17 @@ void CTFPlayerShared::ApplyNitric( CTFPlayer *pAttacker, float flDuration )
 		m_flNitricUntil = until;
 	if ( pAttacker )
 		m_hNitricAttacker = pAttacker;
-	AddWet( flDuration );
+	AddWet( flDuration, pAttacker );
+}
+
+void CTFPlayerShared::NoteNitricBurnAssist( CTFPlayer *pPainter )
+{
+	if ( !pPainter )
+		return;
+	m_hNitricAttacker = pPainter;
+	const float until = gpGlobals->curtime + tf_afterburn_max_duration;
+	if ( until > m_flNitricAssistUntil )
+		m_flNitricAssistUntil = until;
 }
 
 void CTFPlayerShared::NoteExternalHit( const CTakeDamageInfo &info )
@@ -15269,6 +15408,8 @@ void CTFPlayerShared::NoteExternalHit( const CTakeDamageInfo &info )
 		// Gas passer removes the gas and applies tf_afterburn_max_duration.
 		Burn( pAttacker ? pAttacker : m_pOuter, pWeapon, tf_afterburn_max_duration );
 		m_flNitricUntil = 0.f;
+		// The coat is gone, but this kill and the afterburn still belong to the painter.
+		m_flNitricAssistUntil = gpGlobals->curtime + tf_afterburn_max_duration;
 	}
 
 	Vector pos = info.GetDamagePosition();

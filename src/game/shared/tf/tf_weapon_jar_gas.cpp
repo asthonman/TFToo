@@ -535,7 +535,7 @@ static void Chemist_SplashNeutral( CTFPlayer *pPlayer, const Vector &pos )
 			continue;
 		if ( Chemist_Blocked( src, pEnemy->WorldSpaceCenter() ) )
 			continue;
-		pEnemy->m_Shared.AddWet( 10.f );
+		pEnemy->m_Shared.AddWet( 10.f, pPlayer );
 	}
 }
 
@@ -551,7 +551,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 	else if ( slot == CHEM_PROPULSION )
 	{
 		const int team = pPlayer ? pPlayer->GetTeamNumber() : 0;
-		TFPaint_PaintSphere( pos, n, SPEED_POWER, 80.f, TF_PROPULSION_PUDDLE_TIME, team, false );
+		TFPaint_PaintSphere( pos, n, SPEED_POWER, 80.f, TF_PROPULSION_PUDDLE_TIME, team, false, pPlayer );
 		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
 			return;
 
@@ -576,7 +576,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 				continue;
 			}
 			TFPaint_CoatWithPropulsion( pVictim, pPlayer );
-			pVictim->m_Shared.AddWet( 10.f );
+			pVictim->m_Shared.AddWet( 10.f, pPlayer );
 		}
 
 		for ( int o = 0; o < IBaseObjectAutoList::AutoList().Count(); ++o )
@@ -591,8 +591,8 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 			// Allied sentries in the splash get the same 20% fire and turn as grease.
 			if ( pObj->GetTeamNumber() == team && pObj->ObjectType() == OBJ_SENTRYGUN )
 			{
-				TFPaint_PaintSphere( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true );
-				TFPaint_PaintSphere( pObj->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true );
+				TFPaint_PaintSphere( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true, pPlayer );
+				TFPaint_PaintSphere( pObj->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true, pPlayer );
 			}
 			if ( pObj->GetTeamNumber() == team )
 				continue;
@@ -617,7 +617,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		const int team = pPlayer ? pPlayer->GetTeamNumber() : 0;
 		const float flPuddleTime = 15.f;
 		const float flCoatTime = 20.f;
-		TFPaint_PaintSphere( pos, n, EIGHTH_POWER, 80.f, flPuddleTime, team, false );
+		TFPaint_PaintSphere( pos, n, EIGHTH_POWER, 80.f, flPuddleTime, team, false, pPlayer );
 		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
 			return;
 
@@ -635,7 +635,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 				continue;
 			if ( Chemist_Blocked( src, pAlly->WorldSpaceCenter() ) )
 				continue;
-			pAlly->ApplyHealingSalveCoat( flCoatTime );
+			pAlly->ApplyHealingSalveCoat( flCoatTime, pPlayer );
 		}
 		return;
 	}
@@ -646,7 +646,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		const int team = pPlayer ? pPlayer->GetTeamNumber() : 0;
 		const float flPuddleTime = 10.f;
 		const float flCoatTime = 12.f;
-		TFPaint_PaintSphere( pos, n, NINTH_POWER, 80.f, flPuddleTime, team, false );
+		TFPaint_PaintSphere( pos, n, NINTH_POWER, 80.f, flPuddleTime, team, false, pPlayer );
 		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
 			return;
 
@@ -664,7 +664,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 				continue;
 			if ( Chemist_Blocked( src, pAlly->WorldSpaceCenter() ) )
 				continue;
-			pAlly->m_Shared.AddCond( TF_COND_POWER_PUTTY, flCoatTime );
+			pAlly->m_Shared.AddCond( TF_COND_POWER_PUTTY, flCoatTime, pPlayer );
 		}
 		return;
 	}
@@ -762,7 +762,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		else if ( slot == CHEM_REPULSION )
 		{
 			TFPaint_CoatWithRepulsion( pEnemy, pPlayer );
-			pEnemy->m_Shared.AddWet( 10.f );
+			pEnemy->m_Shared.AddWet( 10.f, pPlayer );
 			Vector vel = pEnemy->GetAbsVelocity();
 			if ( vel.z < 300.f )
 			{

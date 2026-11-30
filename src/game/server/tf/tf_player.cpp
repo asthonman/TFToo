@@ -1264,14 +1264,14 @@ bool CTFPlayer::CanBeForcedToLaugh( void )
 //-----------------------------------------------------------------------------
 // Healing salve coat. Longer than the puddle, and the medic-style regen.
 //-----------------------------------------------------------------------------
-void CTFPlayer::ApplyHealingSalveCoat( float flSeconds )
+void CTFPlayer::ApplyHealingSalveCoat( float flSeconds, CTFPlayer *pProvider )
 {
 	if ( flSeconds < 0.f )
 		flSeconds = 0.f;
 	const float flUntil = gpGlobals->curtime + flSeconds;
 	if ( flUntil > m_flSalveCoatUntil )
 		m_flSalveCoatUntil = flUntil;
-	m_Shared.AddCond( TF_COND_HEALING_SALVE, flSeconds );
+	m_Shared.AddCond( TF_COND_HEALING_SALVE, flSeconds, pProvider );
 }
 
 //-----------------------------------------------------------------------------

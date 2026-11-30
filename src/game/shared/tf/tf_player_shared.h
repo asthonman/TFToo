@@ -316,6 +316,8 @@ public:
 		Assert( eCond < m_ConditionData.Count() );
 		m_ConditionData[eCond].m_flExpireTime = flNewDur;
 	}
+	// Does not add the condition. A refresh can name the chemist who painted it.
+	void	SetConditionProvider( ETFCond eCond, CBaseEntity *pProvider );
 
 	CBaseEntity *GetConditionProvider( ETFCond eCond ) const;
 	CBaseEntity *GetConditionAssistFromVictim( void );
@@ -510,24 +512,24 @@ public:
 	void	SetWitchChargeBegin( float flBegin ) { m_flWitchChargeBegin = flBegin; }
 
 	// Grease-gun ice. Absolute gpGlobals->curtime. Ground friction and accel only.
-	void	AddIcePhysics( float flSeconds );
+	void	AddIcePhysics( float flSeconds, CBaseEntity *pProvider = NULL );
 	bool	InIcePhysics( void ) const;
 	// Allied propulsion gel. Speed boost for half a puddle. While it lasts,
 	// ground movement does not snap speed back to class max plus modifiers.
-	void	AddPropulsionSpeed( float flSeconds );
+	void	AddPropulsionSpeed( float flSeconds, CBaseEntity *pProvider = NULL );
 	bool	InPropulsionSpeed( void ) const;
 	// Enemy grease only. Propulsion also ices, and that is not this debuff.
-	void	AddGreaseDebuff( float flSeconds );
+	void	AddGreaseDebuff( float flSeconds, CBaseEntity *pProvider = NULL );
 	bool	InGreaseDebuff( void ) const;
 	// True for the rest of a burn that enemy grease allowed to start.
 	bool	GreaseBurning( void ) const { return m_bGreaseBurn; }
 	// Glue gun. Absolute gpGlobals->curtime. Half move, fire, reload, and switch. No jump.
-	void	AddGlue( float flSeconds );
+	void	AddGlue( float flSeconds, CBaseEntity *pProvider = NULL );
 	bool	InGlue( void ) const;
 	// Repulsion gel on this body. Absolute gpGlobals->curtime.
 	// bBuff is a friendly coat on a Brick: higher jump, harder shove, and
 	// enemy shots that bounce off them change teams.
-	void	AddRepulseGel( float flSeconds, bool bBuff = false );
+	void	AddRepulseGel( float flSeconds, bool bBuff = false, CBaseEntity *pProvider = NULL );
 	bool	InRepulseGel( void ) const;
 	bool	HasRepulseBuff( void ) const;
 	float	GetRepulseGelUntil( void ) const { return m_flRepulseUntil; }
@@ -544,6 +546,9 @@ public:
 	float	GetChemBrewDone( void ) const { return m_flChemBrewDone; }
 	bool	IsChemJetting( void ) const { return m_bChemJetting; }
 	void	SetChemJetting( bool bJetting ) { m_bChemJetting = bJetting; }
+	// Allied grease or propulsion underfoot. The whoosh is TF_COND_SPEED_BOOST,
+	// which other weapons also apply, so the painter is stored here instead.
+	void	NoteGelMoveBuff( CBaseEntity *pProvider, float flSeconds );
 	void	ChemSelect( int slot );
 	void	ChemSelectLast( void );
 	void	ChemBeginBrew( int slot );
@@ -556,7 +561,9 @@ public:
 	void	ApplyPoison( CTFPlayer *pAttacker, float flDuration );
 	void	ClearPoison( void );
 	void	ApplyNitric( CTFPlayer *pAttacker, float flDuration );
-	void	AddWet( float flSeconds );
+	void	AddWet( float flSeconds, CBaseEntity *pProvider = NULL );
+	// Lit nitric puddle set them on fire. The painter assists until that burn ends.
+	void	NoteNitricBurnAssist( CTFPlayer *pPainter );
 	// A real weapon hit. Lights nitric on this player and on the ground.
 	void	NoteExternalHit( const CTakeDamageInfo &info );
 #endif
@@ -1180,6 +1187,17 @@ private:
 	float	m_flPoisonNextDamage;
 	EHANDLE	m_hPoisonAttacker;
 	EHANDLE	m_hNitricAttacker;
+	// Who painted the gel. Assists read these. Not networked.
+	EHANDLE	m_hIceProvider;
+	EHANDLE	m_hPropulsionProvider;
+	EHANDLE	m_hGreaseProvider;
+	EHANDLE	m_hGlueProvider;
+	EHANDLE	m_hRepulseProvider;
+	EHANDLE	m_hWetProvider;
+	EHANDLE	m_hMoveBuffProvider;
+	float	m_flMoveBuffUntil;
+	// Nitric is consumed when a hit lights it. The painter still assists for that burn.
+	float	m_flNitricAssistUntil;
 #endif
 
 	CNetworkVar( bool, m_bInUpgradeZone );

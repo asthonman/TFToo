@@ -222,7 +222,7 @@ public:
 	}
 #else
 	virtual void Think( void );
-	void PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, bool bForce );
+	void PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, bool bForce, CBaseEntity *pOwner = NULL );
 	void EraseSphere( const Vector &pos, float radius );
 	void AddBlob( const Vector &pos, const Vector &vel, int type, CBaseEntity *pOwner, float flCoatLife );
 	void ReplayStamps( void );
@@ -242,6 +242,7 @@ public:
 	int		CoatTeam( int i ) const { return ( i >= 0 && i < TF_PAINT_ENTITY_COAT_MAX ) ? m_nCoatTeam[i] : 0; }
 #ifdef GAME_DLL
 	void	NoteEntityCoat( CBaseEntity *pEnt, float flUntil, int type, int team );
+	CBaseEntity *StampOwnerNear( const Vector &origin, int type );
 	bool	BounceOffCoatedBody( CBaseEntity *pEnt, IPhysicsObject *pPhys );
 	bool	LaunchPhysicsProp( CBaseEntity *pEnt, IPhysicsObject *pPhys, const Vector &contact, const Vector &nOutward, const Vector &preVelocity, bool bNudge );
 #endif
@@ -276,10 +277,11 @@ private:
 	float	m_flBlobDie[TF_PAINT_BLOB_MAX];
 	float	m_flBlobCoatLife[TF_PAINT_BLOB_MAX];
 	EHANDLE	m_hBlobOwner[TF_PAINT_BLOB_MAX];
+	EHANDLE	m_hStampOwner[TF_PAINT_STAMP_MAX];
 	int		m_iBlobCursor;
 	float	m_flNextSplatSound;
 	float	m_flNextCoatExpire;
-	void	PushStamp( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam );
+	void	PushStamp( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, CBaseEntity *pOwner = NULL );
 	void	PlaySplatSound( const Vector &pos );
 
 	struct ChemCoat_t
@@ -418,6 +420,8 @@ CTFPaintMap::CTFPaintMap()
 		m_flBlobCoatLife[i] = 0.f;
 		m_hBlobOwner[i] = NULL;
 	}
+	for ( int i = 0; i < TF_PAINT_STAMP_MAX; ++i )
+		m_hStampOwner[i] = NULL;
 #endif
 }
 
@@ -474,6 +478,7 @@ void CTFPaintMap::Spawn( void )
 		m_nStampTeam.Set( i, 0 );
 		m_flStampRadius.Set( i, 0.f );
 		m_flStampDie.Set( i, 0.f );
+		m_hStampOwner[i] = NULL;
 	}
 	for ( int i = 0; i < TF_PAINT_BLOB_MAX; ++i )
 	{
@@ -554,6 +559,35 @@ TFPaintStampInfo_t CTFPaintMap::StampInfoNear( const Vector &origin, int type, f
 	}
 	return info;
 }
+
+#ifndef CLIENT_DLL
+// Same nearest-stamp walk as StampInfoNear. extra 28 matches QueryStampTeam.
+CBaseEntity *CTFPaintMap::StampOwnerNear( const Vector &origin, int type )
+{
+	int cur = m_nStampCursor;
+	int start = ( cur > TF_PAINT_STAMP_MAX ) ? ( cur - TF_PAINT_STAMP_MAX ) : 0;
+	const int want = type + 1;
+	const float extra = 28.f;
+	float best = 1.0e12f;
+	CBaseEntity *pBest = NULL;
+	for ( int s = start; s < cur; ++s )
+	{
+		int slot = s % TF_PAINT_STAMP_MAX;
+		if ( m_nStampType[slot] != want )
+			continue;
+		float die = m_flStampDie[slot];
+		if ( TFPaint_SurfaceExpired( die ) )
+			continue;
+		float rad = m_flStampRadius[slot] + extra;
+		float d2 = ( origin - m_vecStampPos[slot] ).LengthSqr();
+		if ( d2 > rad * rad || d2 >= best )
+			continue;
+		best = d2;
+		pBest = m_hStampOwner[slot].Get();
+	}
+	return pBest;
+}
+#endif
 
 static const char s_PropPaintDecal[] = "paint/prop_paint";
 
@@ -1712,7 +1746,7 @@ static bool TFPaint_ResolveDecalSurface( const Vector &pos, const Vector &hintNo
 	return found;
 }
 
-void CTFPaintMap::PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, bool bForce )
+void CTFPaintMap::PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, bool bForce, CBaseEntity *pOwner )
 {
 	if ( !tf_paint_enabled.GetBool() )
 		return;
@@ -1742,11 +1776,11 @@ void CTFPaintMap::PaintSphere( const Vector &pos, const Vector &normal, int type
 	if ( !TFPaint_ResolveDecalSurface( pos, n, reach, bForce, stampPos, stampN ) && !bForce )
 		return;
 
-	PushStamp( stampPos, stampN, type, radius, flCoatLife, iTeam );
+	PushStamp( stampPos, stampN, type, radius, flCoatLife, iTeam, pOwner );
 	ReplayStamps();
 }
 
-void CTFPaintMap::PushStamp( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam )
+void CTFPaintMap::PushStamp( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, CBaseEntity *pOwner )
 {
 	int cursor = m_nStampCursor;
 	int slot = cursor % TF_PAINT_STAMP_MAX;
@@ -1776,6 +1810,8 @@ void CTFPaintMap::PushStamp( const Vector &pos, const Vector &normal, int type, 
 	m_nStampTeam.Set( slot, iTeam );
 	m_flStampRadius.Set( slot, r );
 	m_flStampDie.Set( slot, die );
+	// A reused slot must not keep the painter of the stamp it replaced.
+	m_hStampOwner[slot] = pOwner;
 	m_nStampCursor = cursor + 1;
 }
 
@@ -1881,6 +1917,7 @@ void CTFPaintMap::PlaySplatSound( const Vector &pos )
 struct PropulsionCoat_t
 {
 	EHANDLE ent;
+	EHANDLE owner;
 	float until;
 	int team;
 	Vector last;
@@ -1888,7 +1925,7 @@ struct PropulsionCoat_t
 
 static CUtlVector< PropulsionCoat_t > s_PropulsionCoats;
 
-static void NotePropulsionCoat( CBaseEntity *pEnt, int team, float until )
+static void NotePropulsionCoat( CBaseEntity *pEnt, int team, float until, CBaseEntity *pOwner )
 {
 	if ( !pEnt || until <= gpGlobals->curtime )
 		return;
@@ -1899,6 +1936,7 @@ static void NotePropulsionCoat( CBaseEntity *pEnt, int team, float until )
 			if ( until > s_PropulsionCoats[i].until )
 				s_PropulsionCoats[i].until = until;
 			s_PropulsionCoats[i].team = team;
+			s_PropulsionCoats[i].owner = pOwner;
 			return;
 		}
 	}
@@ -1906,6 +1944,7 @@ static void NotePropulsionCoat( CBaseEntity *pEnt, int team, float until )
 	rec.ent = pEnt;
 	rec.until = until;
 	rec.team = team;
+	rec.owner = pOwner;
 	rec.last = vec3_origin;
 	s_PropulsionCoats.AddToTail( rec );
 }
@@ -1937,7 +1976,7 @@ static void ThinkPropulsionCoats( void )
 		TFPaint_TraceDecal( pos + Vector( 0.f, 0.f, 8.f ), pos + Vector( 0.f, 0.f, -512.f ), vec3_origin, vec3_origin, tr );
 		if ( tr.fraction < 1.f && !( tr.surface.flags & SURF_SKY ) )
 		{
-			TFPaint_PaintSphere( tr.endpos, tr.plane.normal, SPEED_POWER, 36.f, TF_PROPULSION_PUDDLE_TIME, rec.team, false );
+			TFPaint_PaintSphere( tr.endpos, tr.plane.normal, SPEED_POWER, 36.f, TF_PROPULSION_PUDDLE_TIME, rec.team, false, rec.owner.Get() );
 			rec.last = pos;
 		}
 	}
@@ -2028,19 +2067,19 @@ void CTFPaintMap::Think( void )
 					if ( pVictim->IsAlive() && pVictim->GetTeamNumber() != team )
 					{
 						if ( type == SEVENTH_POWER )
-							pVictim->m_Shared.AddGlue( tf_paint_glue_time.GetFloat() );
+							pVictim->m_Shared.AddGlue( tf_paint_glue_time.GetFloat(), pOwner );
 						else
 						{
 							if ( type == SIXTH_POWER )
-								pVictim->m_Shared.AddGreaseDebuff( tf_paint_ice_time.GetFloat() );
+								pVictim->m_Shared.AddGreaseDebuff( tf_paint_ice_time.GetFloat(), pOwner );
 							else if ( type == SPEED_POWER )
 							{
-								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat() );
-								NotePropulsionCoat( pVictim, team, gpGlobals->curtime + tf_paint_ice_time.GetFloat() );
+								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat(), pOwner );
+								NotePropulsionCoat( pVictim, team, gpGlobals->curtime + tf_paint_ice_time.GetFloat(), pOwner );
 							}
 							else
-								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat() );
-							pVictim->m_Shared.AddWet( 10.f );
+								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat(), pOwner );
+							pVictim->m_Shared.AddWet( 10.f, pOwner );
 						}
 						PlaySplatSound( entTr.endpos );
 					}
@@ -2067,8 +2106,8 @@ void CTFPaintMap::Think( void )
 					if ( type == SIXTH_POWER )
 					{
 						const float flLife = m_flBlobCoatLife[i];
-						PaintSphere( entTr.m_pEnt->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), type, 96.f, flLife, team, true );
-						PaintSphere( entTr.m_pEnt->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), type, 96.f, flLife, team, true );
+						PaintSphere( entTr.m_pEnt->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), type, 96.f, flLife, team, true, pOwner );
+						PaintSphere( entTr.m_pEnt->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), type, 96.f, flLife, team, true, pOwner );
 					}
 					if ( tr.fraction >= 1.f )
 					{
@@ -2099,7 +2138,7 @@ void CTFPaintMap::Think( void )
 				if ( type == NO_POWER )
 					EraseSphere( tr.endpos, splatR );
 				else
-					PaintSphere( tr.endpos, tr.plane.normal, type, splatR, m_flBlobCoatLife[i], team, false );
+					PaintSphere( tr.endpos, tr.plane.normal, type, splatR, m_flBlobCoatLife[i], team, false, m_hBlobOwner[i].Get() );
 
 				PlaySplatSound( tr.endpos );
 			}
@@ -2161,7 +2200,7 @@ void CTFPaintMap::AddTimedCoat( const Vector &pos, const Vector &normal, int typ
 	int team = 0;
 	if ( pOwner )
 		team = pOwner->GetTeamNumber();
-	PaintSphere( stampPos, stampN, type, radius, lifetime, team, false );
+	PaintSphere( stampPos, stampN, type, radius, lifetime, team, false, pOwner );
 }
 
 void CTFPaintMap::EraseCoatsNear( const Vector &pos, float radius )
@@ -2317,6 +2356,7 @@ void CTFPaintMap::ThinkCoats( void )
 
 			// Same afterburn the gas passer uses when its coat is lit (TF_GAS_AFTERBURN_RATE).
 			pPlayer->m_Shared.Burn( pOwner ? pOwner : pPlayer, NULL, 10.f );
+			pPlayer->m_Shared.NoteNitricBurnAssist( pOwner );
 		}
 	}
 }
@@ -2606,6 +2646,14 @@ public:
 };
 static CTFPaintSystem s_TFPaintSystem;
 
+CBaseEntity *TFPaint_QueryStampOwner( const Vector &origin, int type )
+{
+	CTFPaintMap *pMap = CTFPaintMap::Get();
+	if ( !pMap )
+		return NULL;
+	return pMap->StampOwnerNear( origin, type );
+}
+
 #endif // GAME_DLL
 
 TFPaintContact_t TFPaint_Query( const Vector &origin, float extra )
@@ -2643,14 +2691,14 @@ void TFPaint_AddBlob( const Vector &pos, const Vector &vel, int type, CBaseEntit
 #endif
 }
 
-void TFPaint_PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, bool bForce )
+void TFPaint_PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, bool bForce, CBaseEntity *pOwner )
 {
 #ifdef GAME_DLL
 	CTFPaintMap *pMap = TFPaint_Ensure();
 	if ( pMap )
-		pMap->PaintSphere( pos, normal, type, radius, flCoatLife, iTeam, bForce );
+		pMap->PaintSphere( pos, normal, type, radius, flCoatLife, iTeam, bForce, pOwner );
 #else
-	(void)pos; (void)normal; (void)type; (void)radius; (void)flCoatLife; (void)iTeam; (void)bForce;
+	(void)pos; (void)normal; (void)type; (void)radius; (void)flCoatLife; (void)iTeam; (void)bForce; (void)pOwner;
 #endif
 }
 
@@ -3025,7 +3073,7 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	{
 		const bool bBuff = pPlayer->IsPlayerClass( TF_CLASS_BRICK )
 			&& pPlayer->GetTeamNumber() == team;
-		pPlayer->m_Shared.AddRepulseGel( seconds, bBuff );
+		pPlayer->m_Shared.AddRepulseGel( seconds, bBuff, pPainter );
 	}
 
 	CTFPaintMap *pMap = TFPaint_Ensure();
@@ -3114,13 +3162,13 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	{
 		if ( pPlayer->GetTeamNumber() == team )
 		{
-			pPlayer->m_Shared.AddPropulsionSpeed( seconds );
+			pPlayer->m_Shared.AddPropulsionSpeed( seconds, pPainter );
 			pPlayer->m_Shared.AddCond( TF_COND_SPEED_BOOST, seconds );
-			NotePropulsionCoat( pPlayer, team, until );
+			NotePropulsionCoat( pPlayer, team, until, pPainter );
 			return true;
 		}
-		pPlayer->m_Shared.AddIcePhysics( seconds );
-		NotePropulsionCoat( pPlayer, team, until );
+		pPlayer->m_Shared.AddIcePhysics( seconds, pPainter );
+		NotePropulsionCoat( pPlayer, team, until, pPainter );
 		return true;
 	}
 

@@ -138,7 +138,10 @@ static void FirePaintBlob( CTFPlayer *pOwner, int type, float flCoatLife = 0.f )
 			if ( type == NO_POWER )
 				TFPaint_EraseSphere( tr.endpos, rad );
 			else
-				TFPaint_PaintSphere( tr.endpos, tr.plane.normal, type, rad, flCoatLife );
+			{
+				const int team = pOwner->GetTeamNumber();
+				TFPaint_PaintSphere( tr.endpos, tr.plane.normal, type, rad, flCoatLife, team, false, pOwner );
+			}
 		}
 		return;
 	}

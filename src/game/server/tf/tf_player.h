@@ -845,7 +845,7 @@ public:
 	bool				IsRegenerating( void ) const { return m_bRegenerating; }
 
 	// Healing salve. The coat outlives the puddle and adds medic regen.
-	void				ApplyHealingSalveCoat( float flSeconds );
+	void				ApplyHealingSalveCoat( float flSeconds, CTFPlayer *pProvider = NULL );
 	void				ClearHealingSalveCoat( void ) { m_flSalveCoatUntil = 0.f; }
 	bool				HasHealingSalveCoat( void ) const { return m_flSalveCoatUntil > 0.f && gpGlobals->curtime < m_flSalveCoatUntil; }
 	void				SetSalveHealthKit( bool bKit ) { m_bSalveHealthKit = bKit; }
