@@ -612,7 +612,6 @@ const char *C_PhysPropClientside::ParseEntity( const char *pEntData )
 		Error( "classname missing from entity!\n" );
 	}
 
-#ifndef TF_CLIENT_DLL
 	if ( !Q_strcmp( className, "prop_physics_multiplayer" ) )
 	{
 		// always force clientside entitis placed in maps
@@ -628,9 +627,7 @@ const char *C_PhysPropClientside::ParseEntity( const char *pEntData )
 			return entData.CurrentBufferPosition();
 		}
 	}
-#endif
 
-	// TF keeps prop_physics_multiplayer on the server so gel can coat it.
 	if ( !Q_strcmp( className, "func_proprrespawnzone" ) )
 	{
 		C_FuncPhysicsRespawnZone *pEntity = new C_FuncPhysicsRespawnZone();

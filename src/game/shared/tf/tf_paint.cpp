@@ -1269,16 +1269,6 @@ void TFPaint_ClearDebuffCoat( CBaseEntity *pEnt )
 
 static void ThinkPropulsionSlip( void );
 
-struct PropSolidRestore_t
-{
-	EHANDLE ent;
-	int group;
-	int mode;
-	bool moveable;
-};
-
-static CUtlVector< PropSolidRestore_t > s_PropSolid;
-
 static bool TFPaint_IsPhysicsProp( CBaseEntity *pEnt )
 {
 	if ( !pEnt )
@@ -1287,98 +1277,245 @@ static bool TFPaint_IsPhysicsProp( CBaseEntity *pEnt )
 	return pszClass && !Q_strnicmp( pszClass, "prop_physics", 12 );
 }
 
-// COLLISION_GROUP_NONE is the only group a player actually bumps in this
-// build. PUSHAWAY and debris do not. A solid prop has to come back as NONE
-// or the gel leaves it as a ghost.
-static void TFPaint_RestorePropSolid( const PropSolidRestore_t &rec )
+// A gelled physics prop is stood in for by prop_physics_hl2mp, which is HL2MP's
+// solid multiplayer prop. The map prop is hidden until the coat is gone.
+struct HL2MPStandIn_t
 {
-	CBaseEntity *pEnt = rec.ent.Get();
+	EHANDLE original;
+	EHANDLE standin;
+	int effects;
+	int solidFlags;
+	int collisionGroup;
+	int takedamage;
+	bool motion;
+};
+
+static CUtlVector< HL2MPStandIn_t > s_HL2MPProps;
+
+static HL2MPStandIn_t *TFPaint_FindHL2MP( CBaseEntity *pEnt )
+{
 	if ( !pEnt )
-		return;
-
-	CBreakableProp *pProp = dynamic_cast< CBreakableProp * >( pEnt );
-	int mode = rec.mode;
-	if ( mode == PHYSICS_MULTIPLAYER_CLIENTSIDE )
-		mode = PHYSICS_MULTIPLAYER_NON_SOLID;
-	if ( pProp )
-		pProp->SetPhysicsMode( mode );
-
-	int group = rec.group;
-	if ( pEnt->HasSpawnFlags( SF_PHYSPROP_DEBRIS ) )
-		group = COLLISION_GROUP_DEBRIS;
-	else if ( mode == PHYSICS_MULTIPLAYER_SOLID )
-		group = COLLISION_GROUP_NONE;
-	pEnt->SetCollisionGroup( group );
-
-	IPhysicsObject *pPhys = pEnt->VPhysicsGetObject();
-	if ( pPhys && rec.moveable && !pPhys->IsMotionEnabled() )
-		pPhys->EnableMotion( true );
+		return NULL;
+	for ( int i = 0; i < s_HL2MPProps.Count(); ++i )
+	{
+		if ( s_HL2MPProps[i].original.Get() == pEnt || s_HL2MPProps[i].standin.Get() == pEnt )
+			return &s_HL2MPProps[i];
+	}
+	return NULL;
 }
 
-// COLLISION_GROUP_NONE is the multiplayer "solid" class: it still collides
-// with players after turbo physics would have called the prop at rest and
-// moved a non-solid or debris prop back to COLLISION_GROUP_DEBRIS.
-static void TFPaint_MakePropPlayerSolid( CBaseEntity *pEnt )
+static void TFPaint_RestoreHL2MP( HL2MPStandIn_t &rec, bool bOriginalDied )
+{
+	CBaseEntity *pOrig = rec.original.Get();
+	CBaseEntity *pStand = rec.standin.Get();
+
+	if ( bOriginalDied )
+	{
+		if ( pOrig )
+			UTIL_Remove( pOrig );
+		if ( pStand )
+			UTIL_Remove( pStand );
+		return;
+	}
+
+	if ( pOrig && pStand )
+	{
+		Vector vel( vec3_origin );
+		IPhysicsObject *pPhys = pStand->VPhysicsGetObject();
+		if ( pPhys )
+		{
+			pPhys->GetVelocity( &vel, NULL );
+			pPhys->EnableMotion( false );
+		}
+		pStand->AddSolidFlags( FSOLID_NOT_SOLID );
+
+		const Vector origin = pStand->GetAbsOrigin();
+		const QAngle angles = pStand->GetAbsAngles();
+		pOrig->SetEffects( rec.effects );
+		pOrig->SetSolidFlags( rec.solidFlags );
+		pOrig->SetCollisionGroup( rec.collisionGroup );
+		pOrig->m_takedamage = rec.takedamage;
+		pOrig->Teleport( &origin, &angles, &vel );
+
+		IPhysicsObject *pOrigPhys = pOrig->VPhysicsGetObject();
+		if ( pOrigPhys )
+		{
+			pOrigPhys->EnableMotion( rec.motion );
+			if ( rec.motion )
+			{
+				pOrigPhys->Wake();
+				pOrigPhys->SetVelocity( &vel, NULL );
+			}
+		}
+	}
+	else if ( !pStand && pOrig )
+	{
+		UTIL_Remove( pOrig );
+	}
+
+	if ( pStand )
+		UTIL_Remove( pStand );
+}
+
+static CBaseEntity *TFPaint_EnsureHL2MP( CBaseEntity *pEnt )
 {
 	if ( !TFPaint_IsPhysicsProp( pEnt ) )
-		return;
+		return pEnt;
+	if ( pEnt->GetMoveParent() )
+		return pEnt;
 
-	int slot = -1;
-	for ( int i = 0; i < s_PropSolid.Count(); ++i )
+	const char *pszClass = pEnt->GetClassname();
+	if ( pszClass && FStrEq( pszClass, "prop_physics_hl2mp" ) )
+		return pEnt;
+
+	HL2MPStandIn_t *pExisting = TFPaint_FindHL2MP( pEnt );
+	if ( pExisting )
 	{
-		if ( s_PropSolid[i].ent.Get() == pEnt )
-		{
-			slot = i;
-			break;
-		}
-	}
-	if ( slot < 0 )
-	{
-		PropSolidRestore_t rec;
-		rec.ent = pEnt;
-		rec.group = pEnt->GetCollisionGroup();
-		CBreakableProp *pProp = dynamic_cast< CBreakableProp * >( pEnt );
-		rec.mode = pProp ? pProp->GetPhysicsMode() : PHYSICS_MULTIPLAYER_SOLID;
-		IPhysicsObject *pPhys = pEnt->VPhysicsGetObject();
-		rec.moveable = pPhys ? pPhys->IsMotionEnabled() : true;
-		s_PropSolid.AddToTail( rec );
+		CBaseEntity *pStand = pExisting->standin.Get();
+		if ( pStand )
+			return pStand;
+		return pEnt;
 	}
 
-	if ( pEnt->GetCollisionGroup() != COLLISION_GROUP_NONE )
-		pEnt->SetCollisionGroup( COLLISION_GROUP_NONE );
+	const char *pszModel = STRING( pEnt->GetModelName() );
+	if ( !pszModel || !pszModel[0] )
+		return pEnt;
 
-	IPhysicsObject *pPhys = pEnt->VPhysicsGetObject();
-	if ( pPhys )
-		pPhys->Wake();
-}
+	IPhysicsObject *pOldPhys = pEnt->VPhysicsGetObject();
+	Vector vel( vec3_origin );
+	AngularImpulse ang;
+	ang.Init();
+	if ( pOldPhys )
+		pOldPhys->GetVelocity( &vel, &ang );
 
-static bool TFPaint_PropGelActive( CBaseEntity *pEnt )
-{
-	return TFPaint_IsRepulsionCoated( pEnt ) || TFPaint_InPropulsionIce( pEnt );
-}
+	HL2MPStandIn_t rec;
+	rec.original = pEnt;
+	rec.standin = NULL;
+	rec.effects = pEnt->GetEffects();
+	rec.solidFlags = pEnt->GetSolidFlags();
+	rec.collisionGroup = pEnt->GetCollisionGroup();
+	rec.takedamage = pEnt->m_takedamage;
+	rec.motion = pOldPhys ? pOldPhys->IsMotionEnabled() : true;
 
-static void TFPaint_ThinkPropSolids( void )
-{
-	for ( int i = s_PropSolid.Count() - 1; i >= 0; --i )
+	pEnt->AddEffects( EF_NODRAW );
+	pEnt->AddSolidFlags( FSOLID_NOT_SOLID );
+	pEnt->m_takedamage = DAMAGE_NO;
+	if ( pOldPhys )
+		pOldPhys->EnableMotion( false );
+
+	CBaseEntity *pNew = CreateEntityByName( "prop_physics_hl2mp" );
+	if ( !pNew )
 	{
-		CBaseEntity *pEnt = s_PropSolid[i].ent.Get();
-		if ( !pEnt || !TFPaint_PropGelActive( pEnt ) )
+		pEnt->SetEffects( rec.effects );
+		pEnt->SetSolidFlags( rec.solidFlags );
+		pEnt->m_takedamage = rec.takedamage;
+		if ( pOldPhys )
+			pOldPhys->EnableMotion( rec.motion );
+		return pEnt;
+	}
+
+	const Vector origin = pEnt->GetAbsOrigin();
+	const QAngle angles = pEnt->GetAbsAngles();
+	char buf[128];
+	Q_snprintf( buf, sizeof( buf ), "%.4f %.4f %.4f", origin.x, origin.y, origin.z );
+	pNew->KeyValue( "origin", buf );
+	Q_snprintf( buf, sizeof( buf ), "%.4f %.4f %.4f", angles.x, angles.y, angles.z );
+	pNew->KeyValue( "angles", buf );
+	pNew->KeyValue( "model", pszModel );
+	DispatchSpawn( pNew );
+	pNew->Activate();
+	if ( pNew->GetBaseAnimating() && pEnt->GetBaseAnimating() )
+		pNew->GetBaseAnimating()->SetSkin( pEnt->GetBaseAnimating()->GetSkin() );
+
+	if ( pNew->IsMarkedForDeletion() || !pNew->VPhysicsGetObject() )
+	{
+		UTIL_Remove( pNew );
+		pEnt->SetEffects( rec.effects );
+		pEnt->SetSolidFlags( rec.solidFlags );
+		pEnt->m_takedamage = rec.takedamage;
+		if ( pOldPhys )
+			pOldPhys->EnableMotion( rec.motion );
+		return pEnt;
+	}
+
+	pNew->SetHealth( pEnt->GetHealth() );
+	pNew->m_takedamage = rec.takedamage;
+	IPhysicsObject *pNewPhys = pNew->VPhysicsGetObject();
+	pNewPhys->Wake();
+	pNewPhys->SetVelocity( &vel, &ang );
+
+	rec.standin = pNew;
+	s_HL2MPProps.AddToTail( rec );
+	return pNew;
+}
+
+static bool TFPaint_HL2MPCoatActive( CBaseEntity *pStand )
+{
+	return TFPaint_IsRepulsionCoated( pStand ) || TFPaint_InPropulsionIce( pStand );
+}
+
+static void TFPaint_ThinkHL2MPProps( void )
+{
+	for ( int i = s_HL2MPProps.Count() - 1; i >= 0; --i )
+	{
+		HL2MPStandIn_t &rec = s_HL2MPProps[i];
+		CBaseEntity *pOrig = rec.original.Get();
+		CBaseEntity *pStand = rec.standin.Get();
+		if ( !pOrig || !pStand )
 		{
-			if ( pEnt )
-				TFPaint_RestorePropSolid( s_PropSolid[i] );
-			s_PropSolid.FastRemove( i );
+			TFPaint_RestoreHL2MP( rec, true );
+			s_HL2MPProps.FastRemove( i );
 			continue;
 		}
-		if ( pEnt->GetCollisionGroup() != COLLISION_GROUP_NONE )
-			pEnt->SetCollisionGroup( COLLISION_GROUP_NONE );
+		if ( TFPaint_HL2MPCoatActive( pStand ) )
+			continue;
+		TFPaint_RestoreHL2MP( rec, false );
+		s_HL2MPProps.FastRemove( i );
 	}
 }
 
-static void TFPaint_ResetPropSolids( void )
+static void TFPaint_ResetHL2MPProps( void )
 {
-	for ( int i = s_PropSolid.Count() - 1; i >= 0; --i )
-		TFPaint_RestorePropSolid( s_PropSolid[i] );
-	s_PropSolid.RemoveAll();
+	for ( int i = s_HL2MPProps.Count() - 1; i >= 0; --i )
+		TFPaint_RestoreHL2MP( s_HL2MPProps[i], false );
+	s_HL2MPProps.RemoveAll();
+}
+
+void TFPaint_PushHL2MPProps( CBaseEntity *pPlayer )
+{
+	if ( !pPlayer || !pPlayer->IsAlive() )
+		return;
+
+	extern ConVar sv_pushaway_force;
+	extern ConVar sv_pushaway_max_force;
+	extern ConVar sv_pushaway_min_player_speed;
+
+	if ( pPlayer->GetAbsVelocity().Length2D() < sv_pushaway_min_player_speed.GetFloat() )
+		return;
+
+	const Vector center = pPlayer->WorldSpaceCenter();
+	CBaseEntity *pEnt = NULL;
+	while ( ( pEnt = gEntList.FindEntityByClassnameWithin( pEnt, "prop_physics_hl2mp", center, 96.f ) ) != NULL )
+	{
+		IPhysicsObject *pObj = pEnt->VPhysicsGetObject();
+		if ( !pObj || !pObj->IsMoveable() )
+			continue;
+		if ( pObj->GetGameFlags() & FVPHYSICS_PLAYER_HELD )
+			continue;
+
+		Vector vPush = pEnt->WorldSpaceCenter() - center;
+		vPush.z = 0.f;
+		float flDist = VectorNormalize( vPush );
+		if ( flDist > 80.f )
+			continue;
+		if ( flDist < 1.f )
+			flDist = 1.f;
+
+		float flForce = sv_pushaway_force.GetFloat() / flDist;
+		if ( flForce > sv_pushaway_max_force.GetFloat() )
+			flForce = sv_pushaway_max_force.GetFloat();
+		pObj->ApplyForceOffset( vPush * flForce, center );
+	}
 }
 
 // Static props the engine will not trace: solid 0 in the map. 2fort places
@@ -2315,7 +2452,7 @@ void CTFPaintMap::Think( void )
 	ThinkWater();
 	ThinkPropulsionSlip();
 	ThinkPropulsionCoats();
-	TFPaint_ThinkPropSolids();
+	TFPaint_ThinkHL2MPProps();
 	ThinkProps();
 }
 
@@ -3172,14 +3309,14 @@ public:
 	virtual void LevelInitPreEntity( void )
 	{
 		TFPaint_ResetStaticProps();
-		TFPaint_ResetPropSolids();
+		TFPaint_ResetHL2MPProps();
 		// Not listed in scripts/decals_subrect.txt. Precache puts the material
 		// on the engine decal table so studio decals can resolve it by name.
 		engine->PrecacheDecal( s_PropPaintDecal, true );
 	}
 	virtual void LevelShutdownPostEntity( void )
 	{
-		TFPaint_ResetPropSolids();
+		TFPaint_ResetHL2MPProps();
 		TFPaint_ResetStaticProps();
 	}
 	virtual void LevelInitPostEntity( void ) { TFPaint_Ensure(); }
@@ -3607,6 +3744,8 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	if ( seconds <= 0.f )
 		return false;
 
+	pEnt = TFPaint_EnsureHL2MP( pEnt );
+
 	const float until = gpGlobals->curtime + seconds;
 	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
 	if ( pPlayer )
@@ -3619,7 +3758,6 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	CTFPaintMap *pMap = TFPaint_Ensure();
 	if ( pMap )
 		pMap->NoteEntityCoat( pEnt, until, BOUNCE_POWER, team );
-	TFPaint_MakePropPlayerSolid( pEnt );
 	return true;
 }
 
@@ -3694,6 +3832,8 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	if ( seconds <= 0.f )
 		return false;
 
+	pEnt = TFPaint_EnsureHL2MP( pEnt );
+
 	const float until = gpGlobals->curtime + seconds;
 	CTFPaintMap *pMap = TFPaint_Ensure();
 	if ( pMap )
@@ -3767,7 +3907,6 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 		pPhys->Wake();
 		pPhys->SetVelocity( &vel, &ang );
 	}
-	TFPaint_MakePropPlayerSolid( pEnt );
 	return true;
 }
 

@@ -78,6 +78,7 @@
 #include "dt_utlvector_send.h"
 #include "tf_item_wearable.h"
 #include "tf_item_powerup_bottle.h"
+#include "tf_paint.h"
 #include "nav_mesh/tf_nav_mesh.h"
 #include "tier0/vprof.h"
 #include "econ_gcmessages.h"
@@ -3493,6 +3494,9 @@ void CTFPlayer::PostThink()
 		const bool bDucked = ( GetFlags() & FL_DUCKING ) != 0;
 		SetCollisionBounds( GuardDog_HullMins( GetModelScale() ), GuardDog_HullMaxs( bDucked, GetModelScale() ) );
 	}
+
+	if ( IsAlive() )
+		TFPaint_PushHL2MPProps( this );
 
 	QAngle angles = GetLocalAngles();
 	angles[PITCH] = 0;

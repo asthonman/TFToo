@@ -264,4 +264,13 @@ IMPLEMENT_CLIENTCLASS_DT( CPhysicsPropMultiplayer, DT_PhysicsPropMultiplayer, CP
 	RecvPropVector( RECVINFO( m_collisionMins ) ),
 	RecvPropVector( RECVINFO( m_collisionMaxs ) ),
 END_RECV_TABLE()
+
+class C_PhysicsPropHL2MP : public CPhysicsPropMultiplayer
+{
+	DECLARE_CLASS( C_PhysicsPropHL2MP, CPhysicsPropMultiplayer );
+	DECLARE_CLIENTCLASS();
+};
+
+IMPLEMENT_CLIENTCLASS_DT( C_PhysicsPropHL2MP, DT_PhysicsPropHL2MP, CPhysicsPropHL2MP )
+END_RECV_TABLE()
 #endif

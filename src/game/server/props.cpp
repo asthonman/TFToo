@@ -5592,6 +5592,7 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 		m_usingCustomCollisionBounds = false;
 	}
 
+public:
 // IBreakableWithPropData:
 	void SetPhysicsMode(int iMode)
 	{
@@ -5610,17 +5611,6 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 	virtual void VPhysicsUpdate( IPhysicsObject *pPhysics )
 	{
 		BaseClass::VPhysicsUpdate( pPhysics );
-
-#ifdef TF_DLL
-		// Repulsion or propulsion gel makes this a player-solid object, including
-		// once it is asleep. The turbo-physics path below would put it back in
-		// debris the moment it is considered at rest.
-		if ( TFPaint_IsRepulsionCoated( this ) || TFPaint_InPropulsionIce( this ) )
-		{
-			SetCollisionGroup( COLLISION_GROUP_NONE );
-			return;
-		}
-#endif
 
 		if ( sv_turbophysics.GetBool() )
 		{
@@ -5671,13 +5661,6 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 
 		if ( m_iPhysicsMode == PHYSICS_MULTIPLAYER_CLIENTSIDE )
 		{
-#ifdef TF_DLL
-			// Autodetect sends small props (2fort's bottles, cans, binders)
-			// clientside and deletes the server copy. Gel traces only exist
-			// on the server, so keep the prop here as non-solid until a coat
-			// changes its collision group. The client does not spawn a second copy.
-			SetPhysicsMode( PHYSICS_MULTIPLAYER_NON_SOLID );
-#else
 			if ( engine->IsInEditMode() )
 			{
 				// in map edit mode always spawn as server phys prop
@@ -5689,7 +5672,6 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 				UTIL_Remove( this );
 				return;
 			}
-#endif
 		}
 
 		if ( GetCollisionGroup() == COLLISION_GROUP_NONE )
@@ -5753,6 +5735,31 @@ IMPLEMENT_SERVERCLASS_ST( CPhysicsPropMultiplayer, DT_PhysicsPropMultiplayer )
 	SendPropFloat( SENDINFO( m_fMass ), 0, SPROP_NOSCALE ),
 	SendPropVector( SENDINFO( m_collisionMins ), 0, SPROP_NOSCALE ),
 	SendPropVector( SENDINFO( m_collisionMaxs ), 0, SPROP_NOSCALE ),
+END_SEND_TABLE()
+
+// HL2MP's prop_physics_multiplayer, as its own class. Gel coats a prop by
+// standing one of these in for the original until the coat ends. Spawn forces
+// the solid multiplayer mode so a small prop is not deleted as clientside.
+class CPhysicsPropHL2MP : public CPhysicsPropMultiplayer
+{
+	DECLARE_CLASS( CPhysicsPropHL2MP, CPhysicsPropMultiplayer );
+	DECLARE_DATADESC();
+	DECLARE_SERVERCLASS();
+
+public:
+	virtual void Spawn( void )
+	{
+		SetPhysicsMode( PHYSICS_MULTIPLAYER_SOLID );
+		BaseClass::Spawn();
+	}
+};
+
+LINK_ENTITY_TO_CLASS( prop_physics_hl2mp, CPhysicsPropHL2MP );
+
+BEGIN_DATADESC( CPhysicsPropHL2MP )
+END_DATADESC()
+
+IMPLEMENT_SERVERCLASS_ST( CPhysicsPropHL2MP, DT_PhysicsPropHL2MP )
 END_SEND_TABLE()
 
 #define RESPAWNABLE_PROP_DEFAULT_TIME 60.0f
