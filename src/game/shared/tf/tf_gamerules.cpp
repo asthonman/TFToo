@@ -12302,6 +12302,26 @@ void CTFGameRules::CreateStandardEntities()
 //-----------------------------------------------------------------------------
 // Purpose: determine the class name of the weapon that got a kill
 //-----------------------------------------------------------------------------
+static bool TF_IsPhysicsPropKill( CBaseEntity *pEnt )
+{
+	if ( !pEnt )
+		return false;
+
+	const char *psz = pEnt->GetClassname();
+	if ( !psz || !psz[0] )
+		return false;
+
+	// prop_physics, prop_physics_override, prop_physics_multiplayer, prop_physics_respawnable.
+	if ( !Q_strnicmp( psz, "prop_physics", 12 ) || FStrEq( psz, "physics_prop" ) )
+		return true;
+
+	// Multi-piece props collide through a follower whose owner is the prop.
+	if ( FStrEq( psz, "phys_bone_follower" ) )
+		return TF_IsPhysicsPropKill( pEnt->GetOwnerEntity() );
+
+	return false;
+}
+
 const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTFPlayer *pVictim, int *iWeaponID )
 {
  	CBaseEntity *pInflictor = info.GetInflictor();
@@ -12673,16 +12693,13 @@ const char *CTFGameRules::GetKillingWeaponName( const CTakeDamageInfo &info, CTF
 	}
 	else if ( pInflictor )
 	{
-#ifdef GAME_DLL
-		// Propulsion-gel coat only. A repulsion bounce uses the same smash, but that is not a prop kill.
-		const char *pszProp = pInflictor->GetClassname();
-		if ( pszProp && !Q_strnicmp( pszProp, "prop_physics", 12 ) && TFPaint_InPropulsionIce( pInflictor ) )
+		// Any physics prop, gelled or not. Not the player's weapon, so the item icon must not replace it.
+		if ( TF_IsPhysicsPropKill( pInflictor ) )
 		{
 			killer_weapon_name = "propkill";
 			*iWeaponID = TF_WEAPON_NONE;
 		}
 		else
-#endif
 		{
 			killer_weapon_name = STRING( pInflictor->m_iClassname );
 		}
