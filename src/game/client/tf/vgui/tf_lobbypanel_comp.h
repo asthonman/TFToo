@@ -40,7 +40,6 @@ public:
 	void WriteGameSettingsControls() OVERRIDE;
 
 private:
-	class CCompStatsPanel* m_pCompStats;
 };
 
 #endif //TF_LOBBYPANEL_COMP_H

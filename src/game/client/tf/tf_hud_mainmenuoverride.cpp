@@ -42,8 +42,7 @@
 #include "tf_lobby_container_frame_casual.h"
 #include "tf_badge_panel.h"
 #include "tf_quest_map_panel.h"
-#include "tf_matchmaking_dashboard_explanations.h"
-#include "tf_matchmaking_dashboard_comp_rank_tooltip.h"
+#include "tf_explanations.h"
 #include "tf_rating_data.h"
 #include "tf_progression.h"
 
@@ -56,7 +55,6 @@
 #include "vgui/ISystem.h"
 #include "mute_player_dialog.h"
 #include "tf_quest_map_utils.h"
-#include "tf_matchmaking_dashboard.h"
 #include "tf_pvp_rank_panel.h"
 
 #include "econ_paintkit.h"
@@ -648,8 +646,6 @@ void CHudMainMenuOverride::ApplySchemeSettings( IScheme *scheme )
 
 	PerformKeyRebindings();
 
-	GetMMDashboard();
-	GetCompRanksTooltip();
 }
 
 //-----------------------------------------------------------------------------
@@ -2113,7 +2109,7 @@ void CHudMainMenuOverride::CheckTrainingStatus( void )
 	bool bShowForum = tf_training_has_prompted_for_forums.GetInt() <= 0;
 	bool bShowOptions = tf_training_has_prompted_for_options.GetInt() <= 0;
 	bool bWasInTraining = m_bWasInTraining;
-	bool bDashboardSidePanels = GetMMDashboard()->BAnySidePanelsShowing();
+	bool bDashboardSidePanels = false;
 	m_bWasInTraining = false;
 
 	bool bShowLoadout = false;
@@ -2164,7 +2160,8 @@ void CHudMainMenuOverride::CheckTrainingStatus( void )
 		tf_training_has_prompted_for_training.SetValue( 1 );
 
 		auto pExplanation = StartHighlightAnimation( MMHA_TUTORIAL );
-		pExplanation->AddActionSignalTarget( this );
+		if ( pExplanation )
+			pExplanation->AddActionSignalTarget( this );
 
 		if ( pExplanation )
 		{
@@ -2231,20 +2228,11 @@ void CHudMainMenuOverride::UpdateRankPanelType()
 	m_pRankPanel->OnCommand( "begin_xp_lerp" );
 	m_pRankModelPanel->OnCommand( "begin_xp_lerp" );
 
-	// Show the comp ranks tooltip mouseover panel? (the little '(i)' image)
-	bool bShowCompRankTooltip = false;
-	auto pMatchGroup = GetMatchGroupDescription( eMatchGroup );
-	if ( GetProgressionDesc( k_eProgression_Glicko ) == pMatchGroup->m_pProgressionDesc
-		 && GTFGCClientSystem()->BConnectedtoGC() )
-	{
-		bShowCompRankTooltip = true;
-	}
-
+	// No competitive mode, so the rank-tooltip chip stays hidden.
 	Panel* pRankTooltipPanel = FindChildByName( "RankTooltipPanel" );
 	if( pRankTooltipPanel )
 	{
-		pRankTooltipPanel->SetVisible( bShowCompRankTooltip );
-		pRankTooltipPanel->SetTooltip( GetCompRanksTooltip(), nullptr );
+		pRankTooltipPanel->SetVisible( false );
 	}
 }
 

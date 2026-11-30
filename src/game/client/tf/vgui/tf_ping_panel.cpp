@@ -18,23 +18,15 @@
 #include "clientmode_tf.h"
 
 #include "tf_matchmaking_shared.h"
-#include "tf_matchmaking_dashboard.h"
-
-Panel* GetDashboardPingPanel()
-{
-	// Force to 12v12.  It's got the most players
-	CTFPingPanel* pPanel = new CTFPingPanel( NULL, "PingPanel", k_eTFMatchGroup_Casual_12v12 );
-	pPanel->AddActionSignalTarget( GetMMDashboard() );
-	return pPanel;
-}
-
-REGISTER_FUNC_FOR_DASHBOARD_PANEL_TYPE( GetDashboardPingPanel, k_eMMSettings );
-
+#include "tf_explanations.h"
+#include "ienginevgui.h"
 
 CTFPingPanel::CTFPingPanel( Panel* pPanel, const char *pszName, ETFMatchGroup eMatchGroup )
-	: CMatchMakingDashboardSidePanel( pPanel, pszName, "resource/ui/MatchMakingPingPanel.res", k_eSideLeft ),
+	: BaseClass( pPanel, pszName ),
 	m_eMatchGroup( eMatchGroup )
 {
+	vgui::HScheme scheme = vgui::scheme()->LoadSchemeFromFileEx( enginevgui->GetPanel( PANEL_CLIENTDLL ), "resource/ClientScheme.res", "ClientScheme" );
+	SetScheme( scheme );
 	SetProportional( true );
 
 	m_pCurrentPingLabel = new Label( this, "CurrentPingLabel", "" );
@@ -64,6 +56,7 @@ CTFPingPanel::~CTFPingPanel()
 void CTFPingPanel::ApplySchemeSettings( IScheme *pScheme )
 {
 	BaseClass::ApplySchemeSettings( pScheme );
+	LoadControlSettings( "resource/ui/MatchMakingPingPanel.res" );
 
 	m_pCustomPingCheckBox = FindControl< CvarToggleCheckButton<UIConVarRef> >( "CustomPingCheckButton", true );
 	m_pIgnoreInvitesCheckBox = FindControl< CvarToggleCheckButton<UIConVarRef> >( "IgnorePartyInvites", true );

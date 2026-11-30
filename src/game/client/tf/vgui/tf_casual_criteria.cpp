@@ -10,12 +10,11 @@
 #include "tf_controls.h"
 #include <vgui_controls/AnimationController.h>
 #include "vgui_controls/ScrollableEditablePanel.h"
-#include "tf_matchmaking_dashboard.h"
 #include "vgui_controls/ProgressBar.h"
 #include "tf_gc_client.h"
 #include "clientmode_tf.h"
 #include "tf_partyclient.h"
-#include "tf_matchmaking_dashboard_explanations.h"
+#include "tf_explanations.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>

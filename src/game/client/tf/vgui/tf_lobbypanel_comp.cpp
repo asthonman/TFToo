@@ -11,7 +11,6 @@
 
 #include "tf_lobbypanel_comp.h"
 #include "tf_lobby_container_frame_comp.h"
-#include "tf_comp_stats.h"
 
 #include "vgui/ISystem.h"
 
@@ -21,20 +20,16 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
 
-class CCompStatsPanel;
-
 #include "iclientmode.h"
 #include <vgui_controls/AnimationController.h>
 
 CLobbyPanel_Comp::CLobbyPanel_Comp( vgui::Panel *pParent, CBaseLobbyContainerFrame* pLobbyContainer )
 	: BaseClass( pParent, pLobbyContainer )
 {
-	m_pCompStats = new CCompStatsPanel( this, "stats" );
 }
 
 CLobbyPanel_Comp::~CLobbyPanel_Comp()
 {
-	m_pCompStats->MarkForDeletion();
 }
 
 //-----------------------------------------------------------------------------
@@ -49,5 +44,4 @@ void CLobbyPanel_Comp::ApplyChatUserSettings( const CBaseLobbyPanel::LobbyPlayer
 
 void CLobbyPanel_Comp::WriteGameSettingsControls()
 {
-	m_pCompStats->WriteControls();
 }

@@ -12,14 +12,15 @@
 #endif
 
 #include <vgui_controls/EditablePanel.h>
-#include "tf_matchmaking_dashboard_side_panel.h"
+#include "tf_matchmaking_shared.h"
+#include "GameEventListener.h"
 #include <../common/GameUI/cvarslider.h>
 
 using namespace vgui;
 
-class CTFPingPanel : public CMatchMakingDashboardSidePanel, public CGameEventListener
+class CTFPingPanel : public vgui::EditablePanel, public CGameEventListener
 {
-	DECLARE_CLASS_SIMPLE( CTFPingPanel, CMatchMakingDashboardSidePanel )
+	DECLARE_CLASS_SIMPLE( CTFPingPanel, vgui::EditablePanel )
 public:
 	CTFPingPanel( Panel* pPanel, const char *pszName, ETFMatchGroup eMatchGroup );
 	~CTFPingPanel();

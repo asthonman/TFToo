@@ -24,7 +24,6 @@
 #include "tf_item_inventory.h"
 #include "tf_lobbypanel.h"
 #include "tf_hud_mainmenuoverride.h"
-#include "tf_matchmaking_dashboard.h"
 #include "tf_ping_panel.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
