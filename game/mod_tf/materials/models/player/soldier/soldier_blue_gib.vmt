@@ -21,8 +21,13 @@
 	"$rimlightboost" "2"										// Boost for ambient cube component of rim lighting
 	"Proxies"
 	{
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 	}
 }

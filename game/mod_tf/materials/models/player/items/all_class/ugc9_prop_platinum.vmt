@@ -23,8 +23,13 @@
 			"animatedtextureframerate" 25
 		}
 	
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 }
 	

@@ -117,8 +117,13 @@
 			"resultVar"		"$selfIllumFresnelMinMaxExp[0]"
 		}
 	
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 }
 	"$rimmask"		"1"

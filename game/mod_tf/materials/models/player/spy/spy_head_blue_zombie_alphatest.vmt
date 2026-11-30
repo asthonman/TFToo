@@ -61,8 +61,13 @@
 			"srcVar1" "$yellow"
 			"resultVar" "$color2"
 		}
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 	}
 }

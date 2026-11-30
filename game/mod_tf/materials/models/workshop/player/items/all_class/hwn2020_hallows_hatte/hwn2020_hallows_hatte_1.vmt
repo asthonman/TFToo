@@ -49,7 +49,16 @@
 		"Equals"
 		{
 			"srcVar1"		"$yellow"
-			"resultVar"		"$
+			"resultVar"		"$
+
+
+
+
+
+
+
+
+
 color2"
 		}
 		"TextureScroll"
@@ -59,8 +68,13 @@ color2"
 			"texturescrollangle"		"90"
 		}
 	
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 }
 }

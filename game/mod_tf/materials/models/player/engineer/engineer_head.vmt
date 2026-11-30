@@ -9,8 +9,13 @@
 	"$baseTexture" "models/player/engineer/engineer_head"
 	"Proxies"
 	{
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 	}
 }

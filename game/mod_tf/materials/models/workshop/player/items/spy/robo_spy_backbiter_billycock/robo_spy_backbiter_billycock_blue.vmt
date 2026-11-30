@@ -63,8 +63,13 @@
 			"resultVar" "$color2"
 		}
 	
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 }
 	"$color2"		"{ 85 115 150 }"

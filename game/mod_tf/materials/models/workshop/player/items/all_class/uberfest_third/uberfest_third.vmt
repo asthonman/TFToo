@@ -64,8 +64,13 @@
 			"texturescrollangle"		"180"
 		}
 	
-		"GelCoat"
+		"GelCoatAlpha"
 		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
 		}
 }
 }
