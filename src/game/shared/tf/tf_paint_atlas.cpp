@@ -25,6 +25,8 @@
 //=============================================================================
 #include "cbase.h"
 #include "tf_paint_atlas.h"
+#include "engine/IEngineTrace.h"
+#include "movevars_shared.h"
 
 #ifdef CLIENT_DLL
 #include "materialsystem/imaterialsystem.h"
@@ -269,6 +271,55 @@ int CTFPaintAtlas::FindOrAdd( const Vector &pos, const Vector &normal, float rad
 	return m_nPages - 1;
 }
 
+// A luxel on the stamp's infinite plane is only a coat if a real surface is
+// there. Past an edge the plane is air, and that quad used to draw anyway.
+static bool TFPaint_LuxelOnSurface( const Vector &world, const Vector &normal, bool bHitWater )
+{
+	class CFilter : public CTraceFilter
+	{
+	public:
+		bool m_bHitWater;
+		virtual bool ShouldHitEntity( IHandleEntity *pHandle, int contentsMask )
+		{
+			if ( staticpropmgr->IsStaticProp( pHandle ) )
+				return true;
+			CBaseEntity *pEnt = EntityFromEntityHandle( pHandle );
+			if ( !pEnt || pEnt->IsPlayer() )
+				return false;
+			if ( m_bHitWater )
+			{
+				const char *psz = pEnt->GetClassname();
+				if ( psz && V_stristr( psz, "water" ) )
+					return true;
+			}
+			return pEnt->IsWorld();
+		}
+		virtual TraceType_t GetTraceType() const { return TRACE_EVERYTHING_FILTER_PROPS; }
+	};
+
+	Vector n = normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		n.Init( 0.f, 0.f, 1.f );
+
+	CFilter filter;
+	filter.m_bHitWater = bHitWater;
+	unsigned int mask = MASK_SOLID & ~CONTENTS_GRATE;
+	if ( bHitWater )
+		mask |= MASK_WATER;
+
+	trace_t tr;
+	UTIL_TraceLine( world + n * 8.f, world - n * 12.f, mask, &filter, &tr );
+	if ( tr.startsolid )
+		return ( tr.contents & CONTENTS_GRATE ) == 0;
+	if ( tr.fraction >= 1.f || ( tr.surface.flags & SURF_SKY ) )
+		return false;
+	if ( ( tr.endpos - world ).LengthSqr() > ( 14.f * 14.f ) )
+		return false;
+	if ( DotProduct( tr.plane.normal, n ) < 0.25f )
+		return false;
+	return true;
+}
+
 void CTFPaintAtlas::Raster( TFPaintPage_t &page, const Vector &pos, int type, float radius, int team, bool bErase )
 {
 	if ( page.w < 1 || page.h < 1 || page.tex.Count() < page.w * page.h * 2 )
@@ -339,6 +390,18 @@ void CTFPaintAtlas::Raster( TFPaintPage_t &page, const Vector &pos, int type, fl
 			if ( ia < 20 )
 				continue;
 
+			if ( !bErase )
+			{
+				const float cxw = ( page.u0 + x ) + 0.5f;
+				const float cyw = ( page.v0 + y ) + 0.5f;
+				const Vector world = page.normal * page.planeDist
+					+ page.tangent * ( cxw * page.luxel )
+					+ page.bitangent * ( cyw * page.luxel );
+				const bool bHitWater = ( type == FIFTH_POWER || type == SIXTH_POWER );
+				if ( !TFPaint_LuxelOnSurface( world, page.normal, bHitWater ) )
+					continue;
+			}
+
 			// Interior of the splat is a solid coat. The rim stays soft.
 			if ( cov > 0.82f )
 				ia = 255;
@@ -357,6 +420,212 @@ void CTFPaintAtlas::Raster( TFPaintPage_t &page, const Vector &pos, int type, fl
 	}
 }
 
+struct TFPaintSplashPlane_t
+{
+	Vector pos;
+	Vector normal;
+	float radius;
+};
+
+static bool TFPaint_ArcTrace( const Vector &start, const Vector &end, bool bHitWater, trace_t &tr )
+{
+	class CFilter : public CTraceFilter
+	{
+	public:
+		bool m_bHitWater;
+		virtual bool ShouldHitEntity( IHandleEntity *pHandle, int contentsMask )
+		{
+			if ( staticpropmgr->IsStaticProp( pHandle ) )
+				return true;
+			CBaseEntity *pEnt = EntityFromEntityHandle( pHandle );
+			if ( !pEnt || pEnt->IsPlayer() )
+				return false;
+			if ( m_bHitWater )
+			{
+				const char *psz = pEnt->GetClassname();
+				if ( psz && V_stristr( psz, "water" ) )
+					return true;
+			}
+			return pEnt->IsWorld();
+		}
+		virtual TraceType_t GetTraceType() const { return TRACE_EVERYTHING_FILTER_PROPS; }
+	};
+
+	CFilter filter;
+	filter.m_bHitWater = bHitWater;
+	unsigned int mask = MASK_SOLID & ~CONTENTS_GRATE;
+	if ( bHitWater )
+		mask |= MASK_WATER;
+	UTIL_TraceLine( start, end, mask, &filter, &tr );
+	if ( tr.startsolid || tr.fraction >= 1.f )
+		return false;
+	if ( ( tr.contents & CONTENTS_GRATE ) || ( tr.surface.flags & SURF_SKY ) )
+		return false;
+	return true;
+}
+
+static void TFPaint_NoteSplashPlane( CUtlVector< TFPaintSplashPlane_t > &planes, const Vector &pos, const Vector &normal, float splashR )
+{
+	Vector n = normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		return;
+
+	for ( int i = 0; i < planes.Count(); ++i )
+	{
+		if ( DotProduct( n, planes[i].normal ) < 0.90f )
+			continue;
+		const float planeD = DotProduct( planes[i].pos, planes[i].normal );
+		if ( fabsf( DotProduct( pos, planes[i].normal ) - planeD ) > 12.f )
+			continue;
+		const float dist = ( pos - planes[i].pos ).Length() + 8.f;
+		if ( dist > planes[i].radius && dist <= splashR )
+			planes[i].radius = dist;
+		return;
+	}
+
+	if ( planes.Count() >= 7 )
+		return;
+
+	TFPaintSplashPlane_t plane;
+	plane.pos = pos;
+	plane.normal = n;
+	plane.radius = LuxelSize();
+	if ( plane.radius > splashR )
+		plane.radius = splashR;
+	planes.AddToTail( plane );
+}
+
+// Arcs leave the impact under gravity so a splash can fall onto a lower
+// face or climb a wall, instead of painting one plane out into the air.
+static void TFPaint_CollectSplash( const Vector &impact, const Vector &normal, float radius, bool bHitWater, CUtlVector< TFPaintSplashPlane_t > &planes )
+{
+	planes.RemoveAll();
+
+	Vector n = normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		n.Init( 0.f, 0.f, 1.f );
+
+	TFPaintSplashPlane_t center;
+	center.pos = impact;
+	center.normal = n;
+	center.radius = radius;
+	planes.AddToTail( center );
+
+	Vector up( 0.f, 0.f, 1.f );
+	if ( fabsf( n.z ) > 0.9f )
+		up.Init( 0.f, 1.f, 0.f );
+	Vector tangent = CrossProduct( up, n );
+	VectorNormalize( tangent );
+	Vector bitangent = CrossProduct( n, tangent );
+
+	const float luxel = LuxelSize();
+	const float gravity = GetCurrentGravity();
+	const int nDir = 12;
+
+	for ( int d = 0; d < nDir; ++d )
+	{
+		const float ang = ( ( d + 0.5f ) / (float)nDir ) * 6.2831853f;
+		Vector dir = tangent * cosf( ang ) + bitangent * sinf( ang );
+		Vector pos = impact;
+		Vector face = n;
+		float walked = 0.f;
+		bool airborne = false;
+		Vector vel = dir * 240.f + face * 90.f;
+		int guard = 0;
+
+		while ( walked < radius && guard < 28 )
+		{
+			++guard;
+			if ( !airborne )
+			{
+				Vector step = dir - face * DotProduct( dir, face );
+				if ( step.NormalizeInPlace() < 0.1f )
+					step = dir;
+				const Vector ahead = pos + step * luxel;
+
+				trace_t fwd;
+				if ( TFPaint_ArcTrace( pos + face * 4.f, ahead + face * 4.f, bHitWater, fwd ) )
+				{
+					const float along = walked + fwd.fraction * luxel;
+					if ( along > radius )
+						break;
+					Vector hn = fwd.plane.normal;
+					if ( hn.NormalizeInPlace() < 0.1f )
+						hn = -step;
+					TFPaint_NoteSplashPlane( planes, fwd.endpos, hn, radius );
+					pos = fwd.endpos;
+					face = hn;
+					dir = step - face * DotProduct( step, face );
+					if ( dir.NormalizeInPlace() < 0.1f )
+					{
+						dir = Vector( 0.f, 0.f, -1.f ) - face * face.z;
+						if ( dir.NormalizeInPlace() < 0.1f )
+							break;
+					}
+					walked = along;
+					continue;
+				}
+
+				trace_t down;
+				if ( !TFPaint_ArcTrace( ahead + face * 16.f, ahead - face * 28.f, bHitWater, down ) || DotProduct( down.plane.normal, face ) < 0.45f )
+				{
+					airborne = true;
+					vel = step * 260.f + face * 110.f;
+					pos = pos + face * 6.f;
+					continue;
+				}
+
+				Vector hn = down.plane.normal;
+				if ( hn.NormalizeInPlace() < 0.1f )
+					hn = face;
+				pos = down.endpos;
+				face = hn;
+				walked += luxel;
+				TFPaint_NoteSplashPlane( planes, pos, face, radius );
+				dir = dir - face * DotProduct( dir, face );
+				if ( dir.NormalizeInPlace() < 0.1f )
+					dir = step;
+				continue;
+			}
+
+			const float dt = 0.04f;
+			const Vector next = pos + vel * dt;
+			vel.z -= gravity * dt;
+			trace_t tr;
+			if ( TFPaint_ArcTrace( pos, next, bHitWater, tr ) )
+			{
+				if ( ( tr.endpos - impact ).LengthSqr() > ( radius * 1.05f ) * ( radius * 1.05f ) )
+					break;
+				Vector hn = tr.plane.normal;
+				if ( hn.NormalizeInPlace() < 0.1f )
+				{
+					hn = -vel;
+					VectorNormalize( hn );
+				}
+				TFPaint_NoteSplashPlane( planes, tr.endpos, hn, radius );
+				pos = tr.endpos;
+				face = hn;
+				walked = ( pos - impact ).Length();
+				dir = vel - face * DotProduct( vel, face );
+				if ( dir.NormalizeInPlace() < 0.1f )
+				{
+					dir = Vector( 0.f, 0.f, -1.f ) - face * face.z;
+					if ( dir.NormalizeInPlace() < 0.1f )
+						break;
+				}
+				airborne = false;
+				continue;
+			}
+
+			pos = next;
+			if ( ( pos - impact ).LengthSqr() > ( radius * 1.35f ) * ( radius * 1.35f ) )
+				break;
+			if ( pos.z < impact.z - radius * 2.f )
+				break;
+		}
+	}
+}
+
 void CTFPaintAtlas::Stamp( const Vector &pos, const Vector &normal, int type, float radius, int team )
 {
 	if ( type == NO_POWER )
@@ -369,10 +638,16 @@ void CTFPaintAtlas::Stamp( const Vector &pos, const Vector &normal, int type, fl
 	if ( radius > 250.f )
 		radius = 250.f;
 
-	int page = FindOrAdd( pos, normal, radius );
-	if ( page < 0 )
-		return;
-	Raster( m_pPages[page], pos, type, radius, team, false );
+	const bool bHitWater = ( type == FIFTH_POWER || type == SIXTH_POWER );
+	CUtlVector< TFPaintSplashPlane_t > planes;
+	TFPaint_CollectSplash( pos, normal, radius, bHitWater, planes );
+	for ( int i = 0; i < planes.Count(); ++i )
+	{
+		int page = FindOrAdd( planes[i].pos, planes[i].normal, planes[i].radius );
+		if ( page < 0 )
+			continue;
+		Raster( m_pPages[page], planes[i].pos, type, planes[i].radius, team, false );
+	}
 }
 
 void CTFPaintAtlas::Erase( const Vector &pos, float radius )

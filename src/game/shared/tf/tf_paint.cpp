@@ -619,6 +619,127 @@ bool TFPaint_IsWaterSurface( const Vector &pos, const Vector &normal )
 	return bAt && !bOver;
 }
 
+// One flamethrower flame per ignited luxel. "new_flame" only emits when its
+// control points are driven the way the flamethrower does, and the entity has
+// to exist on the client or that particle never appears.
+#ifndef CLIENT_DLL
+static int s_nPaintFlames = 0;
+#endif
+
+#ifdef CLIENT_DLL
+#define CPaintLuxelFlame C_PaintLuxelFlame
+#endif
+
+class CPaintLuxelFlame : public CBaseEntity
+{
+	DECLARE_CLASS( CPaintLuxelFlame, CBaseEntity );
+	DECLARE_NETWORKCLASS();
+public:
+	CPaintLuxelFlame()
+	{
+#ifdef CLIENT_DLL
+		m_pFire = NULL;
+#else
+		m_bCounted = false;
+#endif
+	}
+
+#ifdef CLIENT_DLL
+	virtual void OnDataChanged( DataUpdateType_t updateType )
+	{
+		BaseClass::OnDataChanged( updateType );
+		if ( updateType != DATA_UPDATE_CREATED )
+			return;
+		if ( !m_pFire )
+			m_pFire = ParticleProp()->Create( "new_flame", PATTACH_CUSTOMORIGIN );
+		SetNextClientThink( CLIENT_THINK_ALWAYS );
+	}
+
+	virtual void ClientThink( void )
+	{
+		if ( !m_pFire )
+			return;
+
+		Vector fwd, right, up;
+		AngleVectors( GetAbsAngles(), &fwd, &right, &up );
+		const Vector pos = GetAbsOrigin();
+
+		m_pFire->SetControlPoint( 0, pos );
+		m_pFire->SetControlPointOrientation( 0, fwd, right, up );
+		m_pFire->SetControlPointDensity( 0, 1.f );
+		m_pFire->SetControlPointRadius( 0, 3.f );
+		m_pFire->SetControlPointVelocity( 0, fwd * 80.f );
+
+		const Vector flame = pos + fwd * 20.f;
+		m_pFire->SetControlPoint( 1, flame );
+		m_pFire->SetControlPointDensity( 1, 1.f );
+		m_pFire->SetControlPointRadius( 1, 12.f );
+		m_pFire->SetControlPointDuration( 1, 0.5f );
+		m_pFire->SetControlPointVelocity( 1, fwd * 40.f );
+		m_pFire->SetControlPointIndex( 1 );
+
+		SetNextClientThink( CLIENT_THINK_ALWAYS );
+	}
+
+	virtual void UpdateOnRemove( void )
+	{
+		if ( m_pFire )
+		{
+			ParticleProp()->StopEmissionAndDestroyImmediately( m_pFire );
+			m_pFire = NULL;
+		}
+		BaseClass::UpdateOnRemove();
+	}
+
+private:
+	CNewParticleEffect *m_pFire;
+#else
+	virtual void Spawn( void )
+	{
+		BaseClass::Spawn();
+		SetMoveType( MOVETYPE_NONE );
+		SetSolid( SOLID_NONE );
+		AddEffects( EF_NODRAW );
+		const float box = 12.f;
+		UTIL_SetSize( this, Vector( -box, -box, 0.f ), Vector( box, box, 48.f ) );
+		if ( !m_bCounted )
+		{
+			m_bCounted = true;
+			++s_nPaintFlames;
+		}
+	}
+
+	virtual void UpdateOnRemove( void )
+	{
+		if ( m_bCounted )
+		{
+			m_bCounted = false;
+			if ( s_nPaintFlames > 0 )
+				--s_nPaintFlames;
+		}
+		BaseClass::UpdateOnRemove();
+	}
+
+	virtual int UpdateTransmitState( void )
+	{
+		return SetTransmitState( FL_EDICT_PVSCHECK );
+	}
+
+	bool m_bCounted;
+#endif
+};
+
+IMPLEMENT_NETWORKCLASS_ALIASED( PaintLuxelFlame, DT_PaintLuxelFlame )
+
+BEGIN_NETWORK_TABLE( CPaintLuxelFlame, DT_PaintLuxelFlame )
+END_NETWORK_TABLE()
+
+LINK_ENTITY_TO_CLASS( tf_paint_flame, CPaintLuxelFlame );
+
+#ifdef CLIENT_DLL
+#undef CPaintLuxelFlame
+#endif
+
 #ifdef CLIENT_DLL
 
 // Draw_DecalIndexFromName falls back to some other decal when the name is missing.
@@ -2321,6 +2442,31 @@ void CTFPaintMap::Think( void )
 		const bool bRepulseShot = ( typeNow == BOUNCE_POWER );
 		const bool bSpeedShot = ( typeNow == SPEED_POWER );
 		const bool bCoatWater = ( typeNow == FIFTH_POWER || typeNow == SIXTH_POWER );
+		if ( bCoatWater )
+		{
+			const int c0 = enginetrace->GetPointContents( m_vecBlobPos[i] );
+			const int c1 = enginetrace->GetPointContents( next );
+			if ( ( c1 & MASK_WATER ) && ( c0 & MASK_WATER ) == 0 )
+			{
+				Vector a = m_vecBlobPos[i];
+				Vector b = next;
+				for ( int s = 0; s < 6; ++s )
+				{
+					const Vector mid = ( a + b ) * 0.5f;
+					if ( enginetrace->GetPointContents( mid ) & MASK_WATER )
+						b = mid;
+					else
+						a = mid;
+				}
+				const int team = ( packed >> 4 ) & 0x0F;
+				PaintSphere( a, Vector( 0.f, 0.f, 1.f ), typeNow, splatR, m_flBlobCoatLife[i], team, true, m_hBlobOwner[i].Get() );
+				PlaySplatSound( a );
+				m_nBlobType.Set( i, 0 );
+				m_flBlobCoatLife[i] = 0.f;
+				m_hBlobOwner[i] = NULL;
+				continue;
+			}
+		}
 		trace_t tr;
 		TFPaint_TraceThrough( m_vecBlobPos[i], next, mins, maxs, tr, bCoatWater );
 
@@ -2535,51 +2681,6 @@ static bool TFPaint_PointSubmerged( const Vector &pos )
 }
 
 extern ConVar tf_paint_luxel;
-
-static int s_nPaintFlames = 0;
-
-class CPaintLuxelFlame : public CBaseEntity
-{
-	DECLARE_CLASS( CPaintLuxelFlame, CBaseEntity );
-public:
-	CPaintLuxelFlame() : m_bCounted( false ) {}
-
-	virtual void Spawn( void )
-	{
-		BaseClass::Spawn();
-		SetMoveType( MOVETYPE_NONE );
-		SetSolid( SOLID_NONE );
-		AddEffects( EF_NODRAW );
-		const float box = 12.f;
-		UTIL_SetSize( this, Vector( -box, -box, 0.f ), Vector( box, box, 48.f ) );
-		m_bCounted = true;
-		++s_nPaintFlames;
-		QAngle ang = GetAbsAngles();
-		DispatchParticleEffect( "new_flame", PATTACH_ABSORIGIN_FOLLOW, this, -1, false );
-		SetAbsAngles( ang );
-	}
-
-	virtual void UpdateOnRemove( void )
-	{
-		if ( m_bCounted )
-		{
-			m_bCounted = false;
-			if ( s_nPaintFlames > 0 )
-				--s_nPaintFlames;
-		}
-		BaseClass::UpdateOnRemove();
-	}
-
-	virtual int UpdateTransmitState( void )
-	{
-		return SetTransmitState( FL_EDICT_DONTSEND );
-	}
-
-private:
-	bool m_bCounted;
-};
-
-LINK_ENTITY_TO_CLASS( tf_paint_flame, CPaintLuxelFlame );
 
 static void TFPaint_CollectLuxels( const Vector &pos, const Vector &normal, float radius, CUtlVector< Vector > &out )
 {

@@ -596,6 +596,72 @@ void CTFProjectile_Jar::PropulsionDripThink( void )
 	}
 
 	SetContextThink( &CTFProjectile_Jar::PropulsionDripThink, gpGlobals->curtime + 0.08f, "PropulsionDrip" );
+}
+
+//-----------------------------------------------------------------------------
+// Nitric fluid breaks on the water surface instead of sinking to the floor.
+//-----------------------------------------------------------------------------
+void CTFProjectile_Jar::StartWaterBreak( void )
+{
+	SetContextThink( &CTFProjectile_Jar::WaterBreakThink, gpGlobals->curtime, "JarWaterBreak" );
+}
+
+void CTFProjectile_Jar::WaterBreakThink( void )
+{
+	if ( m_takedamage == DAMAGE_NO || m_nChemSlot != CHEM_NITRIC )
+		return;
+
+	const Vector pos = GetAbsOrigin();
+	Vector vel = GetAbsVelocity();
+	float dt = gpGlobals->frametime;
+	if ( dt < 0.05f )
+		dt = 0.05f;
+	if ( vel.LengthSqr() < 1.f )
+		vel.Init( 0.f, 0.f, -64.f );
+	const Vector next = pos + vel * dt;
+
+	const bool bIn = ( UTIL_PointContents( pos ) & MASK_WATER ) != 0;
+	const bool bNext = ( UTIL_PointContents( next ) & MASK_WATER ) != 0;
+	if ( bIn || bNext )
+	{
+		Vector surface = pos;
+		if ( !bIn )
+		{
+			Vector a = pos;
+			Vector b = next;
+			for ( int i = 0; i < 6; ++i )
+			{
+				const Vector mid = ( a + b ) * 0.5f;
+				if ( UTIL_PointContents( mid ) & MASK_WATER )
+					b = mid;
+				else
+					a = mid;
+			}
+			surface = a;
+		}
+		else
+		{
+			for ( float z = 4.f; z <= 512.f; z += 8.f )
+			{
+				const Vector p = pos + Vector( 0.f, 0.f, z );
+				if ( ( UTIL_PointContents( p ) & MASK_WATER ) == 0 )
+				{
+					surface = p;
+					break;
+				}
+			}
+		}
+
+		trace_t tr;
+		memset( &tr, 0, sizeof( tr ) );
+		tr.endpos = surface;
+		tr.plane.normal.Init( 0.f, 0.f, 1.f );
+		SetAbsOrigin( surface + Vector( 0.f, 0.f, 1.f ) );
+		Explode( &tr, GetDamageType() );
+		return;
+	}
+
+	SetContextThink( &CTFProjectile_Jar::WaterBreakThink, gpGlobals->curtime, "JarWaterBreak" );
 }	
 
 //-----------------------------------------------------------------------------

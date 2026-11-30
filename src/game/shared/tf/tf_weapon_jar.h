@@ -159,6 +159,8 @@ public:
 
 	void				StartPropulsionDrip( void );
 	void				PropulsionDripThink( void );
+	void				StartWaterBreak( void );
+	void				WaterBreakThink( void );
 
 	virtual int			GetProjectileType() const OVERRIDE			{ return m_iProjectileType; }
 

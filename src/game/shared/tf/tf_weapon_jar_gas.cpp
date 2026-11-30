@@ -900,6 +900,8 @@ void Chemist_Throw( CTFPlayer *pPlayer, int slot )
 		pProj->m_nSkin = 0;
 		if ( chem == CHEM_PROPULSION )
 			pProj->StartPropulsionDrip();
+		if ( chem == CHEM_NITRIC )
+			pProj->StartWaterBreak();
 	}
 }
 
