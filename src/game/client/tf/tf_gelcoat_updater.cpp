@@ -47,10 +47,14 @@ static const char s_GelDetailKeys[] =
 	"\n\t\"$detailblendfactor2\" \"0\"\n";
 
 static const char s_GelProxyInProxies[] =
-	"\n\t\t\"GelCoat\"\n\t\t{\n\t\t}\n";
+	"\n\t\t\"GelCoatAlpha\"\n\t\t{\n\t\t\t\"resultVar\" \"$detailblendfactor2\"\n\t\t}\n"
+	"\t\t\"GelCoatTint\"\n\t\t{\n\t\t\t\"resultVar\" \"$detailtint2\"\n\t\t}\n";
 
 static const char s_GelProxyBlock[] =
-	"\n\t\"Proxies\"\n\t{\n\t\t\"GelCoat\"\n\t\t{\n\t\t}\n\t}\n";
+	"\n\t\"Proxies\"\n\t{\n"
+	"\t\t\"GelCoatAlpha\"\n\t\t{\n\t\t\t\"resultVar\" \"$detailblendfactor2\"\n\t\t}\n"
+	"\t\t\"GelCoatTint\"\n\t\t{\n\t\t\t\"resultVar\" \"$detailtint2\"\n\t\t}\n"
+	"\t}\n";
 
 static bool Gel_IsIdentChar( char c )
 {

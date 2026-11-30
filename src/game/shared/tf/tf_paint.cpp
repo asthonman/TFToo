@@ -45,6 +45,7 @@
 #include "tf_projectile_base.h"
 #include "tf_weaponbase_rocket.h"
 #include "tf_weaponbase_grenadeproj.h"
+#include "props.h"
 #endif
 
 #include "materialsystem/imaterialvar.h"
@@ -67,6 +68,7 @@ ConVar tf_paint_ice_accel( "tf_paint_ice_accel", "0.2", FCVAR_REPLICATED, "Groun
 ConVar tf_paint_glue_time( "tf_paint_glue_time", "2", FCVAR_REPLICATED, "Seconds an enemy stays glued after a direct hit. Must stay shorter than the glue gun attack interval. Puddles refresh a shorter coat." );
 ConVar tf_paint_repulse_enemy_time( "tf_paint_repulse_enemy_time", "3", FCVAR_REPLICATED, "Seconds repulsion gel stays on an enemy player." );
 ConVar tf_paint_repulse_ally_time( "tf_paint_repulse_ally_time", "5", FCVAR_REPLICATED, "Seconds repulsion gel stays on an ally, enemy building, or physics prop." );
+ConVar tf_paint_propulsion_force( "tf_paint_propulsion_force", "400", FCVAR_REPLICATED, "Speed added to a physics prop when propulsion gel coats it. The direction is random." );
 ConVar tf_paint_no_fade( "tf_paint_no_fade", "0", FCVAR_REPLICATED | FCVAR_CHEAT, "If non-zero, gel splats on surfaces never fade. Requires sv_cheats 1." );
 
 // Timed surface coats store a die time. 0 already means the splat lasts until it is erased.
@@ -287,17 +289,29 @@ private:
 	struct ChemCoat_t
 	{
 		Vector	pos;
+		Vector	normal;
 		float	radius;
 		float	die;
+		float	nextBurn;
 		int		type;
+		int		nFlames;
 		bool	nitric;
+		bool	grease;
 		bool	ignited;
+		bool	onWater;
 		EHANDLE	owner;
 		EHANDLE	fx;
+		EHANDLE	flames[96];
 	};
 	CUtlVector< ChemCoat_t > m_ChemCoats;
 	void	ThinkCoats( void );
+	void	ThinkWater( void );
+	void	ClearDebuffCoat( CBaseEntity *pEnt );
+	void	EnsureCoatRoom( void );
+	void	AddGreaseCoat( const Vector &pos, const Vector &normal, float radius, float lifetime, CBaseEntity *pOwner, bool bOnWater );
 	void	IgniteCoat( ChemCoat_t &coat );
+	void	ClearCoatFlames( ChemCoat_t &coat );
+	void	BurnCoat( ChemCoat_t &coat );
 	void	RemoveCoat( int index );
 
 	struct BouncedProp_t
@@ -449,6 +463,7 @@ void CTFPaintMap::Spawn( void )
 	PrecacheParticleSystem( "burningplayer_blue" );
 	PrecacheParticleSystem( "burningplayer_corpse" );
 	PrecacheParticleSystem( "pyro_blast" );
+	PrecacheParticleSystem( "new_flame" );
 	PrecacheParticleSystem( "grease_paint_blob" );
 	PrecacheParticleSystem( "grease_paint_blob_red" );
 	PrecacheParticleSystem( "grease_paint_blob_blue" );
@@ -590,6 +605,19 @@ CBaseEntity *CTFPaintMap::StampOwnerNear( const Vector &origin, int type )
 #endif
 
 static const char s_PropPaintDecal[] = "paint/prop_paint";
+
+bool TFPaint_IsWaterSurface( const Vector &pos, const Vector &normal )
+{
+	Vector n = normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		n.Init( 0.f, 0.f, 1.f );
+	const bool bUnder = ( enginetrace->GetPointContents( pos - n * 2.f ) & MASK_WATER ) != 0;
+	const bool bOver = ( enginetrace->GetPointContents( pos + n * 6.f ) & MASK_WATER ) != 0;
+	if ( bUnder && !bOver )
+		return true;
+	const bool bAt = ( enginetrace->GetPointContents( pos ) & MASK_WATER ) != 0;
+	return bAt && !bOver;
+}
 
 #ifdef CLIENT_DLL
 
@@ -992,6 +1020,9 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	Vector center = pos + n * 0.6f;
 
 	CMatRenderContextPtr pRenderContext( materials );
+	// Shared material. The proxy tints $color; vertex color stays white so it
+	// is not applied twice. Vertex alpha is only the soft edge.
+	TFPaint_SetProxyColor( r, g, b );
 	pRenderContext->Bind( pMat );
 	const VertexFormat_t fmt = pMat->GetVertexFormat();
 	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
@@ -1011,7 +1042,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( center.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( r, g, b, alpha );
+		mb.Color4ub( 255, 255, 255, alpha );
 		mb.TexCoord2f( 0, 0.5f, 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1020,7 +1051,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( p0.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( r, g, b, 0 );
+		mb.Color4ub( 255, 255, 255, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a0 ) * 0.5f, 0.5f + sinf( a0 ) * 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1029,7 +1060,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( p1.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( r, g, b, 0 );
+		mb.Color4ub( 255, 255, 255, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a1 ) * 0.5f, 0.5f + sinf( a1 ) * 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1038,6 +1069,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 
 	mb.End();
 	pMesh->Draw();
+	TFPaint_ClearProxyColor();
 }
 
 // One soft disc per stamp, pushed out of the surface toward the camera.
@@ -1228,6 +1260,11 @@ void CTFPaintMap::UpdateGreaseBlobs( void )
 	}
 }
 
+void TFPaint_ClearDebuffCoat( CBaseEntity *pEnt )
+{
+	(void)pEnt;
+}
+
 #else // server
 
 static void ThinkPropulsionSlip( void );
@@ -1236,6 +1273,8 @@ struct PropSolidRestore_t
 {
 	EHANDLE ent;
 	int group;
+	int mode;
+	bool moveable;
 };
 
 static CUtlVector< PropSolidRestore_t > s_PropSolid;
@@ -1246,6 +1285,34 @@ static bool TFPaint_IsPhysicsProp( CBaseEntity *pEnt )
 		return false;
 	const char *pszClass = pEnt->GetClassname();
 	return pszClass && !Q_strnicmp( pszClass, "prop_physics", 12 );
+}
+
+// COLLISION_GROUP_NONE is the only group a player actually bumps in this
+// build. PUSHAWAY and debris do not. A solid prop has to come back as NONE
+// or the gel leaves it as a ghost.
+static void TFPaint_RestorePropSolid( const PropSolidRestore_t &rec )
+{
+	CBaseEntity *pEnt = rec.ent.Get();
+	if ( !pEnt )
+		return;
+
+	CBreakableProp *pProp = dynamic_cast< CBreakableProp * >( pEnt );
+	int mode = rec.mode;
+	if ( mode == PHYSICS_MULTIPLAYER_CLIENTSIDE )
+		mode = PHYSICS_MULTIPLAYER_NON_SOLID;
+	if ( pProp )
+		pProp->SetPhysicsMode( mode );
+
+	int group = rec.group;
+	if ( pEnt->HasSpawnFlags( SF_PHYSPROP_DEBRIS ) )
+		group = COLLISION_GROUP_DEBRIS;
+	else if ( mode == PHYSICS_MULTIPLAYER_SOLID )
+		group = COLLISION_GROUP_NONE;
+	pEnt->SetCollisionGroup( group );
+
+	IPhysicsObject *pPhys = pEnt->VPhysicsGetObject();
+	if ( pPhys && rec.moveable && !pPhys->IsMotionEnabled() )
+		pPhys->EnableMotion( true );
 }
 
 // COLLISION_GROUP_NONE is the multiplayer "solid" class: it still collides
@@ -1270,6 +1337,10 @@ static void TFPaint_MakePropPlayerSolid( CBaseEntity *pEnt )
 		PropSolidRestore_t rec;
 		rec.ent = pEnt;
 		rec.group = pEnt->GetCollisionGroup();
+		CBreakableProp *pProp = dynamic_cast< CBreakableProp * >( pEnt );
+		rec.mode = pProp ? pProp->GetPhysicsMode() : PHYSICS_MULTIPLAYER_SOLID;
+		IPhysicsObject *pPhys = pEnt->VPhysicsGetObject();
+		rec.moveable = pPhys ? pPhys->IsMotionEnabled() : true;
 		s_PropSolid.AddToTail( rec );
 	}
 
@@ -1281,15 +1352,20 @@ static void TFPaint_MakePropPlayerSolid( CBaseEntity *pEnt )
 		pPhys->Wake();
 }
 
+static bool TFPaint_PropGelActive( CBaseEntity *pEnt )
+{
+	return TFPaint_IsRepulsionCoated( pEnt ) || TFPaint_InPropulsionIce( pEnt );
+}
+
 static void TFPaint_ThinkPropSolids( void )
 {
 	for ( int i = s_PropSolid.Count() - 1; i >= 0; --i )
 	{
 		CBaseEntity *pEnt = s_PropSolid[i].ent.Get();
-		if ( !pEnt || !TFPaint_IsRepulsionCoated( pEnt ) )
+		if ( !pEnt || !TFPaint_PropGelActive( pEnt ) )
 		{
 			if ( pEnt )
-				pEnt->SetCollisionGroup( s_PropSolid[i].group );
+				TFPaint_RestorePropSolid( s_PropSolid[i] );
 			s_PropSolid.FastRemove( i );
 			continue;
 		}
@@ -1301,11 +1377,7 @@ static void TFPaint_ThinkPropSolids( void )
 static void TFPaint_ResetPropSolids( void )
 {
 	for ( int i = s_PropSolid.Count() - 1; i >= 0; --i )
-	{
-		CBaseEntity *pEnt = s_PropSolid[i].ent.Get();
-		if ( pEnt )
-			pEnt->SetCollisionGroup( s_PropSolid[i].group );
-	}
+		TFPaint_RestorePropSolid( s_PropSolid[i] );
 	s_PropSolid.RemoveAll();
 }
 
@@ -1503,9 +1575,12 @@ private:
 
 // Decals stick to world brushes and static props. Players, dynamic props,
 // physics props, and func_brush are not surfaces, so the trace goes through them.
+// Grease and nitric also stop on water.
 class CTraceFilterPaintDecal : public CTraceFilter
 {
 public:
+	explicit CTraceFilterPaintDecal( bool bHitWater = false ) : m_bHitWater( bHitWater ) {}
+
 	virtual bool ShouldHitEntity( IHandleEntity *pHandle, int contentsMask )
 	{
 		if ( !pHandle )
@@ -1516,6 +1591,12 @@ public:
 		CBaseEntity *pEnt = EntityFromEntityHandle( pHandle );
 		if ( !pEnt || pEnt->IsPlayer() )
 			return false;
+		if ( m_bHitWater )
+		{
+			const char *psz = pEnt->GetClassname();
+			if ( psz && V_stristr( psz, "water" ) )
+				return true;
+		}
 		// Worldspawn only. func_brush is a brush entity and is not a gel surface.
 		return pEnt->IsWorld();
 	}
@@ -1525,6 +1606,8 @@ public:
 		// Static props are passed through ShouldHitEntity, unlike TRACE_EVERYTHING.
 		return TRACE_EVERYTHING_FILTER_PROPS;
 	}
+
+	bool m_bHitWater;
 };
 
 // $compilepassbullets becomes CONTENTS_GRATE on brushes. Props keep the
@@ -1555,16 +1638,19 @@ static bool TFPaint_SurfacePassBullets( const trace_t &tr )
 
 // Keep going until a surface a bullet would stop on. A grate in the middle
 // of the segment is not the splash.
-static void TFPaint_TraceThrough( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, trace_t &tr )
+static void TFPaint_TraceThrough( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, trace_t &tr, bool bHitWater = false )
 {
-	CTraceFilterPaintDecal filter;
+	CTraceFilterPaintDecal filter( bHitWater );
 	Vector from = start;
 	memset( &tr, 0, sizeof( tr ) );
 	tr.fraction = 1.f;
+	unsigned int mask = TF_PAINT_VIS_MASK;
+	if ( bHitWater )
+		mask |= MASK_WATER;
 
 	for ( int i = 0; i < 8; ++i )
 	{
-		UTIL_TraceHull( from, end, mins, maxs, TF_PAINT_VIS_MASK, &filter, &tr );
+		UTIL_TraceHull( from, end, mins, maxs, mask, &filter, &tr );
 		TFPaint_IncludeNonSolidStaticProps( from, end, tr );
 		if ( tr.startsolid )
 		{
@@ -1657,12 +1743,15 @@ bool TFPaint_SplashBlocked( const Vector &from, const Vector &to )
 
 // A hit is a decal surface only when it is a world brush or a static prop.
 // Players are never a surface, even if a projectile stopped on one.
-static bool TFPaint_TraceIsDecalSurface( const trace_t &tr, bool bForce )
+static bool TFPaint_TraceIsDecalSurface( const trace_t &tr, bool bForce, bool bAllowWater = false )
 {
 	if ( tr.fraction >= 1.f || tr.startsolid )
 		return false;
 	if ( tr.surface.flags & SURF_SKY )
 		return false;
+	// Water materials are $nodecal. Grease and nitric coat that plane anyway.
+	if ( bAllowWater && ( tr.contents & MASK_WATER ) )
+		return true;
 	if ( TFPaint_SurfacePassBullets( tr ) )
 		return false;
 
@@ -1685,7 +1774,7 @@ static bool TFPaint_TraceIsDecalSurface( const trace_t &tr, bool bForce )
 
 // Find the brush or static prop a splat should stick to. pos may be a player
 // the projectile actually touched; that is not where the decal goes.
-static bool TFPaint_ResolveDecalSurface( const Vector &pos, const Vector &hintNormal, float reach, bool bForce, Vector &outPos, Vector &outNormal )
+static bool TFPaint_ResolveDecalSurface( const Vector &pos, const Vector &hintNormal, float reach, bool bForce, Vector &outPos, Vector &outNormal, bool bHitWater = false )
 {
 	if ( reach < 8.f )
 		reach = 8.f;
@@ -1707,8 +1796,8 @@ static bool TFPaint_ResolveDecalSurface( const Vector &pos, const Vector &hintNo
 			const Vector start = pos - along[i] * 2.f;
 			const Vector end = pos + along[i] * passes[pass];
 			trace_t tr;
-			TFPaint_TraceThrough( start, end, vec3_origin, vec3_origin, tr );
-			if ( !TFPaint_TraceIsDecalSurface( tr, bForce ) )
+			TFPaint_TraceThrough( start, end, vec3_origin, vec3_origin, tr, bHitWater );
+			if ( !TFPaint_TraceIsDecalSurface( tr, bForce, bHitWater ) )
 				continue;
 			outPos = tr.endpos;
 			outNormal = tr.plane.normal;
@@ -1729,8 +1818,8 @@ static bool TFPaint_ResolveDecalSurface( const Vector &pos, const Vector &hintNo
 	for ( int i = 0; i < 6; ++i )
 	{
 		trace_t tr;
-		TFPaint_TraceThrough( pos, pos + dirs[i] * reach, vec3_origin, vec3_origin, tr );
-		if ( !TFPaint_TraceIsDecalSurface( tr, bForce ) )
+		TFPaint_TraceThrough( pos, pos + dirs[i] * reach, vec3_origin, vec3_origin, tr, bHitWater );
+		if ( !TFPaint_TraceIsDecalSurface( tr, bForce, bHitWater ) )
 			continue;
 		const float dist = tr.fraction * reach;
 		if ( dist < best )
@@ -1744,6 +1833,47 @@ static bool TFPaint_ResolveDecalSurface( const Vector &pos, const Vector &hintNo
 		}
 	}
 	return found;
+}
+
+// A jar that falls through the surface still detonates on the pool floor.
+// Grease and nitric belong on the water, not under it.
+static bool TFPaint_LiftOntoWater( const Vector &pos, float reach, Vector &outPos, Vector &outNormal )
+{
+	if ( reach < 32.f )
+		reach = 32.f;
+	if ( reach > 512.f )
+		reach = 512.f;
+
+	const Vector above( 0.f, 0.f, 4.f );
+	if ( ( enginetrace->GetPointContents( pos + above ) & MASK_WATER ) == 0 )
+		return false;
+
+	Vector top = pos;
+	bool bLeft = false;
+	for ( float z = 8.f; z <= reach; z += 8.f )
+	{
+		const Vector p = pos + Vector( 0.f, 0.f, z );
+		if ( ( enginetrace->GetPointContents( p ) & MASK_WATER ) == 0 )
+		{
+			top = p;
+			bLeft = true;
+			break;
+		}
+	}
+	if ( !bLeft )
+		return false;
+
+	for ( float z = 0.f; z <= 24.f; z += 1.f )
+	{
+		const Vector p = top - Vector( 0.f, 0.f, z );
+		if ( ( enginetrace->GetPointContents( p ) & MASK_WATER ) != 0 )
+		{
+			outPos = p + Vector( 0.f, 0.f, 1.f );
+			outNormal.Init( 0.f, 0.f, 1.f );
+			return true;
+		}
+	}
+	return false;
 }
 
 void CTFPaintMap::PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, bool bForce, CBaseEntity *pOwner )
@@ -1772,11 +1902,37 @@ void CTFPaintMap::PaintSphere( const Vector &pos, const Vector &normal, int type
 		reach = 24.f;
 	if ( reach > 128.f )
 		reach = 128.f;
+	const bool bHitWater = ( type == FIFTH_POWER || type == SIXTH_POWER );
 	// A player contact is not a decal. Move the splat onto the brush or static prop.
-	if ( !TFPaint_ResolveDecalSurface( pos, n, reach, bForce, stampPos, stampN ) && !bForce )
+	if ( !TFPaint_ResolveDecalSurface( pos, n, reach, bForce, stampPos, stampN, bHitWater ) && !bForce )
 		return;
 
+	bool bOnWater = false;
+	if ( bHitWater )
+	{
+		Vector waterPos, waterN;
+		if ( TFPaint_LiftOntoWater( stampPos, 512.f, waterPos, waterN ) )
+		{
+			stampPos = waterPos;
+			stampN = waterN;
+			bOnWater = true;
+		}
+		else
+		{
+			if ( stampN.z < 0.f )
+				stampN = -stampN;
+			bOnWater = TFPaint_IsWaterSurface( stampPos, stampN );
+			if ( !bOnWater && TFPaint_IsWaterSurface( stampPos, Vector( 0.f, 0.f, 1.f ) ) )
+			{
+				stampN.Init( 0.f, 0.f, 1.f );
+				bOnWater = true;
+			}
+		}
+	}
+
 	PushStamp( stampPos, stampN, type, radius, flCoatLife, iTeam, pOwner );
+	if ( type == SIXTH_POWER )
+		AddGreaseCoat( stampPos, stampN, radius, flCoatLife, pOwner, bOnWater );
 	ReplayStamps();
 }
 
@@ -2027,8 +2183,9 @@ void CTFPaintMap::Think( void )
 		const int typeNow = ( packed & 0x0F ) - 1;
 		const bool bRepulseShot = ( typeNow == BOUNCE_POWER );
 		const bool bSpeedShot = ( typeNow == SPEED_POWER );
+		const bool bCoatWater = ( typeNow == FIFTH_POWER || typeNow == SIXTH_POWER );
 		trace_t tr;
-		TFPaint_TraceThrough( m_vecBlobPos[i], next, mins, maxs, tr );
+		TFPaint_TraceThrough( m_vecBlobPos[i], next, mins, maxs, tr, bCoatWater );
 
 		if ( bStickyShot || bRepulseShot || bSpeedShot )
 		{
@@ -2085,7 +2242,7 @@ void CTFPaintMap::Think( void )
 					}
 					// The player is not where the decal goes. If this step also
 					// reached a brush or static prop, fall through and stamp that.
-					if ( !TFPaint_TraceIsDecalSurface( tr, false ) )
+					if ( !TFPaint_TraceIsDecalSurface( tr, false, bCoatWater ) )
 					{
 						Vector push = m_vecBlobVel[i];
 						if ( push.NormalizeInPlace() < 0.1f )
@@ -2130,7 +2287,7 @@ void CTFPaintMap::Think( void )
 
 		if ( tr.fraction < 1.f )
 		{
-			if ( TFPaint_TraceIsDecalSurface( tr, false ) )
+			if ( TFPaint_TraceIsDecalSurface( tr, false, bCoatWater ) )
 			{
 				int team = ( packed >> 4 ) & 0x0F;
 				int type = ( packed & 0x0F ) - 1;
@@ -2155,6 +2312,7 @@ void CTFPaintMap::Think( void )
 	}
 
 	ThinkCoats();
+	ThinkWater();
 	ThinkPropulsionSlip();
 	ThinkPropulsionCoats();
 	TFPaint_ThinkPropSolids();
@@ -2179,21 +2337,41 @@ void CTFPaintMap::AddTimedCoat( const Vector &pos, const Vector &normal, int typ
 		reach = 48.f;
 	if ( reach > 160.f )
 		reach = 160.f;
-	if ( !TFPaint_ResolveDecalSurface( pos, n, reach, false, stampPos, stampN ) )
+	if ( !TFPaint_ResolveDecalSurface( pos, n, reach, false, stampPos, stampN, type == FIFTH_POWER || type == SIXTH_POWER ) )
 		return;
 
-	if ( m_ChemCoats.Count() >= 24 )
+	bool bOnWater = false;
+	if ( type == FIFTH_POWER || type == SIXTH_POWER )
 	{
-		RemoveCoat( 0 );
+		Vector waterPos, waterN;
+		if ( TFPaint_LiftOntoWater( stampPos, 512.f, waterPos, waterN ) )
+		{
+			stampPos = waterPos;
+			stampN = waterN;
+			bOnWater = true;
+		}
+		else
+		{
+			if ( stampN.z < 0.f )
+				stampN = -stampN;
+			bOnWater = TFPaint_IsWaterSurface( stampPos, stampN );
+		}
 	}
+
+	EnsureCoatRoom();
 
 	ChemCoat_t coat;
 	coat.pos = stampPos;
+	coat.normal = stampN;
 	coat.radius = radius;
 	coat.die = gpGlobals->curtime + lifetime;
+	coat.nextBurn = 0.f;
 	coat.type = type;
+	coat.nFlames = 0;
 	coat.nitric = bNitric;
+	coat.grease = ( type == SIXTH_POWER );
 	coat.ignited = false;
+	coat.onWater = bOnWater;
 	coat.owner = pOwner;
 	coat.fx = NULL;
 	m_ChemCoats.AddToTail( coat );
@@ -2214,39 +2392,331 @@ void CTFPaintMap::EraseCoatsNear( const Vector &pos, float radius )
 	EraseSphere( pos, radius );
 }
 
+static bool TFPaint_PointSubmerged( const Vector &pos )
+{
+	return ( enginetrace->GetPointContents( pos ) & MASK_WATER ) != 0;
+}
+
+extern ConVar tf_paint_luxel;
+
+static int s_nPaintFlames = 0;
+
+class CPaintLuxelFlame : public CBaseEntity
+{
+	DECLARE_CLASS( CPaintLuxelFlame, CBaseEntity );
+public:
+	CPaintLuxelFlame() : m_bCounted( false ) {}
+
+	virtual void Spawn( void )
+	{
+		BaseClass::Spawn();
+		SetMoveType( MOVETYPE_NONE );
+		SetSolid( SOLID_NONE );
+		AddEffects( EF_NODRAW );
+		const float box = 12.f;
+		UTIL_SetSize( this, Vector( -box, -box, 0.f ), Vector( box, box, 48.f ) );
+		m_bCounted = true;
+		++s_nPaintFlames;
+		QAngle ang = GetAbsAngles();
+		DispatchParticleEffect( "new_flame", PATTACH_ABSORIGIN_FOLLOW, this, -1, false );
+		SetAbsAngles( ang );
+	}
+
+	virtual void UpdateOnRemove( void )
+	{
+		if ( m_bCounted )
+		{
+			m_bCounted = false;
+			if ( s_nPaintFlames > 0 )
+				--s_nPaintFlames;
+		}
+		BaseClass::UpdateOnRemove();
+	}
+
+	virtual int UpdateTransmitState( void )
+	{
+		return SetTransmitState( FL_EDICT_DONTSEND );
+	}
+
+private:
+	bool m_bCounted;
+};
+
+LINK_ENTITY_TO_CLASS( tf_paint_flame, CPaintLuxelFlame );
+
+static void TFPaint_CollectLuxels( const Vector &pos, const Vector &normal, float radius, CUtlVector< Vector > &out )
+{
+	out.RemoveAll();
+	float luxel = tf_paint_luxel.GetFloat();
+	if ( luxel < 8.f )
+		luxel = 8.f;
+	if ( luxel > 64.f )
+		luxel = 64.f;
+
+	Vector n = normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		n.Init( 0.f, 0.f, 1.f );
+
+	Vector up( 0.f, 0.f, 1.f );
+	if ( fabsf( n.z ) > 0.9f )
+		up.Init( 0.f, 1.f, 0.f );
+	Vector tangent = CrossProduct( up, n );
+	VectorNormalize( tangent );
+	Vector bitangent = CrossProduct( n, tangent );
+
+	const float planeU = DotProduct( pos, tangent );
+	const float planeV = DotProduct( pos, bitangent );
+	const int iu = (int)floorf( planeU / luxel );
+	const int iv = (int)floorf( planeV / luxel );
+	int radCells = (int)ceilf( radius / luxel );
+	if ( radCells < 1 )
+		radCells = 1;
+
+	int budget = 256 - s_nPaintFlames;
+	if ( budget < 1 )
+		return;
+	if ( budget > 96 )
+		budget = 96;
+
+	int step = 1;
+	const float area = 3.1416f * radius * radius;
+	const float cellArea = luxel * luxel;
+	if ( cellArea > 1.f && area / cellArea > (float)budget )
+	{
+		step = (int)ceilf( sqrtf( ( area / cellArea ) / (float)budget ) );
+		if ( step < 1 )
+			step = 1;
+	}
+
+	for ( int y = -radCells; y <= radCells; y += step )
+	{
+		for ( int x = -radCells; x <= radCells; x += step )
+		{
+			const float cx = ( iu + x ) + 0.5f;
+			const float cy = ( iv + y ) + 0.5f;
+			const float dx = cx * luxel - planeU;
+			const float dy = cy * luxel - planeV;
+			if ( dx * dx + dy * dy > radius * radius )
+				continue;
+			out.AddToTail( pos + tangent * dx + bitangent * dy + n * 6.f );
+			if ( out.Count() >= budget )
+				return;
+		}
+	}
+}
+
+static bool TFPaint_FlameHits( CBaseEntity *pEnt, CBaseEntity *pFlame )
+{
+	if ( !pEnt || !pFlame )
+		return false;
+	const Vector c = pFlame->GetAbsOrigin();
+	const Vector p = pEnt->WorldSpaceCenter();
+	if ( fabsf( p.x - c.x ) > 28.f || fabsf( p.y - c.y ) > 28.f )
+		return false;
+	if ( p.z < c.z - 24.f || p.z > c.z + 72.f )
+		return false;
+	return true;
+}
+
+void CTFPaintMap::EnsureCoatRoom( void )
+{
+	if ( m_ChemCoats.Count() >= 64 )
+		RemoveCoat( 0 );
+}
+
+void CTFPaintMap::AddGreaseCoat( const Vector &pos, const Vector &normal, float radius, float lifetime, CBaseEntity *pOwner, bool bOnWater )
+{
+	for ( int i = 0; i < m_ChemCoats.Count(); ++i )
+	{
+		ChemCoat_t &old = m_ChemCoats[i];
+		if ( !old.grease || old.onWater != bOnWater )
+			continue;
+		if ( old.pos.DistToSqr( pos ) > 48.f * 48.f )
+			continue;
+		if ( lifetime > 0.f )
+		{
+			const float die = gpGlobals->curtime + lifetime;
+			if ( old.die <= 0.f || die > old.die )
+				old.die = die;
+		}
+		if ( radius > old.radius )
+			old.radius = radius;
+		return;
+	}
+
+	EnsureCoatRoom();
+	ChemCoat_t coat;
+	coat.pos = pos;
+	coat.normal = normal;
+	coat.radius = radius;
+	coat.die = ( lifetime > 0.f ) ? gpGlobals->curtime + lifetime : 0.f;
+	coat.nextBurn = 0.f;
+	coat.type = SIXTH_POWER;
+	coat.nFlames = 0;
+	coat.nitric = false;
+	coat.grease = true;
+	coat.ignited = false;
+	coat.onWater = bOnWater;
+	coat.owner = pOwner;
+	coat.fx = NULL;
+	m_ChemCoats.AddToTail( coat );
+}
+
+void CTFPaintMap::ClearCoatFlames( ChemCoat_t &coat )
+{
+	for ( int i = 0; i < coat.nFlames; ++i )
+	{
+		if ( coat.flames[i].Get() )
+			UTIL_Remove( coat.flames[i] );
+		coat.flames[i] = NULL;
+	}
+	coat.nFlames = 0;
+	if ( coat.fx.Get() )
+	{
+		UTIL_Remove( coat.fx );
+		coat.fx = NULL;
+	}
+}
+
+void CTFPaintMap::ClearDebuffCoat( CBaseEntity *pEnt )
+{
+	if ( !pEnt )
+		return;
+	const int idx = pEnt->entindex();
+	if ( idx <= 0 )
+		return;
+	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
+	for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
+	{
+		if ( m_nCoatEnt[i] != idx || m_flCoatDie[i] <= gpGlobals->curtime )
+			continue;
+		const int gel = m_nCoatType[i];
+		if ( gel == SPEED_POWER && pPlayer && pPlayer->m_Shared.InPropulsionSpeed() )
+			continue;
+		if ( gel == BOUNCE_POWER && pPlayer && pPlayer->m_Shared.HasRepulseBuff() )
+			continue;
+		m_flCoatDie.Set( i, gpGlobals->curtime );
+	}
+}
+
+void TFPaint_ClearDebuffCoat( CBaseEntity *pEnt )
+{
+	CTFPaintMap *pMap = CTFPaintMap::Get();
+	if ( pMap )
+		pMap->ClearDebuffCoat( pEnt );
+}
+
+// Puddles and coats sitting in water come off, same as a player washing off.
+void CTFPaintMap::ThinkWater( void )
+{
+	int cur = m_nStampCursor;
+	int start = ( cur > TF_PAINT_STAMP_MAX ) ? ( cur - TF_PAINT_STAMP_MAX ) : 0;
+	for ( int s = start; s < cur; ++s )
+	{
+		const int slot = s % TF_PAINT_STAMP_MAX;
+		if ( m_nStampType[slot] <= 0 )
+			continue;
+		if ( ( m_nStampType[slot] - 1 ) == NO_POWER )
+			continue;
+		if ( TFPaint_SurfaceExpired( m_flStampDie[slot] ) )
+			continue;
+		Vector n = m_vecStampNormal[slot];
+		if ( n.NormalizeInPlace() < 0.1f )
+			n.Init( 0.f, 0.f, 1.f );
+		const int gel = m_nStampType[slot] - 1;
+		// Grease and nitric are allowed to sit on the water plane.
+		if ( ( gel == FIFTH_POWER || gel == SIXTH_POWER ) && TFPaint_IsWaterSurface( m_vecStampPos[slot], n ) )
+			continue;
+		const Vector sample = m_vecStampPos[slot] + n * 8.f;
+		if ( !TFPaint_PointSubmerged( sample ) )
+			continue;
+		const Vector pos = m_vecStampPos[slot];
+		const float rad = m_flStampRadius[slot];
+		m_nStampType.Set( slot, 0 );
+		m_flStampDie.Set( slot, gpGlobals->curtime );
+		EraseSphere( pos, rad );
+	}
+
+	for ( int i = m_ChemCoats.Count() - 1; i >= 0; --i )
+	{
+		ChemCoat_t &coat = m_ChemCoats[i];
+		if ( coat.onWater )
+		{
+			if ( !TFPaint_IsWaterSurface( coat.pos, coat.normal ) )
+				RemoveCoat( i );
+			continue;
+		}
+		Vector n = coat.normal;
+		if ( n.NormalizeInPlace() < 0.1f )
+			n.Init( 0.f, 0.f, 1.f );
+		if ( TFPaint_PointSubmerged( coat.pos + n * 8.f ) )
+			RemoveCoat( i );
+	}
+
+	for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
+	{
+		if ( m_nCoatEnt[i] <= 0 || m_flCoatDie[i] <= gpGlobals->curtime )
+			continue;
+		CBaseEntity *pEnt = UTIL_EntityByIndex( m_nCoatEnt[i] );
+		if ( !pEnt )
+			continue;
+		if ( !TFPaint_PointSubmerged( pEnt->WorldSpaceCenter() ) )
+			continue;
+		m_flCoatDie.Set( i, gpGlobals->curtime );
+		CTFPlayer *pPlayer = ToTFPlayer( pEnt );
+		if ( pPlayer )
+		{
+			pPlayer->m_Shared.WashChemicalBuffs();
+			pPlayer->m_Shared.WashChemicalDebuffs();
+		}
+	}
+
+	for ( int o = 0; o < IBaseObjectAutoList::AutoList().Count(); ++o )
+	{
+		CBaseObject *pObj = static_cast< CBaseObject * >( IBaseObjectAutoList::AutoList()[o] );
+		if ( !pObj || pObj->IsCarried() )
+			continue;
+		if ( TFPaint_PointSubmerged( pObj->WorldSpaceCenter() ) || TFPaint_PointSubmerged( pObj->GetAbsOrigin() + Vector( 0.f, 0.f, 8.f ) ) )
+			pObj->ClearLubricant();
+	}
+}
+
 void CTFPaintMap::RemoveCoat( int index )
 {
 	if ( index < 0 || index >= m_ChemCoats.Count() )
 		return;
-	if ( m_ChemCoats[index].fx.Get() )
-		UTIL_Remove( m_ChemCoats[index].fx );
+	ClearCoatFlames( m_ChemCoats[index] );
 	EraseSphere( m_ChemCoats[index].pos, m_ChemCoats[index].radius );
 	m_ChemCoats.Remove( index );
 }
 
 void CTFPaintMap::IgniteCoat( ChemCoat_t &coat )
 {
-	if ( !coat.nitric || coat.ignited )
+	if ( coat.ignited || ( !coat.nitric && !coat.grease ) )
 		return;
 
 	coat.ignited = true;
-	// Gas passer clouds last TF_GAS_LIFETIME. Don't cut a fresh puddle short,
-	// but a hit in the last moment still has to show fire.
-	if ( coat.die < gpGlobals->curtime + 1.f )
+	// Don't cut a fresh puddle short, but a hit in the last moment still burns.
+	if ( coat.die > 0.f && coat.die < gpGlobals->curtime + 1.f )
 		coat.die = gpGlobals->curtime + 1.f;
 
-	const Vector vecFire = coat.pos + Vector( 0.f, 0.f, 8.f );
+	const Vector vecFire = coat.pos + coat.normal * 8.f;
 	DispatchParticleEffect( "pyro_blast", vecFire, vec3_angle );
-	CParticleSystem *pFx = (CParticleSystem *)CreateEntityByName( "info_particle_system" );
-	if ( pFx )
+
+	CUtlVector< Vector > cells;
+	TFPaint_CollectLuxels( coat.pos, coat.normal, coat.radius, cells );
+	QAngle ang;
+	VectorAngles( coat.normal, ang );
+	coat.nFlames = 0;
+	for ( int i = 0; i < cells.Count() && coat.nFlames < 96; ++i )
 	{
-		pFx->KeyValue( "effect_name", "burningplayer_corpse" );
-		pFx->KeyValue( "start_active", "1" );
-		pFx->SetAbsOrigin( vecFire );
-		DispatchSpawn( pFx );
-		pFx->Activate();
-		pFx->StartParticleSystem();
-		coat.fx = pFx;
+		if ( s_nPaintFlames >= 256 )
+			break;
+		CBaseEntity *pFlame = CBaseEntity::Create( "tf_paint_flame", cells[i], ang, this );
+		if ( !pFlame )
+			continue;
+		coat.flames[coat.nFlames] = pFlame;
+		++coat.nFlames;
 	}
 
 	CPASAttenuationFilter sndFilter( vecFire, SNDLVL_NORM );
@@ -2258,6 +2728,96 @@ void CTFPaintMap::IgniteCoat( ChemCoat_t &coat )
 	EmitSound( sndFilter, entindex(), ep );
 }
 
+void CTFPaintMap::BurnCoat( ChemCoat_t &coat )
+{
+	if ( gpGlobals->curtime < coat.nextBurn )
+		return;
+	// One flamethrower tick, shared by every luxel of this puddle.
+	coat.nextBurn = gpGlobals->curtime + 0.075f;
+
+	CBaseEntity *pAttacker = coat.owner.Get();
+	if ( !pAttacker )
+		pAttacker = this;
+	const int team = pAttacker->GetTeamNumber();
+	const float r2 = coat.radius * coat.radius;
+
+	for ( int p = 1; p <= gpGlobals->maxClients; ++p )
+	{
+		CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( p ) );
+		if ( !pPlayer || !pPlayer->IsAlive() )
+			continue;
+		if ( pPlayer->GetTeamNumber() == team )
+			continue;
+		if ( pPlayer->m_Shared.IsInvulnerable() )
+			continue;
+
+		bool bHit = false;
+		if ( coat.nFlames <= 0 )
+		{
+			bHit = pPlayer->GetAbsOrigin().DistToSqr( coat.pos ) <= r2
+				|| pPlayer->WorldSpaceCenter().DistToSqr( coat.pos ) <= r2;
+		}
+		else
+		{
+			for ( int f = 0; f < coat.nFlames; ++f )
+			{
+				if ( TFPaint_FlameHits( pPlayer, coat.flames[f].Get() ) )
+				{
+					bHit = true;
+					break;
+				}
+			}
+		}
+		if ( !bHit )
+			continue;
+
+		CTakeDamageInfo info( this, pAttacker, 13.f, DMG_BURN | DMG_PREVENT_PHYSICS_FORCE );
+		info.SetDamageCustom( TF_DMG_CUSTOM_BURNING );
+		pPlayer->TakeDamage( info );
+		if ( !pPlayer->IsAlive() )
+			continue;
+		CTFPlayer *pOwner = ToTFPlayer( pAttacker );
+		pPlayer->m_Shared.Burn( pOwner, NULL, 0.4f );
+		if ( coat.nitric && pOwner )
+			pPlayer->m_Shared.NoteNitricBurnAssist( pOwner );
+	}
+
+	for ( int o = 0; o < IBaseObjectAutoList::AutoList().Count(); ++o )
+	{
+		CBaseObject *pObj = static_cast< CBaseObject * >( IBaseObjectAutoList::AutoList()[o] );
+		if ( !pObj || !pObj->IsAlive() || pObj->IsPlacing() || pObj->IsCarried() )
+			continue;
+		if ( pObj->m_takedamage == DAMAGE_NO )
+			continue;
+		if ( pObj->GetTeamNumber() == team )
+			continue;
+
+		bool bHit = false;
+		if ( coat.nFlames <= 0 )
+		{
+			bHit = pObj->GetAbsOrigin().DistToSqr( coat.pos ) <= r2
+				|| pObj->WorldSpaceCenter().DistToSqr( coat.pos ) <= r2;
+		}
+		else
+		{
+			for ( int f = 0; f < coat.nFlames; ++f )
+			{
+				if ( TFPaint_FlameHits( pObj, coat.flames[f].Get() ) )
+				{
+					bHit = true;
+					break;
+				}
+			}
+		}
+		if ( !bHit )
+			continue;
+
+		CTakeDamageInfo info( this, pAttacker, 13.f, DMG_BURN | DMG_PREVENT_PHYSICS_FORCE );
+		info.SetDamageCustom( TF_DMG_CUSTOM_BURNING );
+		pObj->TakeDamage( info );
+	}
+}
+
 void CTFPaintMap::IgniteNitricSegment( const Vector &start, const Vector &end )
 {
 	const Vector seg = end - start;
@@ -2265,7 +2825,7 @@ void CTFPaintMap::IgniteNitricSegment( const Vector &start, const Vector &end )
 	for ( int i = 0; i < m_ChemCoats.Count(); ++i )
 	{
 		ChemCoat_t &coat = m_ChemCoats[i];
-		if ( !coat.nitric || coat.ignited )
+		if ( ( !coat.nitric && !coat.grease ) || coat.ignited )
 			continue;
 
 		float t = 0.f;
@@ -2292,7 +2852,7 @@ void CTFPaintMap::IgniteNitricAt( const Vector &pos, float extra )
 	for ( int i = 0; i < m_ChemCoats.Count(); ++i )
 	{
 		ChemCoat_t &coat = m_ChemCoats[i];
-		if ( !coat.nitric || coat.ignited )
+		if ( ( !coat.nitric && !coat.grease ) || coat.ignited )
 			continue;
 		const float lim = coat.radius + extra;
 		if ( coat.pos.DistToSqr( pos ) > lim * lim )
@@ -2309,13 +2869,13 @@ void CTFPaintMap::ThinkCoats( void )
 	for ( int i = m_ChemCoats.Count() - 1; i >= 0; --i )
 	{
 		ChemCoat_t &coat = m_ChemCoats[i];
-		if ( gpGlobals->curtime >= coat.die )
+		if ( coat.die > 0.f && gpGlobals->curtime >= coat.die )
 		{
 			RemoveCoat( i );
 			continue;
 		}
 
-		if ( !coat.nitric )
+		if ( !coat.nitric && !coat.grease )
 			continue;
 
 		const float r2 = coat.radius * coat.radius;
@@ -2334,30 +2894,10 @@ void CTFPaintMap::ThinkCoats( void )
 		if ( bIgnite && !coat.ignited )
 			IgniteCoat( coat );
 
-		// Unlit nitric does nothing to someone who walks onto it.
-		// Lit nitric only sets them on fire. It does not apply the gas condition.
 		if ( !coat.ignited )
 			continue;
 
-		CTFPlayer *pOwner = ToTFPlayer( coat.owner.Get() );
-		for ( int p = 1; p <= gpGlobals->maxClients; ++p )
-		{
-			CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( p ) );
-			if ( !pPlayer || !pPlayer->IsAlive() )
-				continue;
-			if ( pPlayer->GetAbsOrigin().DistToSqr( coat.pos ) > r2 )
-				continue;
-			if ( pOwner && pPlayer->GetTeamNumber() == pOwner->GetTeamNumber() )
-				continue;
-			if ( pPlayer->m_Shared.IsInvulnerable() )
-				continue;
-			if ( pPlayer->m_Shared.InCond( TF_COND_BURNING ) )
-				continue;
-
-			// Same afterburn the gas passer uses when its coat is lit (TF_GAS_AFTERBURN_RATE).
-			pPlayer->m_Shared.Burn( pOwner ? pOwner : pPlayer, NULL, 10.f );
-			pPlayer->m_Shared.NoteNitricBurnAssist( pOwner );
-		}
+		BurnCoat( coat );
 	}
 }
 
@@ -3135,6 +3675,8 @@ static void ThinkPropulsionSlip( void )
 	{
 		PropulsionSlip_t &rec = s_PropulsionSlip[i];
 		CBaseEntity *pEnt = rec.ent.Get();
+		if ( pEnt && ( enginetrace->GetPointContents( pEnt->WorldSpaceCenter() ) & MASK_WATER ) )
+			rec.until = gpGlobals->curtime;
 		if ( !pEnt || gpGlobals->curtime >= rec.until )
 		{
 			PropulsionRestoreSlip( rec );
@@ -3182,6 +3724,7 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 			break;
 		}
 	}
+	const bool bShove = ( slot < 0 ) || ( gpGlobals->curtime >= s_PropulsionSlip[slot].until );
 	if ( slot < 0 )
 	{
 		PropulsionSlip_t rec;
@@ -3206,6 +3749,25 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 			pPhys->Wake();
 		rec.applied = true;
 	}
+
+	// One shove per coat. A refresh while it is still slippery does not shove again.
+	if ( bShove && pPhys && pPhys->IsMoveable() && !( pPhys->GetGameFlags() & FVPHYSICS_PLAYER_HELD ) )
+	{
+		Vector dir( RandomFloat( -1.f, 1.f ), RandomFloat( -1.f, 1.f ), RandomFloat( 0.15f, 0.55f ) );
+		if ( dir.LengthSqr() < 0.01f )
+			dir.Init( 1.f, 0.f, 0.25f );
+		VectorNormalize( dir );
+		Vector vel;
+		AngularImpulse ang;
+		pPhys->GetVelocity( &vel, &ang );
+		vel += dir * tf_paint_propulsion_force.GetFloat();
+		ang.x += RandomFloat( -90.f, 90.f );
+		ang.y += RandomFloat( -90.f, 90.f );
+		ang.z += RandomFloat( -90.f, 90.f );
+		pPhys->Wake();
+		pPhys->SetVelocity( &vel, &ang );
+	}
+	TFPaint_MakePropPlayerSolid( pEnt );
 	return true;
 }
 
@@ -3537,9 +4099,10 @@ void CPaintSphere::Paint( void )
 	for ( int i = 0; i < 6; ++i )
 	{
 		trace_t tr;
+		const bool bWater = ( m_nPaintType == FIFTH_POWER || m_nPaintType == SIXTH_POWER );
 		TFPaint_TraceThrough( GetAbsOrigin(), GetAbsOrigin() + dirs[i] * m_flRad,
-			Vector( -2, -2, -2 ), Vector( 2, 2, 2 ), tr );
-		if ( TFPaint_TraceIsDecalSurface( tr, false ) )
+			Vector( -2, -2, -2 ), Vector( 2, 2, 2 ), tr, bWater );
+		if ( TFPaint_TraceIsDecalSurface( tr, false, bWater ) )
 		{
 			if ( m_nPaintType == NO_POWER )
 				TFPaint_EraseSphere( tr.endpos, rad );

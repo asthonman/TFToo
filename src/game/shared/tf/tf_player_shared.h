@@ -526,6 +526,12 @@ public:
 	// Glue gun. Absolute gpGlobals->curtime. Half move, fire, reload, and switch. No jump.
 	void	AddGlue( float flSeconds, CBaseEntity *pProvider = NULL );
 	bool	InGlue( void ) const;
+	// Water, Jarate, and Mad Milk. Grease, glue, ice, nitric, poison, wet,
+	// and an enemy repulsion coat. Allied speed and a Brick's bounce buff stay.
+	void	WashChemicalDebuffs( void );
+	// Water only. It is not on a team, so propulsion, repulsion, salve,
+	// power putty, lubricant, and a gel speed boost come off too.
+	void	WashChemicalBuffs( void );
 	// Repulsion gel on this body. Absolute gpGlobals->curtime.
 	// bBuff is a friendly coat on a Brick: higher jump, harder shove, and
 	// enemy shots that bounce off them change teams.
@@ -548,7 +554,8 @@ public:
 	void	SetChemJetting( bool bJetting ) { m_bChemJetting = bJetting; }
 	// Allied grease or propulsion underfoot. The whoosh is TF_COND_SPEED_BOOST,
 	// which other weapons also apply, so the painter is stored here instead.
-	void	NoteGelMoveBuff( CBaseEntity *pProvider, float flSeconds );
+	// bGrease keeps the Madcap's grease assist apart from the chemist's propulsion.
+	void	NoteGelMoveBuff( CBaseEntity *pProvider, float flSeconds, bool bGrease );
 	void	ChemSelect( int slot );
 	void	ChemSelectLast( void );
 	void	ChemBeginBrew( int slot );
@@ -1191,10 +1198,12 @@ private:
 	EHANDLE	m_hIceProvider;
 	EHANDLE	m_hPropulsionProvider;
 	EHANDLE	m_hGreaseProvider;
+	EHANDLE	m_hGreaseBuffProvider;
 	EHANDLE	m_hGlueProvider;
 	EHANDLE	m_hRepulseProvider;
 	EHANDLE	m_hWetProvider;
 	EHANDLE	m_hMoveBuffProvider;
+	float	m_flGreaseBuffUntil;
 	float	m_flMoveBuffUntil;
 	// Nitric is consumed when a hit lights it. The painter still assists for that burn.
 	float	m_flNitricAssistUntil;

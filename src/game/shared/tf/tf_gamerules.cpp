@@ -7388,6 +7388,12 @@ float CTFGameRules::ApplyOnDamageAliveModifyRules( const CTakeDamageInfo &info, 
 
 		if ( !iPierceResists )
 		{
+			// Guard Dog shield resists live on the melee, but only apply while
+			// The Collar is worn. Inverse of the old boot speed check, which
+			// required a shield. Charge stats on the melee are not gated.
+			int iCollar = 0;
+			CALL_ATTRIB_HOOK_INT_ON_OTHER( pVictim, iCollar, guarddog_collar );
+
 			// Reduce only the crit portion of the damage with crit resist
 			bool bCrit = ( info.GetDamageType() & DMG_CRITICAL ) > 0;
 			if ( bCrit )
@@ -7400,6 +7406,8 @@ float CTFGameRules::ApplyOnDamageAliveModifyRules( const CTakeDamageInfo &info, 
 			if ( info.GetDamageType() & (DMG_BURN|DMG_IGNITE) )
 			{
 				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pVictim, flDamageBase, mult_dmgtaken_from_fire );
+				if ( iCollar )
+					CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pVictim, flDamageBase, mult_dmgtaken_from_fire_bootsrequired );
 				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pVictim->GetActiveWeapon(), flDamageBase, mult_dmgtaken_from_fire_active );
 
 				// Check for medic resist
@@ -7424,6 +7432,8 @@ float CTFGameRules::ApplyOnDamageAliveModifyRules( const CTakeDamageInfo &info, 
 				if ( bReduceBlast )
 				{
 					CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pVictim, flDamageBase, mult_dmgtaken_from_explosions );
+					if ( iCollar )
+						CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pVictim, flDamageBase, mult_dmgtaken_from_explosions_bootsrequired );
 
 					// Check for medic resist
 					outParams.bPlayDamageReductionSound = CheckMedicResist( TF_COND_MEDIGUN_SMALL_BLAST_RESIST, TF_COND_MEDIGUN_UBER_BLAST_RESIST, pVictim, flRawDamage, flDamageBase, bCrit, flDamageBonus );
@@ -15625,7 +15635,9 @@ void CTFGameRules::ClientCommandKeyValues( edict_t *pEntity, KeyValues *pKeyValu
 			if ( pLoadoutKV && pTFPlayer->Inventory() )
 			{
 				pTFPlayer->Inventory()->RememberAndApplyLocalLoadout( pLoadoutKV );
-				pTFPlayer->CheckInstantLoadoutRespawn();
+				// The client sends this only when tf_respawn_on_loadoutchanges is on.
+				if ( pKeyValues->GetInt( "respawn" ) )
+					pTFPlayer->CheckInstantLoadoutRespawn();
 			}
 		}
 		else

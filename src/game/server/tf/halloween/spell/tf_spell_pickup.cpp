@@ -46,6 +46,23 @@ void CSpellPickup::Precache( void )
 bool CSpellPickup::MyTouch( CBasePlayer *pPlayer )
 {
 	CTFPlayer *pTFPlayer = ToTFPlayer( pPlayer );
+	if ( pTFPlayer && pTFPlayer->IsPlayerClass( TF_CLASS_WITCH ) )
+	{
+		// Mana, not a rolled spell. A full bar cannot take the book.
+		if ( pTFPlayer->m_Shared.GetSpyCloakMeter() >= 100.f )
+			return false;
+
+		const float flAdd = ( m_nTier > 0 ) ? 100.f : 50.f;
+		pTFPlayer->m_Shared.AddToSpyCloakMeter( flAdd, true );
+		if ( pTFPlayer->m_Shared.GetSpyCloakMeter() > 0.f )
+			pTFPlayer->m_Shared.SetWitchManaExhausted( false );
+
+		CSingleUserRecipientFilter filter( pPlayer );
+		const char *pszSoundName = ( m_nTier > 0 ) ? "Halloween.spell_pickup_rare" : "Halloween.spell_pickup";
+		EmitSound( filter, entindex(), pszSoundName );
+		return true;
+	}
+
 	if ( pTFPlayer )
 	{
 		CTFSpellBook *pSpellBook = dynamic_cast< CTFSpellBook* >( pTFPlayer->GetEntityForLoadoutSlot( LOADOUT_POSITION_ACTION ) );
@@ -69,8 +86,11 @@ bool CSpellPickup::ItemCanBeTouchedByPlayer( CBasePlayer *pPlayer )
 	if ( IsDisabled() )
 		return false;
 
-	// Dont let them pick up new spells if they already have a spell unless its a tier 1 spell
 	CTFPlayer *pTFPlayer = ToTFPlayer( pPlayer );
+	if ( pTFPlayer && pTFPlayer->IsPlayerClass( TF_CLASS_WITCH ) )
+		return pTFPlayer->m_Shared.GetSpyCloakMeter() < 100.f;
+
+	// Dont let them pick up new spells if they already have a spell unless its a tier 1 spell
 	if ( pTFPlayer && m_nTier == 0 )
 	{
 		CTFSpellBook *pSpellBook = dynamic_cast< CTFSpellBook* >( pTFPlayer->GetEntityForLoadoutSlot( LOADOUT_POSITION_ACTION ) );

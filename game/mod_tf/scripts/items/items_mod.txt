@@ -77,6 +77,58 @@
 			"hidden"				"0"
 			"stored_as_integer"		"0"
 		}
+		"b8"
+		{
+			"name"					"dmg taken from fire reduced boots required"
+			"attribute_class"		"mult_dmgtaken_from_fire_bootsrequired"
+			"description_string"	"#Attrib_DmgTaken_From_Fire_Reduced_BootsRequired"
+			"description_format"	"value_is_inverted_percentage"
+			"effect_type"			"positive"
+			"armory_desc"			"on_wearer"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
+		"b9"
+		{
+			"name"					"dmg taken from blast reduced boots required"
+			"attribute_class"		"mult_dmgtaken_from_explosions_bootsrequired"
+			"description_string"	"#Attrib_DmgTaken_From_Blast_Reduced_BootsRequired"
+			"description_format"	"value_is_inverted_percentage"
+			"effect_type"			"positive"
+			"armory_desc"			"on_wearer"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
+		"b10"
+		{
+			"name"					"guarddog collar"
+			"attribute_class"		"guarddog_collar"
+			"description_format"	"value_is_additive"
+			"hidden"				"1"
+			"stored_as_integer"		"0"
+		}
+		"b11"
+		{
+			"name"					"charge impact damage increased on wearer"
+			"attribute_class"		"charge_impact_damage"
+			"description_string"	"#Attrib_ChargeImpactDamageIncreased"
+			"description_format"	"value_is_percentage"
+			"effect_type"			"positive"
+			"armory_desc"			"on_wearer"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
+		"b12"
+		{
+			"name"					"charge recharge rate increased on wearer"
+			"attribute_class"		"charge_recharge_rate"
+			"description_string"	"#Attrib_ChargeRechargeRateIncreased"
+			"description_format"	"value_is_percentage"
+			"effect_type"			"positive"
+			"armory_desc"			"on_wearer"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
 	}
 	"items"
 	{

@@ -682,6 +682,9 @@ static bool ObjectQueryGel( const CBaseObject *pObj, int type, bool bAllyOnly )
 {
 	if ( !pObj )
 		return false;
+	// Grease floating on water only burns. It does not speed the building.
+	if ( type == SIXTH_POWER && TFPaint_IsWaterSurface( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ) ) )
+		return false;
 	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( pObj->GetAbsOrigin(), type, 72.f );
 	if ( feet.found && ( !bAllyOnly || feet.team == pObj->GetTeamNumber() ) )
 		return true;
@@ -730,6 +733,9 @@ bool CBaseObject::HasAnySpeedGel( void ) const
 bool CBaseObject::HasEnemyGrease( void ) const
 {
 	// A coat from the other team. Allied grease does not count.
+	// Grease on the water under the building does not ice it.
+	if ( TFPaint_IsWaterSurface( GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ) ) )
+		return false;
 	TFPaintStampInfo_t feet = TFPaint_QueryStampInfo( GetAbsOrigin(), SIXTH_POWER, 72.f );
 	if ( feet.found && feet.team != GetTeamNumber() )
 		return true;
@@ -910,6 +916,11 @@ void CBaseObject::ApplyLubricant( int team, float duration )
 		return;
 	m_flLubricantUntil = until;
 	m_iLubricantTeam = team;
+}
+
+void CBaseObject::ClearLubricant( void )
+{
+	m_flLubricantUntil = 0.f;
 }
 
 void CBaseObject::NoteEnemyRepulse( int team, float die )

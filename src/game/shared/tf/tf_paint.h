@@ -115,11 +115,19 @@ void TFPaint_EraseSphere( const Vector &pos, float radius );
 void TFPaint_PlaySound( CBaseEntity *pEnt, const char *pszSound );
 
 // Timed chemist coats. Repulsion is BOUNCE_POWER. Nitric fluid is FIFTH_POWER.
+// Grease and nitric are the only gels that stick to a water surface.
 void TFPaint_AddTimedCoat( const Vector &pos, const Vector &normal, int type, float radius, float lifetime, bool bNitric, CBaseEntity *pOwner );
 void TFPaint_EraseCoatsNear( const Vector &pos, float radius );
+// Drop a debuff coat on this player. Allied propulsion speed and a Brick's
+// repulsion buff are left alone.
+void TFPaint_ClearDebuffCoat( CBaseEntity *pEnt );
 void TFPaint_IgniteNitricSegment( const Vector &start, const Vector &end );
-// Any impact (bullet, projectile, melee, blast) within extra units of a nitric coat lights it.
+// Any impact (bullet, projectile, melee, blast) within extra units of a nitric
+// or grease puddle lights it.
 void TFPaint_IgniteNitricAt( const Vector &pos, float extra );
+
+// True when pos sits on a water plane: water just under it, air just over it.
+bool TFPaint_IsWaterSurface( const Vector &pos, const Vector &normal );
 
 #ifdef GAME_DLL
 // Brushes and static props only. Players, dynamic props, and func_brush are skipped.
@@ -139,6 +147,13 @@ bool TFPaint_IsRepulsionCoated( CBaseEntity *pEnt );
 // Propulsion or repulsion gel on this entity, or on an owner/parent (weapons,
 // cosmetics, viewmodels). type is SPEED_POWER or BOUNCE_POWER. team is the painter.
 bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team );
+
+#ifdef CLIENT_DLL
+// One disc at a time. The puddle material's PaintColor proxy reads this
+// because every puddle shares one material.
+void TFPaint_SetProxyColor( int r, int g, int b );
+void TFPaint_ClearProxyColor( void );
+#endif
 
 // Bounce pProj off a coated body. Returns false if pHit is not coated or the
 // projectile is already leaving. A miss still means "do not apply the hit."

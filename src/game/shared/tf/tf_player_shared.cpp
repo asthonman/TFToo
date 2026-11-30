@@ -914,10 +914,12 @@ CTFPlayerShared::CTFPlayerShared()
 	m_hIceProvider = NULL;
 	m_hPropulsionProvider = NULL;
 	m_hGreaseProvider = NULL;
+	m_hGreaseBuffProvider = NULL;
 	m_hGlueProvider = NULL;
 	m_hRepulseProvider = NULL;
 	m_hWetProvider = NULL;
 	m_hMoveBuffProvider = NULL;
+	m_flGreaseBuffUntil = 0.f;
 	m_flMoveBuffUntil = 0.f;
 	m_flNitricAssistUntil = 0.f;
 	m_flSalveBonusFraction = 0.f;
@@ -1020,10 +1022,12 @@ CTFPlayerShared::CTFPlayerShared()
 	m_hIceProvider = NULL;
 	m_hPropulsionProvider = NULL;
 	m_hGreaseProvider = NULL;
+	m_hGreaseBuffProvider = NULL;
 	m_hGlueProvider = NULL;
 	m_hRepulseProvider = NULL;
 	m_hWetProvider = NULL;
 	m_hMoveBuffProvider = NULL;
+	m_flGreaseBuffUntil = 0.f;
 	m_flMoveBuffUntil = 0.f;
 	m_flNitricAssistUntil = 0.f;
 #endif
@@ -1158,21 +1162,26 @@ void CTFPlayerShared::AddRepulseGel( float flSeconds, bool bBuff, CBaseEntity *p
 #endif
 }
 
-void CTFPlayerShared::NoteGelMoveBuff( CBaseEntity *pProvider, float flSeconds )
+void CTFPlayerShared::NoteGelMoveBuff( CBaseEntity *pProvider, float flSeconds, bool bGrease )
 {
 #ifdef GAME_DLL
 	if ( flSeconds <= 0.f )
 		return;
 	// The gel underfoot this tick. No painter means this surface does not assist.
-	m_hMoveBuffProvider = pProvider;
+	// Grease and propulsion linger on their own, so stepping from one to the other
+	// does not throw away the painter of the gel you just left.
+	EHANDLE &hProvider = bGrease ? m_hGreaseBuffProvider : m_hMoveBuffProvider;
+	float &flUntil = bGrease ? m_flGreaseBuffUntil : m_flMoveBuffUntil;
+	hProvider = pProvider;
 	if ( !pProvider )
 		return;
 	const float until = gpGlobals->curtime + flSeconds;
-	if ( until > m_flMoveBuffUntil )
-		m_flMoveBuffUntil = until;
+	if ( until > flUntil )
+		flUntil = until;
 #else
 	(void)pProvider;
 	(void)flSeconds;
+	(void)bGrease;
 #endif
 }
 
@@ -1562,9 +1571,10 @@ CBaseEntity *CTFPlayerShared::GetConditionProvider( ETFCond eCond ) const
 //-----------------------------------------------------------------------------
 CBaseEntity *CTFPlayerShared::GetConditionAssistFromVictim( void )
 {
-	// We only give an assist to one person.  That means this list is order
-	// sensitive, so consider how "powerful" an effect is when adding it here.
-	// Jarate, milk, mark, and gas stay ahead of chemist debuffs.
+	// One assist. Earlier entries win. Jarate, milk, mark, and gas were already
+	// in the game, so they stay ahead of anything this mod added. After that,
+	// the order is when the weapon or chemical was added. A missing provider
+	// does not eat the slot.
 	static const ETFCond nTrackedConditions[] = 
 	{
 		TF_COND_URINE,
@@ -1575,35 +1585,44 @@ CBaseEntity *CTFPlayerShared::GetConditionAssistFromVictim( void )
 
 	for ( int i = 0; i < ARRAYSIZE( nTrackedConditions ); i++ )
 	{
-		if ( InCond( nTrackedConditions[i] ) )
-			return GetConditionProvider( nTrackedConditions[i] );
+		if ( !InCond( nTrackedConditions[i] ) )
+			continue;
+
+		CBaseEntity *pPotentialProvider = GetConditionProvider( nTrackedConditions[i] );
+		if ( !pPotentialProvider || pPotentialProvider == m_pOuter )
+			continue;
+
+		return pPotentialProvider;
 	}
 
 #ifdef GAME_DLL
-	// Nitric is consumed by the hit that lights it. The painter still assists
-	// for that burn, the same way gas does. The painter is never their own assist.
-	if ( ( IsNitricCoated() || m_flNitricAssistUntil > gpGlobals->curtime ) && m_hNitricAttacker.Get() && m_hNitricAttacker.Get() != m_pOuter )
-		return m_hNitricAttacker.Get();
-
-	if ( IsPoisoned() && m_hPoisonAttacker.Get() && m_hPoisonAttacker.Get() != m_pOuter )
-		return m_hPoisonAttacker.Get();
-
-	// Slipping, or still burning because enemy grease let the fire start.
+	// Madcap grease gun. Slipping, or still burning because the slip let the fire start.
 	if ( ( InGreaseDebuff() || GreaseBurning() ) && m_hGreaseProvider.Get() && m_hGreaseProvider.Get() != m_pOuter )
 		return m_hGreaseProvider.Get();
 
-	if ( InIcePhysics() && m_hIceProvider.Get() && m_hIceProvider.Get() != m_pOuter )
-		return m_hIceProvider.Get();
+	// Chemist poison, then repulsion, then nitric. That is the concoction order.
+	if ( IsPoisoned() && m_hPoisonAttacker.Get() && m_hPoisonAttacker.Get() != m_pOuter )
+		return m_hPoisonAttacker.Get();
 
-	if ( InGlue() && m_hGlueProvider.Get() && m_hGlueProvider.Get() != m_pOuter )
-		return m_hGlueProvider.Get();
-
-	// Covered in repulsion gel. A friendly Brick's coat is a buff, not this.
+	// A friendly Brick's coat is a buff, not this.
 	if ( InRepulseGel() && !HasRepulseBuff() && m_hRepulseProvider.Get() && m_hRepulseProvider.Get() != m_pOuter )
 		return m_hRepulseProvider.Get();
 
+	// Nitric is consumed by the hit that lights it. The painter still assists for that burn.
+	if ( ( IsNitricCoated() || m_flNitricAssistUntil > gpGlobals->curtime ) && m_hNitricAttacker.Get() && m_hNitricAttacker.Get() != m_pOuter )
+		return m_hNitricAttacker.Get();
+
+	// Wet. Neutralizer on an enemy, and the splash that rides along with later coats.
 	if ( IsChemWet() && m_hWetProvider.Get() && m_hWetProvider.Get() != m_pOuter )
 		return m_hWetProvider.Get();
+
+	// Madcap glue gun. Added after the first chemist concoctions, before propulsion gel.
+	if ( InGlue() && m_hGlueProvider.Get() && m_hGlueProvider.Get() != m_pOuter )
+		return m_hGlueProvider.Get();
+
+	// Chemist propulsion. Enemy ice. Grease ices too, and that assist was already taken above.
+	if ( InIcePhysics() && m_hIceProvider.Get() && m_hIceProvider.Get() != m_pOuter )
+		return m_hIceProvider.Get();
 #endif
 
 	return NULL;
@@ -1614,18 +1633,15 @@ CBaseEntity *CTFPlayerShared::GetConditionAssistFromVictim( void )
 //-----------------------------------------------------------------------------
 CBaseEntity *CTFPlayerShared::GetConditionAssistFromAttacker( void )
 {
-	// We only give an assist to one person.  That means this list is order
-	// sensitive, so consider how "powerful" an effect is when adding it here.
-	// Banners stay ahead of chemist buffs. A missing provider does not eat the slot.
+	// One assist. Earlier entries win. Banners were already in the game, so
+	// they stay ahead. After that, the order is when the weapon or chemical
+	// was added. A missing provider does not eat the slot.
 	static const ETFCond nTrackedConditions[] = 
 	{
 		TF_COND_OFFENSEBUFF,			// Highest priority
 		TF_COND_DEFENSEBUFF,
 		TF_COND_REGENONDAMAGEBUFF,
 		TF_COND_NOHEALINGDAMAGEBUFF,
-		TF_COND_POWER_PUTTY,
-		TF_COND_LUBRICANT,
-		TF_COND_HEALING_SALVE,			// Lowest of the conditions
 	};
 
 	for ( int i = 0; i < ARRAYSIZE( nTrackedConditions ); i++ )
@@ -1642,15 +1658,41 @@ CBaseEntity *CTFPlayerShared::GetConditionAssistFromAttacker( void )
 	}
 
 #ifdef GAME_DLL
+	// Madcap grease gun. Allied speed. The whoosh itself is TF_COND_SPEED_BOOST.
+	if ( m_flGreaseBuffUntil > gpGlobals->curtime && m_hGreaseBuffProvider.Get() && m_hGreaseBuffProvider.Get() != m_pOuter )
+		return m_hGreaseBuffProvider.Get();
+
+	// Chemist repulsion. A friendly Brick's coat.
+	if ( HasRepulseBuff() && m_hRepulseProvider.Get() && m_hRepulseProvider.Get() != m_pOuter )
+		return m_hRepulseProvider.Get();
+
+	// Chemist propulsion. The thrown coat, then the puddle underfoot.
 	if ( InPropulsionSpeed() && m_hPropulsionProvider.Get() && m_hPropulsionProvider.Get() != m_pOuter )
 		return m_hPropulsionProvider.Get();
 
 	if ( m_flMoveBuffUntil > gpGlobals->curtime && m_hMoveBuffProvider.Get() && m_hMoveBuffProvider.Get() != m_pOuter )
 		return m_hMoveBuffProvider.Get();
-
-	if ( HasRepulseBuff() && m_hRepulseProvider.Get() && m_hRepulseProvider.Get() != m_pOuter )
-		return m_hRepulseProvider.Get();
 #endif
+
+	// Healing salve, power putty, then lubricant. Added in that order.
+	static const ETFCond nLaterBuffs[] =
+	{
+		TF_COND_HEALING_SALVE,
+		TF_COND_POWER_PUTTY,
+		TF_COND_LUBRICANT,
+	};
+
+	for ( int i = 0; i < ARRAYSIZE( nLaterBuffs ); i++ )
+	{
+		if ( !InCond( nLaterBuffs[i] ) )
+			continue;
+
+		CBaseEntity *pPotentialProvider = GetConditionProvider( nLaterBuffs[i] );
+		if ( !pPotentialProvider || pPotentialProvider == m_pOuter )
+			continue;
+
+		return pPotentialProvider;
+	}
 
 	return NULL;
 }
@@ -3402,6 +3444,10 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 			// If we're underwater, wash off the Gas.
 			RemoveCond( TF_COND_GAS );
 		}
+
+		// Water is not on a team, so buffs wash off with the debuffs.
+		WashChemicalBuffs();
+		WashChemicalDebuffs();
 	}
 
 	if ( !InCond( TF_COND_DISGUISED ) )
@@ -15321,6 +15367,59 @@ void CTFPlayerShared::ResetChemist( void )
 	m_bChemJetting = false;
 #ifdef GAME_DLL
 	ClearPoison();
+#endif
+}
+
+void CTFPlayerShared::WashChemicalBuffs( void )
+{
+	m_flPropulsionSpeedUntil = 0.f;
+	m_bRepulseBuff = false;
+	m_flRepulseUntil = 0.f;
+	if ( InCond( TF_COND_HEALING_SALVE ) )
+		RemoveCond( TF_COND_HEALING_SALVE );
+	if ( InCond( TF_COND_POWER_PUTTY ) )
+		RemoveCond( TF_COND_POWER_PUTTY );
+	if ( InCond( TF_COND_LUBRICANT ) )
+		RemoveCond( TF_COND_LUBRICANT );
+	// Gel refreshes this for a third of a second. A whip or banner boost is longer.
+	if ( InCond( TF_COND_SPEED_BOOST ) && GetConditionDuration( TF_COND_SPEED_BOOST ) <= 0.5f )
+		RemoveCond( TF_COND_SPEED_BOOST );
+#ifdef GAME_DLL
+	m_hPropulsionProvider = NULL;
+	m_hRepulseProvider = NULL;
+	m_flGreaseBuffUntil = 0.f;
+	m_hGreaseBuffProvider = NULL;
+	m_flMoveBuffUntil = 0.f;
+	m_hMoveBuffProvider = NULL;
+	if ( m_pOuter )
+		m_pOuter->ClearHealingSalveCoat();
+#endif
+}
+
+void CTFPlayerShared::WashChemicalDebuffs( void )
+{
+	m_flIceUntil = 0.f;
+	m_flGreaseDebuffUntil = 0.f;
+	m_bGreaseBurn = false;
+	m_flGlueUntil = 0.f;
+	if ( !m_bRepulseBuff )
+		m_flRepulseUntil = 0.f;
+	m_flNitricUntil = 0.f;
+	m_flWetUntil = 0.f;
+	m_flPoisonExpire = 0.f;
+#ifdef GAME_DLL
+	m_hIceProvider = NULL;
+	m_hGreaseProvider = NULL;
+	m_hGlueProvider = NULL;
+	if ( !m_bRepulseBuff )
+		m_hRepulseProvider = NULL;
+	m_hNitricAttacker = NULL;
+	m_hWetProvider = NULL;
+	m_flPoisonNextDamage = 0.f;
+	m_hPoisonAttacker = NULL;
+	m_flNitricAssistUntil = 0.f;
+	if ( m_pOuter )
+		TFPaint_ClearDebuffCoat( m_pOuter );
 #endif
 }
 

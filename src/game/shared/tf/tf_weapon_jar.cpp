@@ -361,6 +361,9 @@ void JarExplode( int iEntIndex, CTFPlayer *pAttacker, CBaseEntity *pOriginalWeap
 	Vector vecOrigin = vContactPoint;
 	CBaseEntity::EmitSound( soundFilter, iEntIndex, pszExplodeSound, &vecOrigin );
 
+	// Jarate and Mad Milk wash puddles the same way they wash a burning ally.
+	TFPaint_EraseCoatsNear( vContactPoint, flRadius );
+
 	// Treat this trace exactly like radius damage
 	CTraceFilterIgnorePlayers traceFilter( pAttacker, COLLISION_GROUP_PROJECTILE );
 
@@ -502,6 +505,13 @@ void JarExplode( int iEntIndex, CTFPlayer *pAttacker, CBaseEntity *pOriginalWeap
 						}
 					}
 				}
+
+				// Same cleanse as the gas passer's ally splash: jarate, milk, gas,
+				// then the debuff chemicals, glue, and grease.
+				pPlayer->m_Shared.RemoveCond( TF_COND_URINE );
+				pPlayer->m_Shared.RemoveCond( TF_COND_MAD_MILK );
+				pPlayer->m_Shared.RemoveCond( TF_COND_GAS );
+				pPlayer->m_Shared.WashChemicalDebuffs();
 			}
 		}
 	}

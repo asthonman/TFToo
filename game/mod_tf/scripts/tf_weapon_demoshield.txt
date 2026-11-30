@@ -1,5 +1,6 @@
-// Guard Dog shield melee. Charge'n Targe, Splendid Screen, and Tide Turner
-// share this entity. The item definition picks the mesh.
+// Guard Dog shield melee. The Hater, the Chargin' Targe (Splendid Screen
+// mesh), and the Tide Turner share this entity. The item definition picks
+// the mesh and the stats.
 "WeaponData"
 {
 	"printname"			"#TF_Weapon_Hater"

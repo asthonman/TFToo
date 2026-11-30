@@ -2,7 +2,8 @@
 // 300 units/sec is 100% move speed. Health is 175.
 // Primary: Nailgun. Secondary: Grease Gun. Melee: Boston Basher.
 // The Glue Gun and the Mason's Missile are the secondary unlocks.
-// Boot unlocks are primaries (Sole Saviors, Teufort Tooth Kicker).
+// The Collar (Ali Baba's Wee Booties and the Bootlegger) is a Guard Dog
+// primary, not a Madcap one.
 // Shields moved to the Guard Dog. Eyelander, Shiv, Zatoichi, Wrap Assassin,
 // and Warrior's Spirit are shared melees. Persian Persuader and
 // Claidheamh Mòr are Madcap melees only. Equalizer and Escape Plan

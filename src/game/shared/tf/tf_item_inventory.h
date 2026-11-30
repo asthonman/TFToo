@@ -161,6 +161,9 @@ protected:
 	itemid_t		m_PresetItems[CEconItemSchema::kMaxItemPresetCount][TF_CLASS_COUNT][CLASS_LOADOUT_POSITION_COUNT];
 #ifdef CLIENT_DLL
 	itemid_t		m_RealTFLoadoutItems[ TF_CLASS_COUNT ][ CLASS_LOADOUT_POSITION_COUNT ];
+	// False until LoadLocalLoadout has the file (or has created one). Saves
+	// before that would write the TF2 equip state over the file.
+	bool			m_bLocalLoadoutReady;
 #endif
 
 #endif // CLIENT_DLL

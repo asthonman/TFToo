@@ -347,7 +347,7 @@ void CTFGameMovement::PlayerMove()
 				{
 					m_pTFPlayer->m_Shared.AddCond( TF_COND_SPEED_BOOST, 0.35f );
 				}
-				m_pTFPlayer->m_Shared.NoteGelMoveBuff( PaintStampOwner( mv->GetAbsOrigin(), m_nPaintPower ), 0.35f );
+				m_pTFPlayer->m_Shared.NoteGelMoveBuff( PaintStampOwner( mv->GetAbsOrigin(), m_nPaintPower ), 0.35f, m_nPaintPower == SIXTH_POWER );
 			}
 #endif
 		}
@@ -4180,6 +4180,16 @@ void CTFGameMovement::UpdatePaintContact( void )
 		TFPaintContact_t under = TFPaint_Query( mv->GetAbsOrigin() + Vector( 0, 0, -8 ), tf_paint_trace_radius.GetFloat() );
 		if ( under.painted )
 			contact = under;
+	}
+
+	if ( contact.painted )
+	{
+		// Grease on water is only there to burn. No speed and no ice.
+		if ( contact.type == SIXTH_POWER && TFPaint_IsWaterSurface( contact.pos, contact.normal ) )
+		{
+			contact.painted = false;
+			contact.type = NO_POWER;
+		}
 	}
 
 	if ( contact.painted )

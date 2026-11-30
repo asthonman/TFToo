@@ -17617,7 +17617,9 @@
 				"nameable"		"1"
 				"can_craft_count"	"1"
 			}
-			"base_item_name"	"The Bootlegger"
+			"base_item_name"	"The Collar"
+			"item_name"		"#TF_Weapon_Collar"
+			"item_description"	"#TF_Weapon_Collar_Desc"
 			"show_in_armory"	"1"
 			"item_slot"		"primary"
 			"equip_region"	"feet"
@@ -17630,7 +17632,7 @@
 			"drop_type"	"none"
 			"used_by_classes"
 			{
-				"madcap"	"1"
+				"guarddog"	"1"
 			}
 			"attributes"
 			{
@@ -17654,10 +17656,15 @@
 					"attribute_class"	"kill_refills_meter"
 					"value"			"0.25"
 				}
-				"move speed bonus shield required"
+				"move speed bonus"
 				{
-					"attribute_class"	"mult_player_movespeed_shieldrequired"
+					"attribute_class"	"mult_player_movespeed"
 					"value" "1.10"
+				}
+				"guarddog collar"
+				{
+					"attribute_class"	"guarddog_collar"
+					"value" "1"
 				}
 			}
 			"visuals"
@@ -18672,10 +18679,22 @@
 			"image_inventory_size_w"		"128"
 			"image_inventory_size_h"		"82"
 			"model_player"		"models/weapons/c_models/c_rocketboots_soldier.mdl"
+			"model_player_per_class"
+			{
+				"demoman"	"models/workshop/player/items/demo/demo_booties/demo_booties.mdl"
+			}
 			"act_as_wearable" "1"
 			"used_by_classes"
 			{
-				"soldier"	"1"
+				"soldier"	"secondary"
+				"demoman"	"primary"
+			}
+			"visuals"
+			{
+				"player_bodygroups"
+				{
+					"shoes"		"1"
+				}
 			}
 			"attributes"
 			{
@@ -21395,7 +21414,7 @@
 			"show_in_armory"	"1"
 			"item_type_name" 	"#TF_Wearable_Shield"
 			"item_name"		"#TF_Weapon_Hater"
-			"item_description"	"#TF_Unique_Achievement_Shield_Desc"
+			"item_description"	"#TF_SplendidScreen_Desc"
 			"item_slot"		"melee"
 			"equip_region"	"arms"
 			"anim_slot"		"melee"
@@ -21421,15 +21440,25 @@
 			}
 			"attributes"
 			{
-				"dmg taken from fire reduced"
+				"charge recharge rate increased on wearer"
 				{
-					"attribute_class"	"mult_dmgtaken_from_fire"
-					"value"			"0.5"
+					"attribute_class"	"charge_recharge_rate"
+					"value"	"1.5"
 				}
-				"dmg taken from blast reduced"
+				"charge impact damage increased on wearer"
 				{
-					"attribute_class"	"mult_dmgtaken_from_explosions"
-					"value"			"0.7"
+					"attribute_class"	"charge_impact_damage"
+					"value"			"1.7"
+				}
+				"dmg taken from fire reduced boots required"
+				{
+					"attribute_class"	"mult_dmgtaken_from_fire_bootsrequired"
+					"value"			"0.8"
+				}
+				"dmg taken from blast reduced boots required"
+				{
+					"attribute_class"	"mult_dmgtaken_from_explosions_bootsrequired"
+					"value"			"0.8"
 				}
 				"allowed in medieval mode"
 				{
@@ -26033,10 +26062,22 @@
 			"image_inventory_size_w"		"128"
 			"image_inventory_size_h"		"82"
 			"model_player"		"models/weapons/c_models/c_rocketboots_soldier.mdl"
+			"model_player_per_class"
+			{
+				"demoman"	"models/workshop/player/items/demo/demo_booties/demo_booties.mdl"
+			}
 			"act_as_wearable" "1"
 			"used_by_classes"
 			{
-				"soldier"	"1"
+				"soldier"	"secondary"
+				"demoman"	"primary"
+			}
+			"visuals"
+			{
+				"player_bodygroups"
+				{
+					"shoes"		"1"
+				}
 			}
 			"attributes"
 			{
@@ -36822,13 +36863,12 @@
 			"prefab"	"weapon_demoman_boots"
 			"show_in_armory"	"1"
 			"item_type_name" 	"#TF_Wearable_Boots"
-			"item_name"		"#TF_sbox2014_armor_shoes"
+			"item_name"		"#TF_Weapon_Collar"
+			"item_description"	"#TF_Weapon_Collar_Desc"
 			"min_ilevel"		"10"
 			"max_ilevel"		"10"
 			"image_inventory"	"backpack/workshop/player/items/all_class/sbox2014_armor_shoes/sbox2014_armor_shoes"
 			"model_player"		"models/workshop/player/items/all_class/sbox2014_armor_shoes/sbox2014_armor_shoes_scout.mdl"
-		
-			"item_description"	"#TF_sbox2014_armor_shoes_Desc"
 		
 			"model_world"	"models/workshop/player/items/all_class/sbox2014_armor_shoes/sbox2014_armor_shoes_scout.mdl"
 		
@@ -36854,8 +36894,8 @@
 			"item_type_name" 	"#TF_Wearable_Shield"
 			"item_logname" "splendid_screen"
 			"item_iconname" "splendid_screen"
-			"item_name"		"#TF_SplendidScreen"
-			"item_description"	"#TF_SplendidScreen_Desc"
+			"item_name"		"#TF_Unique_Achievement_Shield"
+			"item_description"	"#TF_Unique_Achievement_Shield_Desc"
 			"item_slot"		"melee"
 			"equip_region"	"arms"
 			"anim_slot"		"melee"
@@ -36879,25 +36919,15 @@
 			}
 			"attributes"
 			{
-				"charge recharge rate increased"
+				"dmg taken from fire reduced boots required"
 				{
-					"attribute_class"	"charge_recharge_rate"
-					"value"	"1.5"
+					"attribute_class"	"mult_dmgtaken_from_fire_bootsrequired"
+					"value"			"0.5"
 				}
-				"charge impact damage increased"
+				"dmg taken from blast reduced boots required"
 				{
-					"attribute_class"	"charge_impact_damage"
-					"value"			"1.7"
-				}
-				"dmg taken from fire reduced"
-				{
-					"attribute_class"	"mult_dmgtaken_from_fire"
-					"value"			"0.8"
-				}
-				"dmg taken from blast reduced"
-				{
-					"attribute_class"	"mult_dmgtaken_from_explosions"
-					"value"			"0.8"
+					"attribute_class"	"mult_dmgtaken_from_explosions_bootsrequired"
+					"value"			"0.7"
 				}
 				"allowed in medieval mode"
 				{
@@ -38733,10 +38763,22 @@
 			"image_inventory_size_w"		"128"
 			"image_inventory_size_h"		"82"
 			"model_player"		"models/workshop/player/items/soldier/mantreads/mantreads.mdl"
+			"model_player_per_class"
+			{
+				"demoman"	"models/workshop/player/items/demo/pegleg/pegleg.mdl"
+			}
 			"act_as_wearable" "1"
 			"used_by_classes"
 			{
-				"soldier"	"1"
+				"soldier"	"secondary"
+				"demoman"	"primary"
+			}
+			"visuals"
+			{
+				"player_bodygroups"
+				{
+					"shoes"		"1"
+				}
 			}
 			"attributes"
 			{
@@ -44697,8 +44739,8 @@
 			"prefab"	"weapon_demoman_boots"
 			"show_in_armory"	"1"
 			"propername"	"1"
-			"item_name"		"#TF_CowboyBoots"
-			"item_description"	"#TF_CowboyBoots_Desc"
+			"item_name"		"#TF_Weapon_Collar"
+			"item_description"	"#TF_Weapon_Collar_Desc"
 			"min_ilevel"		"10"
 			"max_ilevel"		"10"
 			"image_inventory"	"backpack/player/items/all_class/cowboyboots_soldier"
@@ -59631,14 +59673,14 @@
 			}
 			"attributes"
 			{
-				"dmg taken from fire reduced"
+				"dmg taken from fire reduced boots required"
 				{
-					"attribute_class"	"mult_dmgtaken_from_fire"
+					"attribute_class"	"mult_dmgtaken_from_fire_bootsrequired"
 					"value"			"0.85"
 				}
-				"dmg taken from blast reduced"
+				"dmg taken from blast reduced boots required"
 				{
-					"attribute_class"	"mult_dmgtaken_from_explosions"
+					"attribute_class"	"mult_dmgtaken_from_explosions_bootsrequired"
 					"value"			"0.85"
 				}
 				"lose demo charge on damage when charging"

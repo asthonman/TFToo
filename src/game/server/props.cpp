@@ -5612,10 +5612,10 @@ class CPhysicsPropMultiplayer : public CPhysicsProp, public IMultiplayerPhysics
 		BaseClass::VPhysicsUpdate( pPhysics );
 
 #ifdef TF_DLL
-		// Repulsion gel makes this a player-solid object, including once it is
-		// asleep. The turbo-physics path below would put it back in debris the
-		// moment it is considered at rest.
-		if ( TFPaint_IsRepulsionCoated( this ) )
+		// Repulsion or propulsion gel makes this a player-solid object, including
+		// once it is asleep. The turbo-physics path below would put it back in
+		// debris the moment it is considered at rest.
+		if ( TFPaint_IsRepulsionCoated( this ) || TFPaint_InPropulsionIce( this ) )
 		{
 			SetCollisionGroup( COLLISION_GROUP_NONE );
 			return;

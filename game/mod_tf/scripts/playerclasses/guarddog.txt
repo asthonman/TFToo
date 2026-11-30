@@ -5,7 +5,10 @@
 // selectionMenu_Anim01 (the old idle_sit). No first-person arms: the
 // viewmodel is the weapon mesh. Class-script weapons stay empty so schema
 // base items fill the loadout: The Hanger (b16, primary, 200 reserve
-// rounds), The Helper (b17, secondary), The Hater (Charge'n Targe, item 131).
+// rounds), The Helper (b17, secondary), The Hater (item 131, Splendid
+// Screen stats). Primary unlocks are The Collar (Ali Baba's Wee Booties
+// and the Bootlegger). Shield resistances need The Collar. Its speed
+// bonus does not need a shield.
 "PlayerClassData"
 {
 	"name"				"guarddog"

@@ -609,6 +609,9 @@ void CTFGCClientSystem::LocalInventoryChanged()
 	KeyValues *kv = new KeyValues( "sdk_loadout" );
 	KeyValues *pLoadoutKV = new KeyValues( "local_loadout" );
 	kv->AddSubKey( pLoadoutKV );
+	// Changing loadout in a spawn room respawns only when that option is on.
+	extern ConVar tf_respawn_on_loadoutchanges;
+	kv->SetInt( "respawn", tf_respawn_on_loadoutchanges.GetBool() ? 1 : 0 );
 
 	for ( int iClass = TF_FIRST_NORMAL_CLASS; iClass < TF_LAST_NORMAL_CLASS; ++iClass )
 	{

@@ -1,19 +1,22 @@
-// Puddles on brushes and static props. Vertex color is the gel tint.
-// prop_paint is a white mask, so selfillum keeps that tint out of shade.
-// Phong is what shows prop_paint_normal.
-"VertexLitGeneric"
+// Puddles on brushes and static props.
+// prop_paint is a white mask. PaintColor tints it per chemical.
+// No $selfillum: that flag spends the texture alpha on the glow mask,
+// so the splat never goes transparent.
+"UnlitGeneric"
 {
 	"$basetexture"			"paint/prop_paint"
-	"$bumpmap"				"paint/prop_paint_normal"
+	"$color"				"[1 1 1]"
 	"$vertexcolor"			"1"
 	"$vertexalpha"			"1"
 	"$translucent"			"1"
-	"$selfillum"			"1"
-	"$phong"				"1"
-	"$phongexponent"		"16"
-	"$phongboost"			"1"
-	"$phongfresnelranges"	"[0.05 0.5 1]"
 	"$nocull"				"1"
 	"$nofog"				"1"
 	"$decal"				"1"
+	"Proxies"
+	{
+		"PaintColor"
+		{
+			"resultVar"		"$color"
+		}
+	}
 }

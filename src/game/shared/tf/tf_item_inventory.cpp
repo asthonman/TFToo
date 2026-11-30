@@ -1097,6 +1097,7 @@ CTFPlayerInventory::CTFPlayerInventory()
 
 	memset(m_ActivePreset, LOADOUT_SLOT_USE_BASE_ITEM, sizeof(m_ActivePreset));
 	memset(m_PresetItems, LOADOUT_SLOT_USE_BASE_ITEM, sizeof(m_PresetItems));
+	m_bLocalLoadoutReady = false;
 #endif
 
 	memset( m_LoadoutItems, LOADOUT_SLOT_USE_BASE_ITEM, sizeof( m_LoadoutItems ) );
@@ -1189,6 +1190,9 @@ void CTFPlayerInventory::LoadLocalLoadout()
 		else
 		{
 			pLoadoutKV->deleteThis();
+			// The GC subscribe already filled m_LoadoutItems. Allow this one
+			// write so a missing file becomes that snapshot, then keep reading it.
+			m_bLocalLoadoutReady = true;
 			SaveLocalLoadout( true, true );
 			pszPathID = LoadoutPathID();
 			pszFile = LoadoutFileName( false );
@@ -1199,6 +1203,7 @@ void CTFPlayerInventory::LoadLocalLoadout()
 			{
 				Warning( "Unable to parse local_loadout.txt into keyvalues.\n" );
 				pLoadoutKV->deleteThis();
+				m_bLocalLoadoutReady = true;
 				return;
 			}
 		}
@@ -1241,6 +1246,9 @@ void CTFPlayerInventory::LoadLocalLoadout()
 
 	bool bHealedEmptyClass = false;
 	bool bMigratedCustom = !bHasCustomFile;
+	// From here, the file is the loadout. A GC equip update must not write
+	// TF2's slots back over it, and a save must not run before this point.
+	m_bLocalLoadoutReady = true;
 	int numPresets = static_cast<int>(GetItemSchema()->GetNumAllowedItemPresets());
 	for (int iPreset = 0; iPreset < numPresets; ++iPreset)
 	{
@@ -1331,6 +1339,11 @@ void CTFPlayerInventory::LoadLocalLoadout()
 void CTFPlayerInventory::SaveLocalLoadout( bool bReset, bool bDefaultToGC )
 {
 	if (GetOwner() != steamapicontext->SteamUser()->GetSteamID())
+		return;
+
+	// Inventory subscribe equips from TF2 before this file is read. Saving
+	// then would replace the file with that equip state.
+	if ( !m_bLocalLoadoutReady )
 		return;
 
 	if (!g_pFullFileSystem) {
@@ -1571,24 +1584,10 @@ void CTFPlayerInventory::SOCacheSubscribed( const CSteamID & steamIDOwner, GCSDK
 	BaseClass::SOCacheSubscribed( steamIDOwner, eEvent );
 
 	// The subscribe writes GC equip slots. Custom classes are not in that
-	// set, so put the client's loadout back on top of it.
+	// set, so put the client's loadout back on top of it. Respawn is the
+	// client's tf_respawn_on_loadoutchanges choice, sent with sdk_loadout.
 	if ( m_pLocalLoadoutSnapshot )
 		ApplyLocalLoadoutKV( m_pLocalLoadoutSnapshot );
-
-	if ( !GetOwner().IsValid() )
-		return;
-
-	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
-	{
-		CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( i ) );
-		if ( !pPlayer || pPlayer->Inventory() != this )
-			continue;
-
-		CSteamID sid;
-		if ( pPlayer->GetSteamID( &sid ) && sid == GetOwner() )
-			pPlayer->CheckInstantLoadoutRespawn();
-		break;
-	}
 }
 #endif // !CLIENT_DLL
 
@@ -2225,6 +2224,11 @@ void CTFPlayerInventory::ItemHasBeenUpdated( CEconItemView *pItem, bool bUpdateA
 
 #ifdef CLIENT_DLL
 	bool bLocalInv = InventoryManager()->GetLocalInventory() == this;
+
+	// After the local file is loaded, item updates from the GC still carry
+	// TF2's equip slots. Copying those would undo the file on the next save.
+	if ( bLocalInv && m_bLocalLoadoutReady )
+		return;
 #endif // CLIENT_DLL
 
 	for ( equipped_class_t iClass = TF_FIRST_NORMAL_CLASS; iClass < TF_LAST_NORMAL_CLASS; iClass++ )

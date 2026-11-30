@@ -843,6 +843,29 @@ static bool TFToo_FindBaseTF2Config( char *pszOut, int nOut )
 	return false;
 }
 
+static bool TFToo_ConfigLineIsModOnly( const char *pszLine )
+{
+	while ( *pszLine == ' ' || *pszLine == '\t' )
+		++pszLine;
+
+	// Witch and Chemist PDA cycle toggles exist only in this mod.
+	const char *pszNames[] =
+	{
+		"tf_witch_spell_cycle",
+		"tf_chemist_concoction_cycle",
+	};
+	for ( int i = 0; i < ARRAYSIZE( pszNames ); ++i )
+	{
+		const int n = Q_strlen( pszNames[i] );
+		if ( Q_strnicmp( pszLine, pszNames[i], n ) )
+			continue;
+		const char c = pszLine[n];
+		if ( c == '\0' || c == ' ' || c == '\t' || c == '"' )
+			return true;
+	}
+	return false;
+}
+
 static void TFToo_ConfirmCopyConfig( bool bConfirmed, void * )
 {
 	if ( !bConfirmed )
@@ -862,6 +885,33 @@ static void TFToo_ConfirmCopyConfig( bool bConfirmed, void * )
 		return;
 	}
 
+	// Drop settings this mod added. Exec would otherwise overwrite them.
+	CUtlBuffer out( 0, buf.TellPut(), 0 );
+	const char *psz = (const char *)buf.Base();
+	const int nBytes = buf.TellPut();
+	for ( int i = 0; i < nBytes; )
+	{
+		const int lineStart = i;
+		while ( i < nBytes && psz[i] != '\n' )
+			++i;
+		int lineEnd = i;
+		if ( i < nBytes && psz[i] == '\n' )
+			++i;
+
+		char szHead[128];
+		const int nCopy = Min( lineEnd - lineStart, (int)sizeof( szHead ) - 1 );
+		if ( nCopy > 0 )
+			V_memcpy( szHead, psz + lineStart, nCopy );
+		szHead[ Max( nCopy, 0 ) ] = '\0';
+		if ( nCopy > 0 && szHead[nCopy - 1] == '\r' )
+			szHead[nCopy - 1] = '\0';
+
+		if ( TFToo_ConfigLineIsModOnly( szHead ) )
+			continue;
+
+		out.Put( psz + lineStart, i - lineStart );
+	}
+
 	g_pFullFileSystem->CreateDirHierarchy( "cfg", "MOD" );
 	FileHandle_t hOut = g_pFullFileSystem->Open( "cfg/config_tf2.cfg", "wb", "MOD" );
 	if ( hOut == FILESYSTEM_INVALID_HANDLE )
@@ -870,7 +920,7 @@ static void TFToo_ConfirmCopyConfig( bool bConfirmed, void * )
 		return;
 	}
 
-	g_pFullFileSystem->Write( buf.Base(), buf.TellPut(), hOut );
+	g_pFullFileSystem->Write( out.Base(), out.TellPut(), hOut );
 	g_pFullFileSystem->Close( hOut );
 
 	// Applies now. Quitting writes the current settings into this game's config.cfg.

@@ -151,6 +151,7 @@ public:
 	// 2 while a speed gel should double build, upgrade, and sapper rate.
 	float			SpeedGelBuildScale( void ) const;
 	void			ApplyLubricant( int team, float duration );
+	void			ClearLubricant( void );
 	virtual void	OnEndBeingCarried( CBaseEntity *pBuilder ) {}
 
 	// Returns information about the various control panels
