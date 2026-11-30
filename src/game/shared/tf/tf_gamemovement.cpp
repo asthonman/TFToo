@@ -234,6 +234,18 @@ static bool PaintGivesSpeed( int power, const Vector &origin, CBasePlayer *pPlay
 	return team == pPlayer->GetTeamNumber();
 }
 
+// Server stamps remember the chemist. The client predicts the movement only.
+static CBaseEntity *PaintStampOwner( const Vector &origin, int type )
+{
+#ifdef GAME_DLL
+	return TFPaint_QueryStampOwner( origin, type );
+#else
+	(void)origin;
+	(void)type;
+	return NULL;
+#endif
+}
+
 // Allied propulsion, on the ground or still wearing the coat. Run speed is the
 // gel's 600. The ground clamp below is what this does not apply.
 static void ApplyPropulsionSpeedCap( CTFPlayer *pPlayer, CMoveData *move )
@@ -335,6 +347,7 @@ void CTFGameMovement::PlayerMove()
 				{
 					m_pTFPlayer->m_Shared.AddCond( TF_COND_SPEED_BOOST, 0.35f );
 				}
+				m_pTFPlayer->m_Shared.NoteGelMoveBuff( PaintStampOwner( mv->GetAbsOrigin(), m_nPaintPower ), 0.35f );
 			}
 #endif
 		}
@@ -342,13 +355,13 @@ void CTFGameMovement::PlayerMove()
 		{
 			// Enemy grease. Refresh while a foot is on it, then a short slide after.
 			if ( m_pTFPlayer )
-				m_pTFPlayer->m_Shared.AddGreaseDebuff( 0.35f );
+				m_pTFPlayer->m_Shared.AddGreaseDebuff( 0.35f, PaintStampOwner( mv->GetAbsOrigin(), SIXTH_POWER ) );
 		}
 		else if ( m_nPaintPower == SPEED_POWER )
 		{
 			// Enemy propulsion gel. Not the painter's team, so it is the other team.
 			if ( m_pTFPlayer )
-				m_pTFPlayer->m_Shared.AddIcePhysics( 0.35f );
+				m_pTFPlayer->m_Shared.AddIcePhysics( 0.35f, PaintStampOwner( mv->GetAbsOrigin(), SPEED_POWER ) );
 		}
 		else if ( m_nPaintPower == PORTAL_POWER )
 		{
@@ -360,7 +373,7 @@ void CTFGameMovement::PlayerMove()
 			// Enemy glue. Not the painter's team, so it is the other team.
 			const int team = TFPaint_QueryStampTeam( mv->GetAbsOrigin(), SEVENTH_POWER );
 			if ( team != m_pTFPlayer->GetTeamNumber() )
-				m_pTFPlayer->m_Shared.AddGlue( 0.35f );
+				m_pTFPlayer->m_Shared.AddGlue( 0.35f, PaintStampOwner( mv->GetAbsOrigin(), SEVENTH_POWER ) );
 		}
 		else if ( m_nPaintPower == EIGHTH_POWER && m_pTFPlayer )
 		{
@@ -371,10 +384,11 @@ void CTFGameMovement::PlayerMove()
 			{
 				if ( m_pTFPlayer->m_Shared.GetConditionDuration( TF_COND_HEALING_SALVE ) < 0.35f )
 					m_pTFPlayer->m_Shared.SetConditionDuration( TF_COND_HEALING_SALVE, 0.35f );
+				m_pTFPlayer->m_Shared.SetConditionProvider( TF_COND_HEALING_SALVE, PaintStampOwner( mv->GetAbsOrigin(), EIGHTH_POWER ) );
 			}
 			else
 			{
-				m_pTFPlayer->m_Shared.AddCond( TF_COND_HEALING_SALVE, 0.35f );
+				m_pTFPlayer->m_Shared.AddCond( TF_COND_HEALING_SALVE, 0.35f, PaintStampOwner( mv->GetAbsOrigin(), EIGHTH_POWER ) );
 			}
 #endif
 		}
@@ -390,10 +404,11 @@ void CTFGameMovement::PlayerMove()
 				{
 					if ( m_pTFPlayer->m_Shared.GetConditionDuration( TF_COND_POWER_PUTTY ) < 0.35f )
 						m_pTFPlayer->m_Shared.SetConditionDuration( TF_COND_POWER_PUTTY, 0.35f );
+					m_pTFPlayer->m_Shared.SetConditionProvider( TF_COND_POWER_PUTTY, PaintStampOwner( mv->GetAbsOrigin(), NINTH_POWER ) );
 				}
 				else
 				{
-					m_pTFPlayer->m_Shared.AddCond( TF_COND_POWER_PUTTY, 0.35f );
+					m_pTFPlayer->m_Shared.AddCond( TF_COND_POWER_PUTTY, 0.35f, PaintStampOwner( mv->GetAbsOrigin(), NINTH_POWER ) );
 				}
 			}
 #endif

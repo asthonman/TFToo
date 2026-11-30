@@ -101,11 +101,16 @@ struct TFPaintStampInfo_t
 // extra is added to the stamp radius. 28 matches QueryStampTeam.
 TFPaintStampInfo_t TFPaint_QueryStampInfo( const Vector &origin, int type, float extra = 28.f );
 
+#ifdef GAME_DLL
+// Who painted the nearest stamp of this type. NULL if the splat has no owner.
+CBaseEntity *TFPaint_QueryStampOwner( const Vector &origin, int type );
+#endif
+
 // flCoatLife is how long the splat stays. 0 lasts until something erases it.
 // Grease gun passes tf_paint_grease_lifetime. pOwner is who fired the blob.
 // iTeam is stored on the stamp so grease can speed allies and ice enemies.
 void TFPaint_AddBlob( const Vector &pos, const Vector &vel, int type, CBaseEntity *pOwner = NULL, float flCoatLife = 0.f );
-void TFPaint_PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife = 0.f, int iTeam = 0, bool bForce = false );
+void TFPaint_PaintSphere( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife = 0.f, int iTeam = 0, bool bForce = false, CBaseEntity *pOwner = NULL );
 void TFPaint_EraseSphere( const Vector &pos, float radius );
 void TFPaint_PlaySound( CBaseEntity *pEnt, const char *pszSound );
 

@@ -580,7 +580,7 @@ void CTFProjectile_Jar::PropulsionDripThink( void )
 			CBaseEntity *pThrower = GetThrower();
 			if ( pThrower )
 				team = pThrower->GetTeamNumber();
-			TFPaint_PaintSphere( tr.endpos, tr.plane.normal, SPEED_POWER, 36.f, TF_PROPULSION_PUDDLE_TIME, team, false );
+			TFPaint_PaintSphere( tr.endpos, tr.plane.normal, SPEED_POWER, 36.f, TF_PROPULSION_PUDDLE_TIME, team, false, pThrower );
 			m_vecLastPropulsionDrip = pos;
 		}
 	}
