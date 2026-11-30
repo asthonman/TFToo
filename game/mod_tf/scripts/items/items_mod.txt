@@ -540,7 +540,7 @@
 			"max_ilevel"		"1"
 			"act_as_weapon"		"1"
 			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_pda_spy/c_pda_spy.mdl"
+			"model_player"		"models/weapons/v_models/v_pda_spy.mdl"
 			"image_inventory"	"backpack/weapons/w_models/w_cigarette_case"
 			"image_inventory_size_w"	"128"
 			"image_inventory_size_h"	"82"

@@ -917,6 +917,8 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		if ( !s_pSplat || s_pSplat->IsErrorMaterial() )
 			s_pSplat = materials->FindMaterial( "tftoo/paint/splat", TEXTURE_GROUP_CLIENT_EFFECTS, false );
 		s_pBlob = materials->FindMaterial( "tftoo/paint/blob", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		if ( s_pBlob && !s_pBlob->IsErrorMaterial() )
+			s_pBlob->IncrementReferenceCount();
 	}
 	IMaterial *pMat = additive ? s_pBlob : s_pSplat;
 	if ( !pMat || pMat->IsErrorMaterial() )
@@ -1045,7 +1047,11 @@ int CTFPaintMap::DrawModel( int flags )
 
 	static IMaterial *s_pBlob = NULL;
 	if ( !s_pBlob )
+	{
 		s_pBlob = materials->FindMaterial( "tftoo/paint/blob", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		if ( s_pBlob && !s_pBlob->IsErrorMaterial() )
+			s_pBlob->IncrementReferenceCount();
+	}
 	IMaterial *pBlob = s_pBlob;
 	if ( pBlob && !pBlob->IsErrorMaterial() )
 	{
