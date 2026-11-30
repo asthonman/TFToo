@@ -14,20 +14,5 @@
 	"$rimlight" "1"
 	"$rimlightexponent" "4"
 	"$rimlightboost" "13"
-    "Proxies"
-    {
-        "ConVarEx"
-        {
-             "ConVar" "tf2c_player_nohalflambert"
-              "0"
-                {
-                     "$PhongDisableHalfLambert"  "0"
-                }
-               "1"
-               {
-                   "$PhongDisableHalfLambert"  "1"
-               }
-        }
-    }		
 
 }

@@ -15,18 +15,6 @@ VertexLitGeneric
 	"$cloakPassEnabled" "1"
     "Proxies"
     {
-        "ConVarEx"
-        {
-             "ConVar" "tf2c_player_nohalflambert"
-              "0"
-                {
-                     "$PhongDisableHalfLambert"  "0"
-                }
-               "1"
-               {
-                   "$PhongDisableHalfLambert"  "1"
-               }
-        }
 		"vm_invis"
 		{
 		}
