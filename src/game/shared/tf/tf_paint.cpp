@@ -232,6 +232,7 @@ public:
 	void EraseCoatsNear( const Vector &pos, float radius );
 	void IgniteNitricSegment( const Vector &start, const Vector &end );
 	void IgniteNitricAt( const Vector &pos, float extra );
+	void ClearDebuffCoat( CBaseEntity *pEnt );
 #endif
 
 	TFPaintContact_t Query( const Vector &origin, float extra );
@@ -306,7 +307,6 @@ private:
 	CUtlVector< ChemCoat_t > m_ChemCoats;
 	void	ThinkCoats( void );
 	void	ThinkWater( void );
-	void	ClearDebuffCoat( CBaseEntity *pEnt );
 	void	EnsureCoatRoom( void );
 	void	AddGreaseCoat( const Vector &pos, const Vector &normal, float radius, float lifetime, CBaseEntity *pOwner, bool bOnWater );
 	void	IgniteCoat( ChemCoat_t &coat );
