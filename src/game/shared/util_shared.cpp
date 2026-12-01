@@ -310,7 +310,7 @@ bool CTraceFilterSimple::ShouldHitEntity( IHandleEntity *pHandleEntity, int cont
 	// until they leave its box. Shots use a different collision group and still hit.
 	if ( m_pPassEnt && ( m_collisionGroup == COLLISION_GROUP_PLAYER || m_collisionGroup == COLLISION_GROUP_PLAYER_MOVEMENT ) )
 	{
-		CBaseEntity *pPass = EntityFromEntityHandle( m_pPassEnt );
+		const CBaseEntity *pPass = EntityFromEntityHandle( m_pPassEnt );
 		if ( pPass && pPass->IsPlayer() && pEntity->SkipPropPlayerCollision( pPass->entindex() ) )
 			return false;
 	}

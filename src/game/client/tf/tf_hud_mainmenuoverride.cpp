@@ -2115,7 +2115,7 @@ void CHudMainMenuOverride::OnKeyCodePressed( KeyCode code )
 			if ( engine->Con_IsVisible() )
 				MoveToFront();
 			else
-				MoveToBack();
+				vgui::ipanel()->MoveToBack( GetVPanel() );
 
 			// Backtick is already going to run the engine bind. Running it
 			// here as well opens the console and closes it in the same press.

@@ -1000,13 +1000,13 @@ void CBuildingStatusItem_Dispenser::PerformLayout( void )
 {
 	BaseClass::PerformLayout();
 
-	if ( DispenserModeIsRepairNode( m_iObjectMode ) )
+	if ( DispenserModeIsRepairNode( GetRepresentativeObjectMode() ) )
 	{
 		vgui::Label *pLabel = dynamic_cast<vgui::Label *>( FindChildByName( "NotBuiltLabel", true ) );
 		if ( pLabel )
 			pLabel->SetText( "#Building_hud_repairnode_not_built" );
 	}
-	else if ( m_iObjectType == OBJ_DISPENSER )
+	else if ( GetRepresentativeObjectType() == OBJ_DISPENSER )
 	{
 		vgui::Label *pLabel = dynamic_cast<vgui::Label *>( FindChildByName( "NotBuiltLabel", true ) );
 		if ( pLabel )

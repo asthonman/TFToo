@@ -504,7 +504,7 @@ void CTFStatsSummaryPanel::OnMouseWheeled( int delta )
 	if ( m_bEmbedded && m_pClassChartScrollBar && m_pClassChartScrollBar->IsVisible() && m_pPlayerData && delta != 0 )
 	{
 		int x, y;
-		input()->GetCursorPos( x, y );
+		vgui::input()->GetCursorPos( x, y );
 		m_pPlayerData->ScreenToLocal( x, y );
 		const bool bOverChart = ( x >= m_iClassChartX && x < m_iClassChartX + m_iClassChartWide &&
 			y >= m_iClassChartY && y < m_iClassChartY + m_iClassChartTall );
