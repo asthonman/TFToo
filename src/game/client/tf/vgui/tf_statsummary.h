@@ -16,7 +16,7 @@
 
 namespace vgui
 {
-	class ScrollableEditablePanel;
+	class ScrollBar;
 }
 
 struct ClassDetails_t
@@ -46,6 +46,7 @@ public:
 	virtual void ApplySchemeSettings(vgui::IScheme *pScheme);
 	virtual void OnCommand( const char *command );
 	virtual void OnKeyCodePressed( KeyCode code );
+	virtual void OnMouseWheeled( int delta );
 	virtual void PerformLayout();
 	virtual void OnThink();
 	void SetStats( CUtlVector<ClassStats_t> &vecClassStats );
@@ -88,12 +89,18 @@ private:
 	static float SafeCalcFraction( float flNumerator, float flDemoninator );
 	static int __cdecl CompareClassStats( const ClassStats_t *pStats0, const ClassStats_t *pStats1 );
 	MESSAGE_FUNC( DoResetStats, "DoResetStats" );
+	MESSAGE_FUNC( OnScrollBarSliderMoved, "ScrollBarSliderMoved" );
 	MESSAGE_FUNC_PARAMS( OnTextChanged, "TextChanged", data );
 
 	vgui::EditablePanel *m_pPlayerData;
-	// Embedded catalog page only. The class chart scrolls so the extra classes fit.
-	vgui::EditablePanel *m_pClassChart;
-	vgui::ScrollableEditablePanel *m_pClassChartScroll;
+	// Embedded catalog page. The nine class rows stay put; this bar chooses which classes they show.
+	vgui::ScrollBar *m_pClassChartScrollBar;
+	int m_iClassChartScroll;
+	int m_nClassChartRows;
+	int m_iClassChartX;
+	int m_iClassChartY;
+	int m_iClassChartWide;
+	int m_iClassChartTall;
 
 	vgui::EditablePanel *m_pInteractiveHeaders;
 	vgui::EditablePanel *m_pNonInteractiveHeaders;
