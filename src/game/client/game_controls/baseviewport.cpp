@@ -744,6 +744,20 @@ void CBaseViewport::ReloadScheme(const char *fromFile)
 
 	// reload the .res file from disk
 	LoadControlSettings( "scripts/HudLayout.res", NULL, NULL, pConditions );
+	if ( filesystem->FileExists( "scripts/HudLayout_tftoo.res", "GAME" ) )
+	{
+		KeyValues *pExtra = new KeyValues( "layout" );
+		if ( pExtra->LoadFromFile( filesystem, "scripts/HudLayout_tftoo.res" ) )
+		{
+			for ( KeyValues *pSub = pExtra->GetFirstSubKey(); pSub; pSub = pSub->GetNextKey() )
+			{
+				vgui::Panel *pChild = FindChildByName( pSub->GetName(), true );
+				if ( pChild )
+					pChild->ApplySettings( pSub );
+			}
+		}
+		pExtra->deleteThis();
+	}
 
 	gHUD.RefreshHudTextures();
 

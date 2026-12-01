@@ -418,6 +418,13 @@ void CHud::Init( void )
 	{
 		if ( kv->LoadFromFile( filesystem, "scripts/HudLayout.res" ) )
 		{
+			KeyValues *pExtra = new KeyValues( "layout" );
+			if ( !pExtra->LoadFromFile( filesystem, "scripts/HudLayout_tftoo.res" ) )
+			{
+				pExtra->deleteThis();
+				pExtra = NULL;
+			}
+
 			int numelements = m_HudList.Size();
 
 			for ( int i = 0; i < numelements; i++ )
@@ -433,6 +440,8 @@ void CHud::Init( void )
 				}
 
 				KeyValues *key = kv->FindKey( pPanel->GetName(), false );
+				if ( !key && pExtra )
+					key = pExtra->FindKey( pPanel->GetName(), false );
 				if ( !key )
 				{
 					Assert( false );
@@ -447,6 +456,9 @@ void CHud::Init( void )
 					DevMsg( "Hud element '%s'/'%s' doesn't have a parent\n", m_HudList[i]->GetName(), pPanel->GetName() );
 				}
 			}
+
+			if ( pExtra )
+				pExtra->deleteThis();
 		}
 
 		kv->deleteThis();
