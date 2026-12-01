@@ -58,34 +58,121 @@
 "Player.JumpPowerUse"
 {
 	"channel"		"CHAN_BODY"
-	"volume"		"0.8"
+	"volume"		"1.0"
 	"soundlevel"	"SNDLVL_80dB"
 	"pitch"			"PITCH_NORM"
-	"wave"			"player/pl_impact_airblast1.wav"
+	"rndwave"
+	{
+		"wave"		"player/paint/player_bounce_jump_paint_01.wav"
+		"wave"		"player/paint/player_bounce_jump_paint_02.wav"
+		"wave"		"player/paint/player_bounce_jump_paint_03.wav"
+	}
+	"soundentry_version" "2"
+	"operator_stacks"
+	{
+		"start_stack"
+		{
+			"import_stack" 	"P2_poly_limiting_start"
+
+			"limit_sound"
+			{
+				"match_entry" "Player.JumpPowerUse"
+				"input_max_entries" "2.000000"
+				"match_substring" "false"
+			}
+		}
+		
+		"update_stack"
+		{
+			"import_stack" "update_default"
+			"import_stack" "update_trigger_layer_til_time" 
+			
+			"volume_apply_occlusion"
+			{
+				"input2" "1.0"
+			}
+
+			"speakers_limit"
+			{
+				"center"       "0.0"	
+			}
+			
+			"output_mixlayer_trigger"
+			{
+				"execute_once" "1"
+				"operator" "sys_output"
+				"input_float" "1"
+				"output" "mixlayer_trigger"
+			}
+			
+			"utltt_trigger_time"
+			{
+				"input2" "0.4"
+			}
+		}
+	}
 }
 
 "Paintgun.Fire"
 {
 	"channel"		"CHAN_WEAPON"
-	"volume"		"0.55"
-	"soundlevel"	"SNDLVL_75dB"
+	"volume"			"0.55"
+	"soundlevel"		"SNDLVL_75dB"
 	"pitch"			"140"
 	"rndwave"
 	{
-		"wave"		"weapons/syringegun_shoot.wav"
-		"wave"		"weapons/syringegun_shoot.wav"
+		"wave"	")physics/paint/paint_trickle_01.wav"
+		"wave"	")physics/paint/paint_trickle_02.wav"
+		"wave"	")physics/paint/paint_trickle_03.wav"
+		"wave"	")physics/paint/paint_trickle_04.wav"
+		"wave"	")physics/paint/paint_trickle_05.wav"
+		"wave"	")physics/paint/paint_trickle_06.wav"
+		"wave"	")physics/paint/paint_trickle_07.wav"
+		"wave"	")physics/paint/paint_trickle_08.wav"
 	}
 }
 
 "Paint.Splat"
 {
 	"channel"		"CHAN_STATIC"
-	"volume"		"0.55"
-	"soundlevel"	"SNDLVL_70dB"
-	"pitch"			"PITCH_NORM"
+	"volume"			"0.7, 0.75"
+	"soundlevel"		"SNDLVL_75dB"
+	"pitch"			"90, 110"
 	"rndwave"
 	{
-		"wave"		"weapons/wrench_hit_world.wav"
-		"wave"		"player/pl_impact_airblast1.wav"
+		"wave"	")physics/paint/paint_blob_splat_01.wav"
+		"wave"	")physics/paint/paint_blob_splat_02.wav"
+		"wave"	")physics/paint/paint_blob_splat_04.wav"
+		"wave"	")physics/paint/paint_blob_splat_05.wav"
+		"wave"	")physics/paint/paint_blob_splat_06.wav"
+		"wave"	")physics/paint/paint_blob_splat_07.wav"
+		"wave"	")physics/paint/paint_blob_splat_08.wav"
+		"wave"	")physics/paint/paint_blob_splat_09.wav"
+		"wave"	")physics/paint/paint_blob_splat_10.wav"
+		"wave"	")physics/paint/paint_blob_splat_11.wav"
+		"wave"	")physics/paint/paint_blob_splat_12.wav"
+	}
+
+	"soundentry_version" "2"
+
+	"operator_stacks"
+	{
+		"start_stack"
+		{
+			"import_stack" 	"P2_exclusion_time_and_poly_limiting_start"
+
+			"limit_sound"
+			{
+				"input_max_entries" "15.000000"
+				"match_entry" "PaintBlob.Impact"
+			}
+			
+			"block_entries"
+			{
+				"input_duration" "0.04" //in seconds
+				"match_entry" "PaintBlob.Impact" //The sound entry to use
+				"match_entity" "false"
+			}
+		}
 	}
 }
