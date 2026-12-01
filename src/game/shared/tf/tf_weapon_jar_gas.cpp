@@ -539,6 +539,32 @@ static void Chemist_SplashNeutral( CTFPlayer *pPlayer, const Vector &pos )
 	}
 }
 
+static void Chemist_CoatProps( CTFPlayer *pPlayer, const Vector &pos, const Vector &src, float r2, bool bRepulse )
+{
+	// Snapshot first. Coating a prop can spawn a stand-in, and doing that
+	// inside FindEntityByClassname unlinks the entity the walk is standing on.
+	CUtlVector< EHANDLE > props;
+	for ( CBaseEntity *pProp = NULL; ( pProp = gEntList.FindEntityByClassname( pProp, "prop_physics*" ) ) != NULL; )
+	{
+		if ( Chemist_DistSqr( pProp, pos ) > r2 )
+			continue;
+		props.AddToTail( pProp );
+	}
+
+	for ( int i = 0; i < props.Count(); ++i )
+	{
+		CBaseEntity *pProp = props[i].Get();
+		if ( !pProp )
+			continue;
+		if ( Chemist_Blocked( src, pProp->WorldSpaceCenter() ) )
+			continue;
+		if ( bRepulse )
+			TFPaint_CoatWithRepulsion( pProp, pPlayer );
+		else
+			TFPaint_CoatWithPropulsion( pProp, pPlayer );
+	}
+}
+
 void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal, int slot )
 {
 	Vector n = normal;
@@ -599,15 +625,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 			TFPaint_CoatWithPropulsion( pObj, pPlayer );
 		}
 
-		CBaseEntity *pProp = NULL;
-		while ( ( pProp = gEntList.FindEntityByClassname( pProp, "prop_physics*" ) ) != NULL )
-		{
-			if ( Chemist_DistSqr( pProp, pos ) > r2 )
-				continue;
-			if ( Chemist_Blocked( src, pProp->WorldSpaceCenter() ) )
-				continue;
-			TFPaint_CoatWithPropulsion( pProp, pPlayer );
-		}
+		Chemist_CoatProps( pPlayer, pos, src, r2, false );
 		return;
 	}
 	else if ( slot == CHEM_SALVE )
@@ -806,15 +824,7 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		TFPaint_CoatWithRepulsion( pAlly, pPlayer );
 	}
 
-	CBaseEntity *pProp = NULL;
-	while ( ( pProp = gEntList.FindEntityByClassname( pProp, "prop_physics*" ) ) != NULL )
-	{
-		if ( Chemist_DistSqr( pProp, pos ) > r2 )
-			continue;
-		if ( Chemist_Blocked( src, pProp->WorldSpaceCenter() ) )
-			continue;
-		TFPaint_CoatWithRepulsion( pProp, pPlayer );
-	}
+	Chemist_CoatProps( pPlayer, pos, src, r2, true );
 }
 
 void Chemist_Throw( CTFPlayer *pPlayer, int slot )

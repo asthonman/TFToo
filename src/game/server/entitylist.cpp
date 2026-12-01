@@ -475,13 +475,38 @@ bool CGlobalEntityList::IsEntityPtr( void *pTest )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: The entity after pStartEntity, or the head of the list.
+// A start entity that was removed mid-walk has an invalid handle. The old
+// code then did GetEntInfoPtr(...)->m_pNext with no check and crashed.
+//-----------------------------------------------------------------------------
+static const CEntInfo *NextEntInfoAfter( CGlobalEntityList *pList, CBaseEntity *pStartEntity )
+{
+	if ( !pStartEntity )
+		return pList->FirstEntInfo();
+
+	const CBaseHandle &h = pStartEntity->GetRefEHandle();
+	if ( !h.IsValid() )
+		return NULL;
+
+	const unsigned int nSlot = (unsigned int)h.GetEntryIndex();
+	if ( nSlot >= (unsigned int)NUM_ENT_ENTRIES )
+		return NULL;
+
+	const CEntInfo *pInfo = pList->GetEntInfoPtr( h );
+	if ( !pInfo || pInfo->m_pEntity != pStartEntity )
+		return NULL;
+
+	return pInfo->m_pNext;
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Iterates the entities with a given classname.
 // Input  : pStartEntity - Last entity found, NULL to start a new iteration.
 //			szName - Classname to search for.
 //-----------------------------------------------------------------------------
 CBaseEntity *CGlobalEntityList::FindEntityByClassname( CBaseEntity *pStartEntity, const char *szName, IEntityFindFilter *pFilter )
 {
-	const CEntInfo *pInfo = pStartEntity ? GetEntInfoPtr( pStartEntity->GetRefEHandle() )->m_pNext : FirstEntInfo();
+	const CEntInfo *pInfo = NextEntInfoAfter( this, pStartEntity );
 
 	for ( ;pInfo; pInfo = pInfo->m_pNext )
 	{
@@ -596,7 +621,7 @@ CBaseEntity *CGlobalEntityList::FindEntityByName( CBaseEntity *pStartEntity, con
 		return NULL;
 	}
 	
-	const CEntInfo *pInfo = pStartEntity ? GetEntInfoPtr( pStartEntity->GetRefEHandle() )->m_pNext : FirstEntInfo();
+	const CEntInfo *pInfo = NextEntInfoAfter( this, pStartEntity );
 
 	for ( ;pInfo; pInfo = pInfo->m_pNext )
 	{
@@ -629,7 +654,7 @@ CBaseEntity *CGlobalEntityList::FindEntityByName( CBaseEntity *pStartEntity, con
 //-----------------------------------------------------------------------------
 CBaseEntity *CGlobalEntityList::FindEntityByModel( CBaseEntity *pStartEntity, const char *szModelName, IEntityFindFilter *pFilter )
 {
-	const CEntInfo *pInfo = pStartEntity ? GetEntInfoPtr( pStartEntity->GetRefEHandle() )->m_pNext : FirstEntInfo();
+	const CEntInfo *pInfo = NextEntInfoAfter( this, pStartEntity );
 
 	for ( ;pInfo; pInfo = pInfo->m_pNext )
 	{
@@ -664,7 +689,7 @@ CBaseEntity *CGlobalEntityList::FindEntityByModel( CBaseEntity *pStartEntity, co
 // FIXME: obsolete, remove
 CBaseEntity	*CGlobalEntityList::FindEntityByTarget( CBaseEntity *pStartEntity, const char *szName, IEntityFindFilter *pFilter )
 {
-	const CEntInfo *pInfo = pStartEntity ? GetEntInfoPtr( pStartEntity->GetRefEHandle() )->m_pNext : FirstEntInfo();
+	const CEntInfo *pInfo = NextEntInfoAfter( this, pStartEntity );
 
 	for ( ;pInfo; pInfo = pInfo->m_pNext )
 	{
@@ -699,7 +724,7 @@ CBaseEntity	*CGlobalEntityList::FindEntityByTarget( CBaseEntity *pStartEntity, c
 //-----------------------------------------------------------------------------
 CBaseEntity *CGlobalEntityList::FindEntityInSphere( CBaseEntity *pStartEntity, const Vector &vecCenter, float flRadius, IEntityFindFilter *pFilter )
 {
-	const CEntInfo *pInfo = pStartEntity ? GetEntInfoPtr( pStartEntity->GetRefEHandle() )->m_pNext : FirstEntInfo();
+	const CEntInfo *pInfo = NextEntInfoAfter( this, pStartEntity );
 
 	for ( ;pInfo; pInfo = pInfo->m_pNext )
 	{

@@ -1414,6 +1414,16 @@ struct HL2MPStandIn_t
 
 static CUtlVector< HL2MPStandIn_t > s_HL2MPProps;
 
+struct PendingHL2MPCoat_t
+{
+	EHANDLE ent;
+	EHANDLE painter;
+	bool repulse;
+};
+
+static CUtlVector< PendingHL2MPCoat_t > s_PendingHL2MP;
+static bool s_bApplyingHL2MP = false;
+
 static HL2MPStandIn_t *TFPaint_FindHL2MP( CBaseEntity *pEnt )
 {
 	if ( !pEnt )
@@ -1501,6 +1511,11 @@ static CBaseEntity *TFPaint_EnsureHL2MP( CBaseEntity *pEnt )
 
 	const char *pszModel = STRING( pEnt->GetModelName() );
 	if ( !pszModel || !pszModel[0] )
+		return pEnt;
+
+	// Creating an edict here re-enters the entity list. That is illegal from a
+	// collision callback; the coat was queued for the paint think instead.
+	if ( PhysIsInCallback() )
 		return pEnt;
 
 	IPhysicsObject *pOldPhys = pEnt->VPhysicsGetObject();
@@ -1601,6 +1616,8 @@ static void TFPaint_ResetHL2MPProps( void )
 	for ( int i = s_HL2MPProps.Count() - 1; i >= 0; --i )
 		TFPaint_RestoreHL2MP( s_HL2MPProps[i], false );
 	s_HL2MPProps.RemoveAll();
+	s_PendingHL2MP.RemoveAll();
+	s_bApplyingHL2MP = false;
 }
 
 void TFPaint_PushHL2MPProps( CBaseEntity *pPlayer )
@@ -2397,9 +2414,12 @@ static void ThinkPropulsionCoats( void )
 	}
 }
 
+static void TFPaint_ApplyPendingHL2MP( void );
+
 void CTFPaintMap::Think( void )
 {
 	SetNextThink( gpGlobals->curtime );
+	TFPaint_ApplyPendingHL2MP();
 
 	static bool s_bNoFade = false;
 	const bool bNoFade = tf_paint_no_fade.GetBool();
@@ -3837,6 +3857,40 @@ void CTFPaintMap::NoteEntityCoat( CBaseEntity *pEnt, float flUntil, int type, in
 	m_nCoatTeam.Set( slot, team );
 }
 
+static bool TFPaint_QueueHL2MPCoat( CBaseEntity *pEnt, CBaseEntity *pPainter, bool bRepulse )
+{
+	if ( s_bApplyingHL2MP || !pEnt || !TFPaint_IsPhysicsProp( pEnt ) )
+		return false;
+
+	const char *pszClass = pEnt->GetClassname();
+	const bool bAlreadyHL2MP = pszClass && FStrEq( pszClass, "prop_physics_hl2mp" );
+	HL2MPStandIn_t *pExisting = TFPaint_FindHL2MP( pEnt );
+	const bool bHasStand = bAlreadyHL2MP || ( pExisting && pExisting->standin.Get() );
+
+	// The first stand-in is a new edict. Creating it inside FindEntityByClassname
+	// or a vphysics callback is what nulls the handle LookupEntity then reads.
+	// An existing stand-in can be coated now, unless the solver is still running.
+	if ( bHasStand && !PhysIsInCallback() )
+		return false;
+
+	for ( int i = 0; i < s_PendingHL2MP.Count(); ++i )
+	{
+		if ( s_PendingHL2MP[i].ent.Get() == pEnt && s_PendingHL2MP[i].repulse == bRepulse )
+			return true;
+	}
+
+	PendingHL2MPCoat_t rec;
+	rec.ent = pEnt;
+	rec.painter = pPainter;
+	rec.repulse = bRepulse;
+	s_PendingHL2MP.AddToTail( rec );
+
+	CTFPaintMap *pMap = CTFPaintMap::Get();
+	if ( pMap )
+		pMap->SetNextThink( gpGlobals->curtime );
+	return true;
+}
+
 bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 {
 	if ( !pEnt )
@@ -3845,6 +3899,9 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	const float seconds = RepulsionCoatSeconds( pEnt, team );
 	if ( seconds <= 0.f )
 		return false;
+
+	if ( TFPaint_QueueHL2MPCoat( pEnt, pPainter, true ) )
+		return true;
 
 	pEnt = TFPaint_EnsureHL2MP( pEnt );
 
@@ -3934,6 +3991,9 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	if ( seconds <= 0.f )
 		return false;
 
+	if ( TFPaint_QueueHL2MPCoat( pEnt, pPainter, false ) )
+		return true;
+
 	pEnt = TFPaint_EnsureHL2MP( pEnt );
 
 	const float until = gpGlobals->curtime + seconds;
@@ -4010,6 +4070,31 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 		pPhys->SetVelocity( &vel, &ang );
 	}
 	return true;
+}
+
+static void TFPaint_ApplyPendingHL2MP( void )
+{
+	if ( s_bApplyingHL2MP || s_PendingHL2MP.Count() == 0 )
+		return;
+	if ( PhysIsInCallback() )
+		return;
+
+	CUtlVector< PendingHL2MPCoat_t > pending;
+	pending.Swap( s_PendingHL2MP );
+
+	s_bApplyingHL2MP = true;
+	for ( int i = 0; i < pending.Count(); ++i )
+	{
+		CBaseEntity *pEnt = pending[i].ent.Get();
+		if ( !pEnt )
+			continue;
+		CBaseEntity *pPainter = pending[i].painter.Get();
+		if ( pending[i].repulse )
+			TFPaint_CoatWithRepulsion( pEnt, pPainter );
+		else
+			TFPaint_CoatWithPropulsion( pEnt, pPainter );
+	}
+	s_bApplyingHL2MP = false;
 }
 
 bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt )

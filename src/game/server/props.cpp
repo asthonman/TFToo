@@ -5675,7 +5675,13 @@ public:
 			SetCollisionGroup( COLLISION_GROUP_DEBRIS );
 		}
 
-		m_fMass = VPhysicsGetObject()->GetMass();
+		IPhysicsObject *pPhys = VPhysicsGetObject();
+		if ( !pPhys )
+		{
+			UTIL_Remove( this );
+			return;
+		}
+		m_fMass = pPhys->GetMass();
 
 		// VPhysicsGetObject() is NULL on the client, which prevents the client from finding a decent
 		// AABB surrounding the collision bounds.  If we've got a VPhysicsGetObject()->GetCollide(), we'll

@@ -135,11 +135,19 @@ inline CBaseHandle CBaseEntityList::GetNetworkableHandle( int iEntity ) const
 
 inline IHandleEntity* CBaseEntityList::LookupEntity( const CBaseHandle &handle ) const
 {
-	if ( handle.m_Index == INVALID_EHANDLE )
+	// Same null-this crash as CBaseHandle::Get. The reference itself can also
+	// be null if a caller formed it from a null pointer.
+	const CBaseEntityList *pList = this;
+	const CBaseHandle *pHandle = &handle;
+	if ( !pList || !pHandle || !pHandle->IsValid() )
 		return NULL;
 
-	const CEntInfo *pInfo = &m_EntPtrArray[ handle.GetEntryIndex() ];
-	if ( pInfo && pInfo->m_SerialNumber == handle.GetSerialNumber() )
+	const unsigned int nSlot = (unsigned int)pHandle->GetEntryIndex();
+	if ( nSlot >= (unsigned int)NUM_ENT_ENTRIES )
+		return NULL;
+
+	const CEntInfo *pInfo = &m_EntPtrArray[ nSlot ];
+	if ( pInfo->m_SerialNumber == pHandle->GetSerialNumber() )
 		return pInfo->m_pEntity;
 	else
 		return NULL;

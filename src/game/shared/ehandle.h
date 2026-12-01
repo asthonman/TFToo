@@ -32,7 +32,13 @@ class IHandleEntity;
 inline IHandleEntity* CBaseHandle::Get() const
 {
 	extern CBaseEntityList *g_pEntityList;
-	return g_pEntityList->LookupEntity( *this );
+	// A null CBaseHandle (this == NULL) or a null list reads address 0 on the
+	// m_Index check inside LookupEntity. That is the server.dll crash at
+	// entitylist_base.h.
+	const CBaseHandle *pThis = this;
+	if ( !pThis || !g_pEntityList )
+		return NULL;
+	return g_pEntityList->LookupEntity( *pThis );
 }
 
 
