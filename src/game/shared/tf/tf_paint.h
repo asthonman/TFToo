@@ -181,9 +181,6 @@ bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt );
 // surface. preVelocity is the incoming speed (zero uses the object's current
 // velocity). bForce skips the world-gel test for a coated prop or coated body.
 bool TFPaint_BouncePhysicsObject( CBaseEntity *pProp, const Vector &contact, const Vector &nOutward, const Vector &preVelocity, bool bForce = false );
-
-// HL2MP turbo-physics shove, only for prop_physics_hl2mp stand-ins.
-void TFPaint_PushHL2MPProps( CBaseEntity *pPlayer );
 #endif
 
 #ifdef GAME_DLL

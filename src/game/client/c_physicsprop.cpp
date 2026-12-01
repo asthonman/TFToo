@@ -22,6 +22,7 @@
 
 IMPLEMENT_CLIENTCLASS_DT(C_PhysicsProp, DT_PhysicsProp, CPhysicsProp)
 	RecvPropBool( RECVINFO( m_bAwake ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_nPlayerIgnore ), RecvPropInt( RECVINFO( m_nPlayerIgnore[0] ) ) ),
 END_RECV_TABLE()
 
 ConVar r_PhysPropStaticLighting( "r_PhysPropStaticLighting", "1" );
@@ -37,6 +38,7 @@ C_PhysicsProp::C_PhysicsProp( void )
 
 	// default true so static lighting will get recomputed when we go to sleep
 	m_bAwakeLastTime = true;
+	memset( m_nPlayerIgnore, 0, sizeof( m_nPlayerIgnore ) );
 }
 
 //-----------------------------------------------------------------------------
@@ -44,6 +46,14 @@ C_PhysicsProp::C_PhysicsProp( void )
 //-----------------------------------------------------------------------------
 C_PhysicsProp::~C_PhysicsProp( void )
 {
+}
+
+bool C_PhysicsProp::SkipPropPlayerCollision( int nOtherEntIndex ) const
+{
+	const int bit = nOtherEntIndex - 1;
+	if ( bit < 0 || bit >= ABSOLUTE_PLAYER_LIMIT )
+		return false;
+	return ( m_nPlayerIgnore[ bit >> 5 ] & ( 1u << ( bit & 31 ) ) ) != 0;
 }
 
 

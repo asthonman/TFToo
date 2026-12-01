@@ -18270,6 +18270,15 @@ bool CTFGameRules::ShouldCollide( int collisionGroup0, int collisionGroup1 )
 		// swap so that lowest is always first
 		::V_swap( collisionGroup0, collisionGroup1 );
 	}
+
+	// A resting physics prop stays solid to the world, other props, and shots.
+	// It does not collide with players until something wakes it.
+	if ( collisionGroup0 == TFCOLLISION_GROUP_PHYS_REST || collisionGroup1 == TFCOLLISION_GROUP_PHYS_REST )
+	{
+		if ( collisionGroup0 == COLLISION_GROUP_PLAYER || collisionGroup1 == COLLISION_GROUP_PLAYER ||
+			collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT || collisionGroup1 == COLLISION_GROUP_PLAYER_MOVEMENT )
+			return false;
+	}
 	
 	//Don't stand on COLLISION_GROUP_WEAPONs
 	if( collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT &&

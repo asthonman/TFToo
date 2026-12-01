@@ -15,6 +15,7 @@
 #include "physics_bone_follower.h"
 #include "player_pickup.h"
 #include "positionwatcher.h"
+#include "const.h"
 
 //=============================================================================================================
 // PROP TYPES
@@ -334,8 +335,12 @@ class CPhysicsProp : public CBreakableProp, public IPhysicsPropAutoList
 
 public:
 	~CPhysicsProp();
-	CPhysicsProp( void ) 
+	CPhysicsProp( void )
 	{
+		m_bUsesPlayerRest = false;
+		m_bPlayerRest = false;
+		m_bIgnorePairsDirty = false;
+		m_flStillSince = 0.f;
 	}
 
 	void Spawn( void );
@@ -371,6 +376,13 @@ public:
 	virtual int OnTakeDamage( const CTakeDamageInfo &info );
 	int DrawDebugTextOverlays(void);
 	bool IsGib();
+
+	// At rest, a physics prop does not collide with players. Gel, bullets, and
+	// explosions wake it. A player it was already inside stays ignored until
+	// they leave the prop's collision box. Zero velocity returns it to rest.
+	void WakePlayerCollision( void );
+	virtual bool SkipPropPlayerCollision( int nOtherEntIndex ) const;
+
 	DECLARE_DATADESC();
 
 	// Specific interactions
@@ -402,6 +414,22 @@ private:
 
 	bool		m_bThrownByPlayer;
 	bool		m_bFirstCollisionAfterLaunch;
+
+	bool		m_bUsesPlayerRest;
+	bool		m_bPlayerRest;
+	bool		m_bIgnorePairsDirty;
+	float		m_flStillSince;
+	CNetworkArray( unsigned int, m_nPlayerIgnore, ABSOLUTE_PLAYER_LIMIT_DW );
+
+	bool		OverlapsPlayerBox( CBaseEntity *pPlayer ) const;
+	bool		IsRestingOnSurface( void ) const;
+	bool		HasPlayerIgnoreBit( int entindex ) const;
+	void		SetPlayerIgnoreBit( int entindex, bool bOn );
+	void		SyncPlayerIgnorePairs( void );
+	void		ClearPlayerIgnorePairs( void );
+	void		UpdatePlayerRest( IPhysicsObject *pPhysics );
+	void		EnterPlayerRest( void );
+	void		PlayerRestThink( void );
 
 protected:
 	CNetworkVar( bool, m_bAwake );

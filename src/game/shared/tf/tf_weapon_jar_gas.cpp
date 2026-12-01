@@ -541,20 +541,11 @@ static void Chemist_SplashNeutral( CTFPlayer *pPlayer, const Vector &pos )
 
 static void Chemist_CoatProps( CTFPlayer *pPlayer, const Vector &pos, const Vector &src, float r2, bool bRepulse )
 {
-	// Snapshot first. Coating a prop can spawn a stand-in, and doing that
-	// inside FindEntityByClassname unlinks the entity the walk is standing on.
-	CUtlVector< EHANDLE > props;
+	// Same distance and line of sight as a splashed player. The coat is recorded
+	// on the prop the client draws, which is what the detail2 gel proxy reads.
 	for ( CBaseEntity *pProp = NULL; ( pProp = gEntList.FindEntityByClassname( pProp, "prop_physics*" ) ) != NULL; )
 	{
 		if ( Chemist_DistSqr( pProp, pos ) > r2 )
-			continue;
-		props.AddToTail( pProp );
-	}
-
-	for ( int i = 0; i < props.Count(); ++i )
-	{
-		CBaseEntity *pProp = props[i].Get();
-		if ( !pProp )
 			continue;
 		if ( Chemist_Blocked( src, pProp->WorldSpaceCenter() ) )
 			continue;

@@ -306,6 +306,14 @@ bool CTraceFilterSimple::ShouldHitEntity( IHandleEntity *pHandleEntity, int cont
 		return false;
 	if ( pEntity && !g_pGameRules->ShouldCollide( m_collisionGroup, pEntity->GetCollisionGroup() ) )
 		return false;
+	// A prop that woke up inside one player stays non-solid to that player's hull
+	// until they leave its box. Shots use a different collision group and still hit.
+	if ( m_pPassEnt && ( m_collisionGroup == COLLISION_GROUP_PLAYER || m_collisionGroup == COLLISION_GROUP_PLAYER_MOVEMENT ) )
+	{
+		CBaseEntity *pPass = EntityFromEntityHandle( m_pPassEnt );
+		if ( pPass && pPass->IsPlayer() && pEntity->SkipPropPlayerCollision( pPass->entindex() ) )
+			return false;
+	}
 	if ( m_pExtraShouldHitCheckFunction &&
 		(! ( m_pExtraShouldHitCheckFunction( pHandleEntity, contentsMask ) ) ) )
 		return false;

@@ -470,6 +470,9 @@ public:
 	// Called by physics to see if we should avoid a collision test....
 	virtual	bool			ShouldCollide( int collisionGroup, int contentsMask ) const;
 
+	// Physics props that woke up inside this player. Player-hull traces only.
+	virtual bool			SkipPropPlayerCollision( int nOtherEntIndex ) const { return false; }
+
 	// Move type / move collide
 	MoveType_t				GetMoveType() const;
 	MoveCollide_t			GetMoveCollide() const;

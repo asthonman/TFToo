@@ -3495,9 +3495,6 @@ void CTFPlayer::PostThink()
 		SetCollisionBounds( GuardDog_HullMins( GetModelScale() ), GuardDog_HullMaxs( bDucked, GetModelScale() ) );
 	}
 
-	if ( IsAlive() )
-		TFPaint_PushHL2MPProps( this );
-
 	QAngle angles = GetLocalAngles();
 	angles[PITCH] = 0;
 	SetLocalAngles( angles );

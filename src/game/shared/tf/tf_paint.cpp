@@ -1399,264 +1399,6 @@ static bool TFPaint_IsPhysicsProp( CBaseEntity *pEnt )
 	return pszClass && !Q_strnicmp( pszClass, "prop_physics", 12 );
 }
 
-// A gelled physics prop is stood in for by prop_physics_hl2mp, which is HL2MP's
-// solid multiplayer prop. The map prop is hidden until the coat is gone.
-struct HL2MPStandIn_t
-{
-	EHANDLE original;
-	EHANDLE standin;
-	int effects;
-	int solidFlags;
-	int collisionGroup;
-	int takedamage;
-	bool motion;
-};
-
-static CUtlVector< HL2MPStandIn_t > s_HL2MPProps;
-
-struct PendingHL2MPCoat_t
-{
-	EHANDLE ent;
-	EHANDLE painter;
-	bool repulse;
-};
-
-static CUtlVector< PendingHL2MPCoat_t > s_PendingHL2MP;
-static bool s_bApplyingHL2MP = false;
-
-static HL2MPStandIn_t *TFPaint_FindHL2MP( CBaseEntity *pEnt )
-{
-	if ( !pEnt )
-		return NULL;
-	for ( int i = 0; i < s_HL2MPProps.Count(); ++i )
-	{
-		if ( s_HL2MPProps[i].original.Get() == pEnt || s_HL2MPProps[i].standin.Get() == pEnt )
-			return &s_HL2MPProps[i];
-	}
-	return NULL;
-}
-
-static void TFPaint_RestoreHL2MP( HL2MPStandIn_t &rec, bool bOriginalDied )
-{
-	CBaseEntity *pOrig = rec.original.Get();
-	CBaseEntity *pStand = rec.standin.Get();
-
-	if ( bOriginalDied )
-	{
-		if ( pOrig )
-			UTIL_Remove( pOrig );
-		if ( pStand )
-			UTIL_Remove( pStand );
-		return;
-	}
-
-	if ( pOrig && pStand )
-	{
-		Vector vel( vec3_origin );
-		IPhysicsObject *pPhys = pStand->VPhysicsGetObject();
-		if ( pPhys )
-		{
-			pPhys->GetVelocity( &vel, NULL );
-			pPhys->EnableMotion( false );
-		}
-		pStand->AddSolidFlags( FSOLID_NOT_SOLID );
-
-		const Vector origin = pStand->GetAbsOrigin();
-		const QAngle angles = pStand->GetAbsAngles();
-		pOrig->SetEffects( rec.effects );
-		pOrig->SetSolidFlags( rec.solidFlags );
-		pOrig->SetCollisionGroup( rec.collisionGroup );
-		pOrig->m_takedamage = rec.takedamage;
-		pOrig->Teleport( &origin, &angles, &vel );
-
-		IPhysicsObject *pOrigPhys = pOrig->VPhysicsGetObject();
-		if ( pOrigPhys )
-		{
-			pOrigPhys->EnableMotion( rec.motion );
-			if ( rec.motion )
-			{
-				pOrigPhys->Wake();
-				pOrigPhys->SetVelocity( &vel, NULL );
-			}
-		}
-	}
-	else if ( !pStand && pOrig )
-	{
-		UTIL_Remove( pOrig );
-	}
-
-	if ( pStand )
-		UTIL_Remove( pStand );
-}
-
-static CBaseEntity *TFPaint_EnsureHL2MP( CBaseEntity *pEnt )
-{
-	if ( !TFPaint_IsPhysicsProp( pEnt ) )
-		return pEnt;
-	if ( pEnt->GetMoveParent() )
-		return pEnt;
-
-	const char *pszClass = pEnt->GetClassname();
-	if ( pszClass && FStrEq( pszClass, "prop_physics_hl2mp" ) )
-		return pEnt;
-
-	HL2MPStandIn_t *pExisting = TFPaint_FindHL2MP( pEnt );
-	if ( pExisting )
-	{
-		CBaseEntity *pStand = pExisting->standin.Get();
-		if ( pStand )
-			return pStand;
-		return pEnt;
-	}
-
-	const char *pszModel = STRING( pEnt->GetModelName() );
-	if ( !pszModel || !pszModel[0] )
-		return pEnt;
-
-	// Creating an edict here re-enters the entity list. That is illegal from a
-	// collision callback; the coat was queued for the paint think instead.
-	if ( PhysIsInCallback() )
-		return pEnt;
-
-	IPhysicsObject *pOldPhys = pEnt->VPhysicsGetObject();
-	Vector vel( vec3_origin );
-	AngularImpulse ang;
-	ang.Init();
-	if ( pOldPhys )
-		pOldPhys->GetVelocity( &vel, &ang );
-
-	HL2MPStandIn_t rec;
-	rec.original = pEnt;
-	rec.standin = NULL;
-	rec.effects = pEnt->GetEffects();
-	rec.solidFlags = pEnt->GetSolidFlags();
-	rec.collisionGroup = pEnt->GetCollisionGroup();
-	rec.takedamage = pEnt->m_takedamage;
-	rec.motion = pOldPhys ? pOldPhys->IsMotionEnabled() : true;
-
-	pEnt->AddEffects( EF_NODRAW );
-	pEnt->AddSolidFlags( FSOLID_NOT_SOLID );
-	pEnt->m_takedamage = DAMAGE_NO;
-	if ( pOldPhys )
-		pOldPhys->EnableMotion( false );
-
-	CBaseEntity *pNew = CreateEntityByName( "prop_physics_hl2mp" );
-	if ( !pNew )
-	{
-		pEnt->SetEffects( rec.effects );
-		pEnt->SetSolidFlags( rec.solidFlags );
-		pEnt->m_takedamage = rec.takedamage;
-		if ( pOldPhys )
-			pOldPhys->EnableMotion( rec.motion );
-		return pEnt;
-	}
-
-	const Vector origin = pEnt->GetAbsOrigin();
-	const QAngle angles = pEnt->GetAbsAngles();
-	char buf[128];
-	Q_snprintf( buf, sizeof( buf ), "%.4f %.4f %.4f", origin.x, origin.y, origin.z );
-	pNew->KeyValue( "origin", buf );
-	Q_snprintf( buf, sizeof( buf ), "%.4f %.4f %.4f", angles.x, angles.y, angles.z );
-	pNew->KeyValue( "angles", buf );
-	pNew->KeyValue( "model", pszModel );
-	DispatchSpawn( pNew );
-	pNew->Activate();
-	if ( pNew->GetBaseAnimating() && pEnt->GetBaseAnimating() )
-		pNew->GetBaseAnimating()->SetSkin( pEnt->GetBaseAnimating()->GetSkin() );
-
-	if ( pNew->IsMarkedForDeletion() || !pNew->VPhysicsGetObject() )
-	{
-		UTIL_Remove( pNew );
-		pEnt->SetEffects( rec.effects );
-		pEnt->SetSolidFlags( rec.solidFlags );
-		pEnt->m_takedamage = rec.takedamage;
-		if ( pOldPhys )
-			pOldPhys->EnableMotion( rec.motion );
-		return pEnt;
-	}
-
-	pNew->SetHealth( pEnt->GetHealth() );
-	pNew->m_takedamage = rec.takedamage;
-	IPhysicsObject *pNewPhys = pNew->VPhysicsGetObject();
-	pNewPhys->Wake();
-	pNewPhys->SetVelocity( &vel, &ang );
-
-	rec.standin = pNew;
-	s_HL2MPProps.AddToTail( rec );
-	return pNew;
-}
-
-static bool TFPaint_HL2MPCoatActive( CBaseEntity *pStand )
-{
-	return TFPaint_IsRepulsionCoated( pStand ) || TFPaint_InPropulsionIce( pStand );
-}
-
-static void TFPaint_ThinkHL2MPProps( void )
-{
-	for ( int i = s_HL2MPProps.Count() - 1; i >= 0; --i )
-	{
-		HL2MPStandIn_t &rec = s_HL2MPProps[i];
-		CBaseEntity *pOrig = rec.original.Get();
-		CBaseEntity *pStand = rec.standin.Get();
-		if ( !pOrig || !pStand )
-		{
-			TFPaint_RestoreHL2MP( rec, true );
-			s_HL2MPProps.FastRemove( i );
-			continue;
-		}
-		if ( TFPaint_HL2MPCoatActive( pStand ) )
-			continue;
-		TFPaint_RestoreHL2MP( rec, false );
-		s_HL2MPProps.FastRemove( i );
-	}
-}
-
-static void TFPaint_ResetHL2MPProps( void )
-{
-	for ( int i = s_HL2MPProps.Count() - 1; i >= 0; --i )
-		TFPaint_RestoreHL2MP( s_HL2MPProps[i], false );
-	s_HL2MPProps.RemoveAll();
-	s_PendingHL2MP.RemoveAll();
-	s_bApplyingHL2MP = false;
-}
-
-void TFPaint_PushHL2MPProps( CBaseEntity *pPlayer )
-{
-	if ( !pPlayer || !pPlayer->IsAlive() )
-		return;
-
-	extern ConVar sv_pushaway_force;
-	extern ConVar sv_pushaway_max_force;
-	extern ConVar sv_pushaway_min_player_speed;
-
-	if ( pPlayer->GetAbsVelocity().Length2D() < sv_pushaway_min_player_speed.GetFloat() )
-		return;
-
-	const Vector center = pPlayer->WorldSpaceCenter();
-	CBaseEntity *pEnt = NULL;
-	while ( ( pEnt = gEntList.FindEntityByClassnameWithin( pEnt, "prop_physics_hl2mp", center, 96.f ) ) != NULL )
-	{
-		IPhysicsObject *pObj = pEnt->VPhysicsGetObject();
-		if ( !pObj || !pObj->IsMoveable() )
-			continue;
-		if ( pObj->GetGameFlags() & FVPHYSICS_PLAYER_HELD )
-			continue;
-
-		Vector vPush = pEnt->WorldSpaceCenter() - center;
-		vPush.z = 0.f;
-		float flDist = VectorNormalize( vPush );
-		if ( flDist > 80.f )
-			continue;
-		if ( flDist < 1.f )
-			flDist = 1.f;
-
-		float flForce = sv_pushaway_force.GetFloat() / flDist;
-		if ( flForce > sv_pushaway_max_force.GetFloat() )
-			flForce = sv_pushaway_max_force.GetFloat();
-		pObj->ApplyForceOffset( vPush * flForce, center );
-	}
-}
-
 // Static props the engine will not trace: solid 0 in the map. 2fort places
 // about half of its prop_static entities this way (computers, chairs, crates).
 // Their VMTs also set $nodecal, which is about studio decals, not this overlay.
@@ -2414,12 +2156,9 @@ static void ThinkPropulsionCoats( void )
 	}
 }
 
-static void TFPaint_ApplyPendingHL2MP( void );
-
 void CTFPaintMap::Think( void )
 {
 	SetNextThink( gpGlobals->curtime );
-	TFPaint_ApplyPendingHL2MP();
 
 	static bool s_bNoFade = false;
 	const bool bNoFade = tf_paint_no_fade.GetBool();
@@ -2619,7 +2358,6 @@ void CTFPaintMap::Think( void )
 	ThinkWater();
 	ThinkPropulsionSlip();
 	ThinkPropulsionCoats();
-	TFPaint_ThinkHL2MPProps();
 	ThinkProps();
 }
 
@@ -3431,14 +3169,12 @@ public:
 	virtual void LevelInitPreEntity( void )
 	{
 		TFPaint_ResetStaticProps();
-		TFPaint_ResetHL2MPProps();
 		// Not listed in scripts/decals_subrect.txt. Precache puts the material
 		// on the engine decal table so studio decals can resolve it by name.
 		engine->PrecacheDecal( s_PropPaintDecal, true );
 	}
 	virtual void LevelShutdownPostEntity( void )
 	{
-		TFPaint_ResetHL2MPProps();
 		TFPaint_ResetStaticProps();
 	}
 	virtual void LevelInitPostEntity( void ) { TFPaint_Ensure(); }
@@ -3857,38 +3593,11 @@ void CTFPaintMap::NoteEntityCoat( CBaseEntity *pEnt, float flUntil, int type, in
 	m_nCoatTeam.Set( slot, team );
 }
 
-static bool TFPaint_QueueHL2MPCoat( CBaseEntity *pEnt, CBaseEntity *pPainter, bool bRepulse )
+static void TFPaint_WakeProp( CBaseEntity *pEnt )
 {
-	if ( s_bApplyingHL2MP || !pEnt || !TFPaint_IsPhysicsProp( pEnt ) )
-		return false;
-
-	const char *pszClass = pEnt->GetClassname();
-	const bool bAlreadyHL2MP = pszClass && FStrEq( pszClass, "prop_physics_hl2mp" );
-	HL2MPStandIn_t *pExisting = TFPaint_FindHL2MP( pEnt );
-	const bool bHasStand = bAlreadyHL2MP || ( pExisting && pExisting->standin.Get() );
-
-	// The first stand-in is a new edict. Creating it inside FindEntityByClassname
-	// or a vphysics callback is what nulls the handle LookupEntity then reads.
-	// An existing stand-in can be coated now, unless the solver is still running.
-	if ( bHasStand && !PhysIsInCallback() )
-		return false;
-
-	for ( int i = 0; i < s_PendingHL2MP.Count(); ++i )
-	{
-		if ( s_PendingHL2MP[i].ent.Get() == pEnt && s_PendingHL2MP[i].repulse == bRepulse )
-			return true;
-	}
-
-	PendingHL2MPCoat_t rec;
-	rec.ent = pEnt;
-	rec.painter = pPainter;
-	rec.repulse = bRepulse;
-	s_PendingHL2MP.AddToTail( rec );
-
-	CTFPaintMap *pMap = CTFPaintMap::Get();
-	if ( pMap )
-		pMap->SetNextThink( gpGlobals->curtime );
-	return true;
+	CPhysicsProp *pProp = dynamic_cast< CPhysicsProp * >( pEnt );
+	if ( pProp )
+		pProp->WakePlayerCollision();
 }
 
 bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
@@ -3899,11 +3608,6 @@ bool TFPaint_CoatWithRepulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	const float seconds = RepulsionCoatSeconds( pEnt, team );
 	if ( seconds <= 0.f )
 		return false;
-
-	if ( TFPaint_QueueHL2MPCoat( pEnt, pPainter, true ) )
-		return true;
-
-	pEnt = TFPaint_EnsureHL2MP( pEnt );
 
 	const float until = gpGlobals->curtime + seconds;
 	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
@@ -3991,11 +3695,6 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 	if ( seconds <= 0.f )
 		return false;
 
-	if ( TFPaint_QueueHL2MPCoat( pEnt, pPainter, false ) )
-		return true;
-
-	pEnt = TFPaint_EnsureHL2MP( pEnt );
-
 	const float until = gpGlobals->curtime + seconds;
 	CTFPaintMap *pMap = TFPaint_Ensure();
 	if ( pMap )
@@ -4062,6 +3761,8 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 		Vector vel;
 		AngularImpulse ang;
 		pPhys->GetVelocity( &vel, &ang );
+		// Wake before the shove, so a player already in the box is skipped.
+		TFPaint_WakeProp( pEnt );
 		vel += dir * tf_paint_propulsion_force.GetFloat();
 		ang.x += RandomFloat( -90.f, 90.f );
 		ang.y += RandomFloat( -90.f, 90.f );
@@ -4070,31 +3771,6 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 		pPhys->SetVelocity( &vel, &ang );
 	}
 	return true;
-}
-
-static void TFPaint_ApplyPendingHL2MP( void )
-{
-	if ( s_bApplyingHL2MP || s_PendingHL2MP.Count() == 0 )
-		return;
-	if ( PhysIsInCallback() )
-		return;
-
-	CUtlVector< PendingHL2MPCoat_t > pending;
-	pending.Swap( s_PendingHL2MP );
-
-	s_bApplyingHL2MP = true;
-	for ( int i = 0; i < pending.Count(); ++i )
-	{
-		CBaseEntity *pEnt = pending[i].ent.Get();
-		if ( !pEnt )
-			continue;
-		CBaseEntity *pPainter = pending[i].painter.Get();
-		if ( pending[i].repulse )
-			TFPaint_CoatWithRepulsion( pEnt, pPainter );
-		else
-			TFPaint_CoatWithPropulsion( pEnt, pPainter );
-	}
-	s_bApplyingHL2MP = false;
 }
 
 bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt )
@@ -4164,6 +3840,9 @@ bool CTFPaintMap::LaunchPhysicsProp( CBaseEntity *pEnt, IPhysicsObject *pPhys, c
 	if ( into < 0.f && -into > away )
 		away = -into;
 	out += n * away;
+
+	// Before the nudge, so a player the prop is already inside stays ignored.
+	TFPaint_WakeProp( pEnt );
 
 	// Asleep objects ignore SetVelocity, and a resting contact eats a shove that
 	// never leaves the surface. Think nudges the prop clear, then writes the

@@ -40,6 +40,7 @@
 #include "doors.h"
 #ifdef TF_DLL
 #include "tf_paint.h"
+#include "tf_shareddefs.h"
 #endif
 #include "physics_collisionevent.h"
 #include "gamestats.h"
@@ -2439,13 +2440,20 @@ BEGIN_DATADESC( CPhysicsProp )
 
 	DEFINE_FIELD( m_bThrownByPlayer, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bFirstCollisionAfterLaunch, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bUsesPlayerRest, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bPlayerRest, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flStillSince, FIELD_FLOAT ),
 
 	DEFINE_THINKFUNC( ClearFlagsThink ),
+#ifdef TF_DLL
+	DEFINE_THINKFUNC( PlayerRestThink ),
+#endif
 
 END_DATADESC()
 
 IMPLEMENT_SERVERCLASS_ST( CPhysicsProp, DT_PhysicsProp )
 	SendPropBool( SENDINFO( m_bAwake ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_nPlayerIgnore ), SendPropInt( SENDINFO_ARRAY( m_nPlayerIgnore ), 32, SPROP_UNSIGNED ) ),
 END_SEND_TABLE()
 
 // external function to tell if this entity is a gib physics prop
@@ -2461,6 +2469,9 @@ bool PropIsGib( CBaseEntity *pEntity )
 
 CPhysicsProp::~CPhysicsProp()
 {
+#ifdef TF_DLL
+	ClearPlayerIgnorePairs();
+#endif
 	if (HasSpawnFlags(SF_PHYSPROP_IS_GIB))
 	{
 		g_ActiveGibCount--;
@@ -2522,7 +2533,18 @@ void CPhysicsProp::Spawn( )
 		SetFadeDistance( -1, 0 );
 		DisableAutoFade();
 	}
-	
+
+#ifdef TF_DLL
+	// HL2MP solid props, plus an at-rest state. Resting props do not collide
+	// with players. Gibs and map debris keep the collision group they spawned with.
+	m_bUsesPlayerRest = false;
+	m_bPlayerRest = false;
+	if ( VPhysicsGetObject() && !IsGib() && !HasSpawnFlags( SF_PHYSPROP_DEBRIS ) && !HasInteraction( PROPINTER_PHYSGUN_CREATE_FLARE ) && !GetMoveParent() )
+	{
+		m_bUsesPlayerRest = true;
+		EnterPlayerRest();
+	}
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -2913,6 +2935,199 @@ void CPhysicsProp::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 // Purpose: 
 // Input  : *pPhysics - 
 //-----------------------------------------------------------------------------
+#ifdef TF_DLL
+bool CPhysicsProp::OverlapsPlayerBox( CBaseEntity *pPlayer ) const
+{
+	if ( !pPlayer )
+		return false;
+	Vector propMins, propMaxs, playerMins, playerMaxs;
+	CollisionProp()->WorldSpaceAABB( &propMins, &propMaxs );
+	pPlayer->CollisionProp()->WorldSpaceAABB( &playerMins, &playerMaxs );
+	return ( propMins.x <= playerMaxs.x && propMaxs.x >= playerMins.x ) &&
+		( propMins.y <= playerMaxs.y && propMaxs.y >= playerMins.y ) &&
+		( propMins.z <= playerMaxs.z && propMaxs.z >= playerMins.z );
+}
+
+bool CPhysicsProp::IsRestingOnSurface( void ) const
+{
+	Vector mins, maxs;
+	CollisionProp()->WorldSpaceAABB( &mins, &maxs );
+	const Vector start( ( mins.x + maxs.x ) * 0.5f, ( mins.y + maxs.y ) * 0.5f, mins.z + 2.f );
+	trace_t tr;
+	UTIL_TraceLine( start, start - Vector( 0.f, 0.f, 8.f ), MASK_SOLID, this, COLLISION_GROUP_NONE, &tr );
+	return tr.startsolid || tr.fraction < 1.f;
+}
+
+bool CPhysicsProp::HasPlayerIgnoreBit( int entindex ) const
+{
+	const int bit = entindex - 1;
+	if ( bit < 0 || bit >= ABSOLUTE_PLAYER_LIMIT )
+		return false;
+	return ( m_nPlayerIgnore[ bit >> 5 ] & ( 1u << ( bit & 31 ) ) ) != 0;
+}
+
+void CPhysicsProp::SetPlayerIgnoreBit( int entindex, bool bOn )
+{
+	const int bit = entindex - 1;
+	if ( bit < 0 || bit >= ABSOLUTE_PLAYER_LIMIT )
+		return;
+	const int word = bit >> 5;
+	const unsigned int mask = 1u << ( bit & 31 );
+	const unsigned int cur = m_nPlayerIgnore[ word ];
+	const unsigned int next = bOn ? ( cur | mask ) : ( cur & ~mask );
+	if ( next != cur )
+		m_nPlayerIgnore.Set( word, next );
+}
+
+bool CPhysicsProp::SkipPropPlayerCollision( int nOtherEntIndex ) const
+{
+	return HasPlayerIgnoreBit( nOtherEntIndex );
+}
+
+void CPhysicsProp::SyncPlayerIgnorePairs( void )
+{
+	if ( PhysIsInCallback() || !g_EntityCollisionHash )
+	{
+		m_bIgnorePairsDirty = true;
+		return;
+	}
+
+	m_bIgnorePairsDirty = false;
+	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+	{
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+		if ( !pPlayer )
+			continue;
+		const bool bIgnore = HasPlayerIgnoreBit( i );
+		const bool bDisabled = PhysEntityCollisionsAreDisabled( this, pPlayer );
+		if ( bIgnore && !bDisabled )
+			PhysDisableEntityCollisions( this, pPlayer );
+		else if ( !bIgnore && bDisabled )
+			PhysEnableEntityCollisions( this, pPlayer );
+	}
+}
+
+void CPhysicsProp::ClearPlayerIgnorePairs( void )
+{
+	for ( int i = 0; i < m_nPlayerIgnore.Count(); ++i )
+	{
+		if ( m_nPlayerIgnore[i] )
+			m_nPlayerIgnore.Set( i, 0 );
+	}
+	if ( !PhysIsInCallback() )
+		SyncPlayerIgnorePairs();
+	else
+		m_bIgnorePairsDirty = true;
+}
+
+void CPhysicsProp::EnterPlayerRest( void )
+{
+	if ( !m_bUsesPlayerRest )
+		return;
+	m_bPlayerRest = true;
+	m_flStillSince = 0.f;
+	ClearPlayerIgnorePairs();
+	if ( GetCollisionGroup() != TFCOLLISION_GROUP_PHYS_REST )
+		SetCollisionGroup( TFCOLLISION_GROUP_PHYS_REST );
+}
+
+void CPhysicsProp::WakePlayerCollision( void )
+{
+	if ( !m_bUsesPlayerRest )
+		return;
+	IPhysicsObject *pPhys = VPhysicsGetObject();
+	if ( !pPhys || !pPhys->IsMotionEnabled() )
+		return;
+
+	// Snapshot whoever already contains this prop, before the shove moves it.
+	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+	{
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+		if ( !pPlayer || !pPlayer->IsAlive() )
+			continue;
+		if ( !OverlapsPlayerBox( pPlayer ) )
+			continue;
+		SetPlayerIgnoreBit( i, true );
+	}
+
+	m_bPlayerRest = false;
+	m_flStillSince = 0.f;
+	if ( GetCollisionGroup() == TFCOLLISION_GROUP_PHYS_REST )
+		SetCollisionGroup( COLLISION_GROUP_NONE );
+
+	if ( PhysIsInCallback() )
+	{
+		m_bIgnorePairsDirty = true;
+		SetContextThink( &CPhysicsProp::PlayerRestThink, gpGlobals->curtime, "PlayerRestThink" );
+	}
+	else
+	{
+		SyncPlayerIgnorePairs();
+	}
+}
+
+void CPhysicsProp::UpdatePlayerRest( IPhysicsObject *pPhysics )
+{
+	if ( !m_bUsesPlayerRest || !pPhysics )
+		return;
+
+	if ( m_bIgnorePairsDirty )
+		SyncPlayerIgnorePairs();
+	if ( m_bPlayerRest )
+		return;
+
+	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+	{
+		if ( !HasPlayerIgnoreBit( i ) )
+			continue;
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+		if ( pPlayer && pPlayer->IsAlive() && OverlapsPlayerBox( pPlayer ) )
+			continue;
+		SetPlayerIgnoreBit( i, false );
+		if ( pPlayer && !PhysIsInCallback() )
+			PhysEnableEntityCollisions( this, pPlayer );
+		else
+			m_bIgnorePairsDirty = true;
+	}
+
+	if ( pPhysics->GetGameFlags() & FVPHYSICS_PLAYER_HELD )
+	{
+		m_flStillSince = 0.f;
+		return;
+	}
+
+	Vector vel;
+	AngularImpulse ang;
+	pPhysics->GetVelocity( &vel, &ang );
+	const bool bSlow = vel.LengthSqr() <= ( 15.f * 15.f ) && ang.LengthSqr() <= ( 45.f * 45.f );
+	if ( pPhysics->IsAsleep() || ( bSlow && IsRestingOnSurface() ) )
+	{
+		if ( m_flStillSince <= 0.f )
+			m_flStillSince = gpGlobals->curtime;
+		if ( pPhysics->IsAsleep() || gpGlobals->curtime - m_flStillSince >= 0.2f )
+			EnterPlayerRest();
+	}
+	else
+	{
+		m_flStillSince = 0.f;
+	}
+}
+
+void CPhysicsProp::PlayerRestThink( void )
+{
+	SetContextThink( NULL, 0.f, "PlayerRestThink" );
+	IPhysicsObject *pPhys = VPhysicsGetObject();
+	if ( pPhys )
+		UpdatePlayerRest( pPhys );
+}
+#else
+bool CPhysicsProp::SkipPropPlayerCollision( int nOtherEntIndex ) const
+{
+	(void)nOtherEntIndex;
+	return false;
+}
+#endif
+
 void CPhysicsProp::VPhysicsUpdate( IPhysicsObject *pPhysics )
 {
 	BaseClass::VPhysicsUpdate( pPhysics );
@@ -2937,6 +3152,10 @@ void CPhysicsProp::VPhysicsUpdate( IPhysicsObject *pPhysics )
 	{
 		m_OnOutOfWorld.FireOutput( this, this );
 	}
+
+#ifdef TF_DLL
+	UpdatePlayerRest( pPhysics );
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -3120,6 +3339,14 @@ void CPhysicsProp::VPhysicsCollision( int index, gamevcollisionevent_t *pEvent )
 //-----------------------------------------------------------------------------
 int CPhysicsProp::OnTakeDamage( const CTakeDamageInfo &info )
 {
+#ifdef TF_DLL
+	const int bits = info.GetDamageType();
+	const bool bStrike = ( bits & ( DMG_BULLET | DMG_BUCKSHOT | DMG_BLAST ) ) != 0;
+	// Before the damage force moves us, so a player we are already inside is skipped.
+	if ( bStrike )
+		WakePlayerCollision();
+#endif
+
 	// note: if motion is disabled, OnTakeDamage can't apply physics force
 	int ret = BaseClass::OnTakeDamage( info );
 
@@ -3186,6 +3413,12 @@ int CPhysicsProp::OnTakeDamage( const CTakeDamageInfo &info )
 			VPhysicsTakeDamage( info );
 		}
 	}
+
+#ifdef TF_DLL
+	// A frozen prop enables motion after the base damage. Wake once it can move.
+	if ( bStrike )
+		WakePlayerCollision();
+#endif
 	
 	return ret;
 }
@@ -5608,31 +5841,6 @@ public:
 
 	bool	IsDebris( void )			{ return ( ( m_spawnflags & SF_PHYSPROP_DEBRIS ) != 0 ); }
 
-	virtual void VPhysicsUpdate( IPhysicsObject *pPhysics )
-	{
-		BaseClass::VPhysicsUpdate( pPhysics );
-
-		if ( sv_turbophysics.GetBool() )
-		{
-			// If the object is set to debris, don't let turbo physics change it.
-			if ( IsDebris() )
-				return;
-
-			if ( m_bAwake )
-			{
-				SetCollisionGroup( COLLISION_GROUP_PUSHAWAY );
-			}
-			else if ( m_iPhysicsMode == PHYSICS_MULTIPLAYER_NON_SOLID )
-			{
-				SetCollisionGroup( COLLISION_GROUP_DEBRIS );
-			}
-			else
-			{
-				SetCollisionGroup( COLLISION_GROUP_NONE );
-			}
-		}
-	}
-
 	virtual void Spawn( void )
 	{
 		BaseClass::Spawn();
@@ -5659,15 +5867,11 @@ public:
 			SetPhysicsMode( PHYSICS_MULTIPLAYER_NON_SOLID );
 		}
 
-		// Clientside mode used to delete the server entity and let the client
-		// simulate a copy. Gel coats by entity, so that copy could never be
-		// painted. Every mode stays here. NON_SOLID is the small-prop behavior:
-		// it simulates, and a gel coat is what turns it into the pushable HL2MP stand-in.
+		// Clientside mode used to delete the server entity. Gel coats by entity,
+		// and player collision is the at-rest state, so the prop stays here as
+		// a solid HL2MP physics prop instead of swapping types when painted.
 		if ( m_iPhysicsMode == PHYSICS_MULTIPLAYER_CLIENTSIDE )
-			SetPhysicsMode( PHYSICS_MULTIPLAYER_NON_SOLID );
-
-		if ( GetCollisionGroup() == COLLISION_GROUP_NONE )
-			SetCollisionGroup( COLLISION_GROUP_PUSHAWAY );
+			SetPhysicsMode( PHYSICS_MULTIPLAYER_SOLID );
 
 		// Items marked as debris should be set as such.
 		if ( IsDebris() )
@@ -5733,31 +5937,6 @@ IMPLEMENT_SERVERCLASS_ST( CPhysicsPropMultiplayer, DT_PhysicsPropMultiplayer )
 	SendPropFloat( SENDINFO( m_fMass ), 0, SPROP_NOSCALE ),
 	SendPropVector( SENDINFO( m_collisionMins ), 0, SPROP_NOSCALE ),
 	SendPropVector( SENDINFO( m_collisionMaxs ), 0, SPROP_NOSCALE ),
-END_SEND_TABLE()
-
-// HL2MP's prop_physics_multiplayer, as its own class. Gel coats a prop by
-// standing one of these in for the original until the coat ends. Spawn forces
-// the solid multiplayer mode so a small prop is not deleted as clientside.
-class CPhysicsPropHL2MP : public CPhysicsPropMultiplayer
-{
-	DECLARE_CLASS( CPhysicsPropHL2MP, CPhysicsPropMultiplayer );
-	DECLARE_DATADESC();
-	DECLARE_SERVERCLASS();
-
-public:
-	virtual void Spawn( void )
-	{
-		SetPhysicsMode( PHYSICS_MULTIPLAYER_SOLID );
-		BaseClass::Spawn();
-	}
-};
-
-LINK_ENTITY_TO_CLASS( prop_physics_hl2mp, CPhysicsPropHL2MP );
-
-BEGIN_DATADESC( CPhysicsPropHL2MP )
-END_DATADESC()
-
-IMPLEMENT_SERVERCLASS_ST( CPhysicsPropHL2MP, DT_PhysicsPropHL2MP )
 END_SEND_TABLE()
 
 #define RESPAWNABLE_PROP_DEFAULT_TIME 60.0f

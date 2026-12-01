@@ -677,8 +677,7 @@ void CTFProjectile_Jar::PipebombTouch( CBaseEntity *pOther )
 	{
 		// A physics prop takes the splash. Passing through it was why the gel
 		// never stuck: the jar only exploded on the world or a player.
-		// Do it on a think. Creating the gel stand-in inside this touch
-		// walks the entity list while a new edict is being linked.
+		// Explode on a think. Creating the splash inside this touch is illegal.
 		const char *pszClass = pOther->GetClassname();
 		if ( !pszClass || Q_strnicmp( pszClass, "prop_physics", 12 ) != 0 )
 			return;

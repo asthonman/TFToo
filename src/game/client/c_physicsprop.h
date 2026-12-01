@@ -11,6 +11,7 @@
 #endif
 
 #include "c_breakableprop.h"
+#include "const.h"
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -24,11 +25,13 @@ public:
 	~C_PhysicsProp();
 
 	virtual bool OnInternalDrawModel( ClientModelRenderInfo_t *pInfo );
+	virtual bool SkipPropPlayerCollision( int nOtherEntIndex ) const;
 
 protected:
 	// Networked vars.
 	bool m_bAwake;
 	bool m_bAwakeLastTime;
+	unsigned int m_nPlayerIgnore[ ABSOLUTE_PLAYER_LIMIT_DW ];
 };
 
 #endif // C_PHYSICSPROP_H 
