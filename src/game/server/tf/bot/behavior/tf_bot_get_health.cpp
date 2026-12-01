@@ -83,6 +83,9 @@ public:
 			if ( candidate->ClassMatches( "obj_dispenser*" ) )
 			{
 				CBaseObject	*dispenser = (CBaseObject *)candidate;
+				// A repair node does not heal players.
+				if ( DispenserModeIsRepairNode( dispenser->GetObjectMode() ) )
+					return false;
 				if ( !dispenser->IsBuilding() && !dispenser->IsPlacing() && !dispenser->IsDisabled() )
 				{
 					return true;

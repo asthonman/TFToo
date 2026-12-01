@@ -929,10 +929,15 @@ void C_BaseObject::GetTargetIDString( OUT_Z_BYTECAP( iMaxLenInBytes ) wchar_t *s
 			if ( iMode < 0 || iMode >= OBJECT_MAX_MODES )
 				iMode = 0;
 			const char *pszModeName = pObjectInfo->m_AltModes[iMode].pszModeName;
-			if ( pszModeName )
+			// Dispensers gained a repair-node mode. Only append a mode name
+			// when that mode actually has one, so a stock dispenser stays
+			// "Dispenser" instead of "Dispenser ()".
+			if ( pszModeName && pszModeName[0] )
+			{
 				wszModeName = g_pVGuiLocalize->Find( pszModeName );
-			printFormatString = "TF_playerid_object_mode";
-			bHasMode = true;
+				printFormatString = "TF_playerid_object_mode";
+				bHasMode = true;
+			}
 		}
 
 		if ( !wszObjectName )

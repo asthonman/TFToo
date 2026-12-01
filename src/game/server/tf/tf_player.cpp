@@ -8752,6 +8752,12 @@ bool CTFPlayer::ClientCommand( const CCommand &args )
 					if ( iMode != iAllowed3 && iMode != iAllowed4 )
 						return true;
 				}
+				else if ( iBuilding == OBJ_DISPENSER )
+				{
+					CEconItemView *pSlot2 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
+					if ( iMode != EngineerDispenserModeFromItem( pSlot2 ) )
+						return true;
+				}
 
 				StartBuildingObjectOfType( iBuilding, iMode );
 			}

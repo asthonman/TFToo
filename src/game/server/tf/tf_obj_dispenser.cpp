@@ -33,6 +33,19 @@
 
 #define REFILL_CONTEXT			"RefillContext"
 #define DISPENSE_CONTEXT		"DispenseContext"
+#define REPAIR_NODE_THINK		0.1f
+
+static const char *RepairNodeModelForLevel( int iLevel )
+{
+	if ( iLevel >= 3 )
+		return "models/buildables/repair_level3.mdl";
+	if ( iLevel == 2 )
+		return "models/buildables/repair_level2.mdl";
+	return "models/buildables/repair_level1.mdl";
+}
+
+static const Vector s_vecRepairNodeMins( -18, -30, 0 );
+static const Vector s_vecRepairNodeMaxs( 18, 20, 66 );
 
 ConVar tf_cart_spell_drop_rate( "tf_cart_spell_drop_rate", "4" );
 ConVar tf_cart_duck_drop_rate( "tf_cart_duck_drop_rate", "10", FCVAR_DEVELOPMENTONLY );
@@ -78,6 +91,7 @@ END_SEND_TABLE()
 BEGIN_DATADESC( CObjectDispenser )
 	DEFINE_THINKFUNC( RefillThink ),
 	DEFINE_THINKFUNC( DispenseThink ),
+	DEFINE_THINKFUNC( RepairNodeThink ),
 
 	// key
 	DEFINE_KEYFIELD( m_iszCustomTouchTrigger, FIELD_STRING, "touch_trigger" ),
@@ -125,6 +139,8 @@ CObjectDispenser::CObjectDispenser()
 
 	m_bPlayAmmoPickupSound = true;
 	m_flPrevRadius = -1.f;
+	m_flRepairEnergy = 0.f;
+	m_bRepairRecharging = false;
 
 	SetType( OBJ_DISPENSER );
 }
@@ -190,9 +206,16 @@ void CObjectDispenser::FirstSpawn()
 
 	bool bShouldBeMini = ShouldBeMiniBuilding( GetOwner() );
 
-	UTIL_SetSize(this,
-		bShouldBeMini ? MINI_DISPENSER_MINS : DISPENSER_MINS,
-		bShouldBeMini ? MINI_DISPENSER_MAXS : DISPENSER_MAXS );
+	if ( IsRepairNode() )
+	{
+		UTIL_SetSize( this, s_vecRepairNodeMins, s_vecRepairNodeMaxs );
+	}
+	else
+	{
+		UTIL_SetSize(this,
+			bShouldBeMini ? MINI_DISPENSER_MINS : DISPENSER_MINS,
+			bShouldBeMini ? MINI_DISPENSER_MAXS : DISPENSER_MAXS );
+	}
 
 	m_takedamage = DAMAGE_YES;
 	m_iAmmoMetal = 0;
@@ -210,6 +233,9 @@ void CObjectDispenser::FirstSpawn()
 //-----------------------------------------------------------------------------
 const char* CObjectDispenser::GetBuildingModel( int iLevel )
 {
+	if ( IsRepairNode() )
+		return RepairNodeModelForLevel( iLevel );
+
 	{
 		switch ( iLevel )
 		{
@@ -237,6 +263,9 @@ const char* CObjectDispenser::GetBuildingModel( int iLevel )
 //-----------------------------------------------------------------------------
 const char* CObjectDispenser::GetFinishedModel( int iLevel )
 {
+	if ( IsRepairNode() )
+		return RepairNodeModelForLevel( iLevel );
+
 	{
 		switch ( iLevel )
 		{
@@ -261,6 +290,9 @@ const char* CObjectDispenser::GetFinishedModel( int iLevel )
 
 const char* CObjectDispenser::GetPlacementModel()
 {
+	if ( IsRepairNode() )
+		return RepairNodeModelForLevel( 1 );
+
 	return /*IsMiniBuilding() ? MINI_DISPENSER_MODEL_PLACEMENT :*/ DISPENSER_MODEL_PLACEMENT;
 }
 
@@ -282,7 +314,9 @@ bool CObjectDispenser::StartBuilding( CBaseEntity *pBuilder )
 
 	CreateBuildPoints();
 
-	TFGameRules()->OnDispenserBuilt( this );
+	// Bots walk to whatever is in the health and ammo lists. A repair node is neither.
+	if ( !IsRepairNode() )
+		TFGameRules()->OnDispenserBuilt( this );
 
 	bool bIsCarried = IsCarried();
 
@@ -348,6 +382,14 @@ void CObjectDispenser::FinishUpgrading( void )
 	{
 		SetModel( GetFinishedModel( m_iUpgradeLevel ) );
 	}
+
+	if ( IsRepairNode() )
+	{
+		const float flMax = (float)RepairNodeMaxEnergy( m_iUpgradeLevel );
+		if ( m_flRepairEnergy > flMax )
+			m_flRepairEnergy = flMax;
+		m_iAmmoMetal = (int)m_flRepairEnergy;
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -357,10 +399,17 @@ void CObjectDispenser::SetModel( const char *pModel )
 {
 	BaseClass::SetModel( pModel );
 
+	if ( IsRepairNode() )
+	{
+		UTIL_SetSize( this, s_vecRepairNodeMins, s_vecRepairNodeMaxs );
+	}
+	else
+	{
 		// Reset this after model change
 		UTIL_SetSize( this,
 			DISPENSER_MINS,
 			DISPENSER_MAXS );
+	}
 	ResetSequenceInfo();
 }
 
@@ -394,6 +443,30 @@ int CObjectDispenser::GetMaxUpgradeLevel()
 //-----------------------------------------------------------------------------
 void CObjectDispenser::OnGoActive( void )
 {
+	if ( IsRepairNode() )
+	{
+		const int iLevel = Max( 1, (int)m_iUpgradeLevel );
+		SetModel( GetFinishedModel( iLevel ) );
+		CreateBuildPoints();
+		ReattachChildren();
+
+		// A freshly built node starts full. Picking it up keeps whatever charge it had.
+		if ( !m_bCarryDeploy )
+		{
+			m_flRepairEnergy = (float)RepairNodeMaxEnergy( iLevel );
+			m_bRepairRecharging = false;
+		}
+		else if ( m_flRepairEnergy > (float)RepairNodeMaxEnergy( iLevel ) )
+		{
+			m_flRepairEnergy = (float)RepairNodeMaxEnergy( iLevel );
+		}
+		m_iAmmoMetal = (int)m_flRepairEnergy;
+
+		SetContextThink( &CObjectDispenser::RepairNodeThink, gpGlobals->curtime + REPAIR_NODE_THINK, DISPENSE_CONTEXT );
+		BaseClass::OnGoActive();
+		return;
+	}
+
 	SetModel( GetFinishedModel( 1 ) );
 
 	CreateBuildPoints();
@@ -454,6 +527,14 @@ void CObjectDispenser::PlayActiveSound()
 //-----------------------------------------------------------------------------
 void CObjectDispenser::GetControlPanelInfo( int nPanelIndex, const char *&pPanelName )
 {
+	// The repair node models have no screen attachments. A dispenser panel
+	// would be looking for controlpanel0_ll and never find it.
+	if ( IsRepairNode() )
+	{
+		pPanelName = NULL;
+		return;
+	}
+
 	// Panels 0 and 1 are both control panels for now
 	if ( nPanelIndex == 0 || nPanelIndex == 1 )
 	{
@@ -505,6 +586,10 @@ void CObjectDispenser::Precache()
 	PrecacheVGuiScreen( "screen_obj_dispenser_blue" );
 	PrecacheVGuiScreen( "screen_obj_dispenser_red" );
 
+	PrecacheModel( "models/buildables/repair_level1.mdl" );
+	PrecacheModel( "models/buildables/repair_level2.mdl" );
+	PrecacheModel( "models/buildables/repair_level3.mdl" );
+
 	PrecacheScriptSound( "Building_Dispenser.Idle" );
 	PrecacheScriptSound( "Building_Dispenser.GenerateMetal" );
 	PrecacheScriptSound( "Building_Dispenser.Heal" );
@@ -518,6 +603,9 @@ void CObjectDispenser::Precache()
 //-----------------------------------------------------------------------------
 bool CObjectDispenser::DispenseAmmo( CTFPlayer *pPlayer )
 {
+	if ( IsRepairNode() )
+		return false;
+
 	if ( !pPlayer )
 		return false;
 
@@ -582,6 +670,9 @@ bool CObjectDispenser::DispenseAmmo( CTFPlayer *pPlayer )
 //-----------------------------------------------------------------------------
 int CObjectDispenser::DispenseMetal( CTFPlayer *pPlayer )
 {
+	if ( IsRepairNode() )
+		return 0;
+
 	int iMetalToGive = DISPENSER_DROP_METAL + ((GetUpgradeLevel()-1) * 10);
 	int iMetal = pPlayer->GiveAmmo( Min( m_iAmmoMetal.Get(), iMetalToGive ), TF_AMMO_METAL, false, kAmmoSource_DispenserOrCart );
 	m_iAmmoMetal -= iMetal;
@@ -589,12 +680,125 @@ int CObjectDispenser::DispenseMetal( CTFPlayer *pPlayer )
 	return iMetal;
 }
 
+static bool RepairNodeIsReady( CObjectDispenser *pNode )
+{
+	if ( !pNode || !pNode->IsRepairNode() )
+		return false;
+	if ( pNode->IsPlacing() || pNode->IsCarried() || pNode->IsBuilding() || pNode->IsUpgrading() )
+		return false;
+	if ( pNode->IsDisabled() || pNode->HasSapper() || pNode->IsRepairNodeRecharging() )
+		return false;
+	return true;
+}
+
+static bool RepairNodeShouldMend( CBaseObject *pNode, CBaseObject *pTarget )
+{
+	if ( !pNode || !pTarget || pTarget == pNode )
+		return false;
+	if ( pTarget->GetTeamNumber() != pNode->GetTeamNumber() )
+		return false;
+	if ( pTarget->GetType() == OBJ_ATTACHMENT_SAPPER )
+		return false;
+	if ( pTarget->IsPlacing() || pTarget->IsCarried() || pTarget->IsBuilding() )
+		return false;
+	// A sapper is the counter. The node does not knock sappers off, and it
+	// does not fill the health a sapper is draining.
+	if ( pTarget->HasSapper() || !pTarget->CanBeRepaired() )
+		return false;
+	if ( pTarget->GetHealth() >= pTarget->GetMaxHealth() )
+		return false;
+
+	const float flRadius = RepairNodeRadius( pNode->GetUpgradeLevel() );
+	return ( pNode->GetAbsOrigin() - pTarget->GetAbsOrigin() ).LengthSqr() <= flRadius * flRadius;
+}
+
+static int RepairNodeNodesAhead( CObjectDispenser *pNode, CBaseObject *pTarget )
+{
+	int nAhead = 0;
+	const int iMine = pNode->entindex();
+	for ( int i = 0; i < IBaseObjectAutoList::AutoList().Count(); ++i )
+	{
+		CBaseObject *pOther = static_cast< CBaseObject * >( IBaseObjectAutoList::AutoList()[i] );
+		if ( !pOther || pOther == pNode || pOther->GetType() != OBJ_DISPENSER )
+			continue;
+		if ( !DispenserModeIsRepairNode( pOther->GetObjectMode() ) )
+			continue;
+
+		CObjectDispenser *pDisp = static_cast< CObjectDispenser * >( pOther );
+		if ( !RepairNodeIsReady( pDisp ) || pDisp->entindex() >= iMine )
+			continue;
+		if ( !RepairNodeShouldMend( pDisp, pTarget ) )
+			continue;
+		++nAhead;
+	}
+	return nAhead;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Spend energy fixing nearby friendly buildings. An empty pool
+// recharges to full before any of it can be spent again.
+//-----------------------------------------------------------------------------
+void CObjectDispenser::RepairNodeThink( void )
+{
+	SetContextThink( &CObjectDispenser::RepairNodeThink, gpGlobals->curtime + REPAIR_NODE_THINK, DISPENSE_CONTEXT );
+
+	if ( !IsRepairNode() || IsCarried() || IsPlacing() )
+		return;
+
+	const int iLevel = Max( 1, GetUpgradeLevel() );
+	const float flMax = (float)RepairNodeMaxEnergy( iLevel );
+	if ( m_flRepairEnergy > flMax )
+		m_flRepairEnergy = flMax;
+
+	// A sapper, or the build/upgrade itself, freezes the pool where it is.
+	if ( IsBuilding() || IsUpgrading() || IsDisabled() || HasSapper() )
+	{
+		m_iAmmoMetal = (int)m_flRepairEnergy;
+		return;
+	}
+
+	if ( m_bRepairRecharging )
+	{
+		const float flSeconds = RepairNodeRechargeSeconds( iLevel );
+		const float flStep = ( flSeconds > 0.f ) ? ( flMax / flSeconds ) * REPAIR_NODE_THINK : flMax;
+		m_flRepairEnergy += flStep;
+		if ( m_flRepairEnergy >= flMax )
+		{
+			m_flRepairEnergy = flMax;
+			m_bRepairRecharging = false;
+		}
+		m_iAmmoMetal = (int)m_flRepairEnergy;
+		return;
+	}
+
+	for ( int i = 0; i < IBaseObjectAutoList::AutoList().Count(); ++i )
+	{
+		CBaseObject *pTarget = static_cast< CBaseObject * >( IBaseObjectAutoList::AutoList()[i] );
+		if ( !RepairNodeShouldMend( this, pTarget ) )
+			continue;
+
+		const float flMul = RepairNodeStackMultiplier( RepairNodeNodesAhead( this, pTarget ) );
+		const float flWant = RepairNodeRepairPerSecond( iLevel ) * REPAIR_NODE_THINK * flMul;
+		const float flSpend = Min( flWant, m_flRepairEnergy );
+		const float flHealed = pTarget->RestoreHealth( flSpend );
+		m_flRepairEnergy -= flHealed;
+		if ( m_flRepairEnergy <= 0.f )
+		{
+			m_flRepairEnergy = 0.f;
+			m_bRepairRecharging = true;
+			break;
+		}
+	}
+
+	m_iAmmoMetal = (int)m_flRepairEnergy;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
 void CObjectDispenser::RefillThink( void )
 {
-	if ( IsCarried() )
+	if ( IsRepairNode() || IsCarried() )
 		return;
 
 	SetContextThink( &CObjectDispenser::RefillThink, gpGlobals->curtime + ( HasAllySpeedGel() ? 3.f : 6.f ), REFILL_CONTEXT );
@@ -626,6 +830,9 @@ void CObjectDispenser::RefillThink( void )
 //-----------------------------------------------------------------------------
 void CObjectDispenser::DispenseThink( void )
 {
+	if ( IsRepairNode() )
+		return;
+
 	if ( IsCarried() )
 		return;
 
@@ -782,6 +989,9 @@ void CObjectDispenser::DispenseThink( void )
 //-----------------------------------------------------------------------------
 void CObjectDispenser::StartTouch( CBaseEntity *pOther )
 {
+	if ( IsRepairNode() )
+		return;
+
 	// add to touching entities
 	EHANDLE hOther = pOther;
 	m_hTouchingEntities.AddToTail( hOther );
@@ -862,7 +1072,7 @@ float CObjectDispenser::GetHealRate() const
 //-----------------------------------------------------------------------------
 void CObjectDispenser::StartHealing( CBaseEntity *pOther )
 {
-	if ( IsCarried() )
+	if ( IsRepairNode() || IsCarried() )
 		return;
 
 	AddHealingTarget( pOther );

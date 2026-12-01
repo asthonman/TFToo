@@ -1880,6 +1880,18 @@ void LoadObjectInfos( IBaseFileSystem *pFileSystem )
 			pTele->m_iNumAltModes = MODE_TELEPORTER_JUMP2;
 	}
 
+	// The repair node is a dispenser mode. objects.txt only describes the
+	// stock dispenser, the same way it only describes the two teleporters.
+	{
+		CObjectInfo *pDisp = &g_ObjectInfos[OBJ_DISPENSER];
+		const char *pszIcon = ( pDisp->m_pIconMenu && pDisp->m_pIconMenu[0] ) ? pDisp->m_pIconMenu : "obj_status_dispenser";
+		pDisp->m_AltModes[MODE_DISPENSER_REPAIR].pszStatusName = const_cast<char *>( "#TF_Object_RepairNode" );
+		pDisp->m_AltModes[MODE_DISPENSER_REPAIR].pszModeName = NULL;
+		pDisp->m_AltModes[MODE_DISPENSER_REPAIR].pszIconMenu = const_cast<char *>( pszIcon );
+		if ( pDisp->m_iNumAltModes < MODE_DISPENSER_REPAIR )
+			pDisp->m_iNumAltModes = MODE_DISPENSER_REPAIR;
+	}
+
 	pValues->deleteThis();
 }
 

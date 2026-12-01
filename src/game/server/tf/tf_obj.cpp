@@ -3420,6 +3420,23 @@ bool CBaseObject::CanBeUpgraded( CTFPlayer *pPlayer )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: Heal from something that is not a wrench (the repair node).
+//-----------------------------------------------------------------------------
+float CBaseObject::RestoreHealth( float flAmount )
+{
+	if ( flAmount <= 0.f || !CanBeRepaired() )
+		return 0.f;
+
+	const float flMissing = (float)GetMaxHealth() - m_flHealth;
+	if ( flMissing <= 0.f )
+		return 0.f;
+
+	const float flHeal = Min( flAmount, flMissing );
+	SetHealth( m_flHealth + flHeal );
+	return flHeal;
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Separated so it can be triggered by wrench hit or by vgui screen
 //-----------------------------------------------------------------------------
 int CBaseObject::Command_Repair( CTFPlayer *pActivator, float flAmount, float flRepairMod, float flRepairToMetalRatio /*= 3.f*/, bool bSendEvent /*= false*/ )

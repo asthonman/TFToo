@@ -97,6 +97,9 @@ public:
 				if ( !m_me->IsPlayerClass( TF_CLASS_ENGINEER ) || ( (CBaseObject *)candidate )->GetUpgradeLevel() >= 3 || !m_me->GetObjectOfType( OBJ_SENTRYGUN ) )
 				{
 					CBaseObject	*dispenser = (CBaseObject *)candidate;
+					// A repair node does not give ammo or metal.
+					if ( DispenserModeIsRepairNode( dispenser->GetObjectMode() ) )
+						return false;
 					if ( !dispenser->IsBuilding() && !dispenser->IsDisabled() )
 					{
 						return true;

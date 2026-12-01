@@ -3425,9 +3425,10 @@ static bool ItemWantsBlueprintIcon( const CEconItemView *pItem )
 	{
 		"pda_sentry", "pda_dispenser", "pda_tele_entrance", "pda_tele_exit",
 		"pda_speed_pad", "pda_jump_pad", "pda_speed_pad_2", "pda_jump_pad_2",
+		"pda_repair_node",
 		"chem_poison", "chem_repulsion", "chem_nitric", "chem_neutral",
 		"b22", "b23", "b24", "b25", "b26", "b27", "b28", "b29",
-		"b30", "b31", "b32", "b33",
+		"b30", "b31", "b32", "b33", "b103",
 	};
 	for ( int i = 0; i < ARRAYSIZE( pszKeys ); ++i )
 	{
@@ -3461,6 +3462,9 @@ static const char *BlueprintHudIconName( const char *pszLog, bool bMiniSentry )
 		return "hud_menu_sentry_build";
 	}
 	if ( BlueprintLogName( pszLog, "pda_dispenser" ) || BlueprintLogName( pszLog, "b23" ) )
+		return "hud_menu_dispenser_build";
+	// No repair-node HUD art yet. The world model is the node; the card borrows this.
+	if ( BlueprintLogName( pszLog, "pda_repair_node" ) || BlueprintLogName( pszLog, "b103" ) )
 		return "hud_menu_dispenser_build";
 	if ( BlueprintLogName( pszLog, "pda_tele_entrance" ) || BlueprintLogName( pszLog, "b24" ) )
 		return "hud_menu_tele_entrance_build";

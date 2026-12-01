@@ -12132,8 +12132,10 @@ int CTFPlayer::CanBuild( int iObjectType, int iObjectMode )
 		return CB_CAN_BUILD;
 	}
 
-	// Make sure we haven't hit maximum number
-	int iObjectCount = GetNumObjects( iObjectType, iObjectMode );
+	// Make sure we haven't hit maximum number.
+	// The repair node is the dispenser slot, not a second building.
+	const int iCountMode = ( iObjectType == OBJ_DISPENSER ) ? BUILDING_MODE_ANY : iObjectMode;
+	int iObjectCount = GetNumObjects( iObjectType, iCountMode );
 	if ( iObjectCount >= GetObjectInfo( iObjectType )->m_nMaxObjects && GetObjectInfo( iObjectType )->m_nMaxObjects != -1)
 	{
 		return CB_LIMIT_REACHED;

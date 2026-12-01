@@ -242,6 +242,7 @@ class CBuildingStatusItem_Dispenser : public CBuildingStatusItem
 public:
 	CBuildingStatusItem_Dispenser( Panel *parent );
 
+	virtual void OnTick( void );
 	virtual void PerformLayout( void );
 
 private:

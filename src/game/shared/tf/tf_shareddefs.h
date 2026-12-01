@@ -1559,6 +1559,69 @@ enum
 #define DISPENSER_MAX_METAL_AMMO		400
 #define MINI_DISPENSER_MAX_METAL	200
 
+// The Repair Node was cut before shipping. Valve's notes (the Engineer Update
+// blog, March 2010) describe the behavior and not the numbers: a pool of
+// energy spent repairing nearby buildings, a full recharge before it works
+// again, and diminishing returns so a second node is less than twice as
+// effective and a third barely helps. These are those knobs, slower than a
+// wrench so a nest can still be broken.
+enum
+{
+	MODE_DISPENSER_NORMAL = 0,
+	MODE_DISPENSER_REPAIR,
+};
+
+inline bool DispenserModeIsRepairNode( int iMode )
+{
+	return iMode == MODE_DISPENSER_REPAIR;
+}
+
+inline int RepairNodeMaxEnergy( int iLevel )
+{
+	if ( iLevel >= 3 )
+		return 400;
+	if ( iLevel == 2 )
+		return 250;
+	return 150;
+}
+
+inline float RepairNodeRepairPerSecond( int iLevel )
+{
+	if ( iLevel >= 3 )
+		return 40.f;
+	if ( iLevel == 2 )
+		return 25.f;
+	return 15.f;
+}
+
+inline float RepairNodeRechargeSeconds( int iLevel )
+{
+	if ( iLevel >= 3 )
+		return 4.f;
+	if ( iLevel == 2 )
+		return 6.f;
+	return 8.f;
+}
+
+inline float RepairNodeRadius( int iLevel )
+{
+	if ( iLevel >= 3 )
+		return 320.f;
+	if ( iLevel == 2 )
+		return 256.f;
+	return 192.f;
+}
+
+// nNodesAhead is how many other live nodes are already repairing this building.
+inline float RepairNodeStackMultiplier( int nNodesAhead )
+{
+	if ( nNodesAhead <= 0 )
+		return 1.f;
+	if ( nNodesAhead == 1 )
+		return 0.5f;
+	return 0.1f;
+}
+
 //--------------------------------------------------------------------------
 // OBJECTS
 //--------------------------------------------------------------------------

@@ -1065,6 +1065,35 @@
 				"engineer"		"1"
 			}
 		}
+		// Repair node takes the dispenser slot. Valve cut it in 2010: it spends
+		// a pool of energy repairing nearby buildings, then has to recharge.
+		"b103"
+		{
+			"name"				"b103"
+			"item_class"		"no_entity"
+			"item_name"			"#TF_Blueprint_RepairNode"
+			"item_type_name"	"#TF_Loadout_Blueprint"
+			"item_description"	"#TF_Blueprint_RepairNode_Desc"
+			"item_logname"		"pda_repair_node"
+			"item_iconname"	"pda_repair_node"
+			"item_slot"			"pda_slot2"
+			"anim_slot"			"FORCE_NOT_USED"
+			"item_quality"		"normal"
+			"baseitem"			"1"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"act_as_weapon"		"0"
+			"attach_to_hands"	"0"
+			"model_player"		"models/buildables/repair_level1.mdl"
+			"model_world"		"models/buildables/repair_level1.mdl"
+			"used_by_classes"
+			{
+				"engineer"		"1"
+			}
+		}
 		// Chemistry set blueprints. One slot each, independent of the engineer's.
 		"b26"
 		{

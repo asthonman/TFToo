@@ -323,6 +323,9 @@ void C_ObjectDispenser::UpdateDamageEffects( BuildingDamageLevel_t damageLevel )
 //-----------------------------------------------------------------------------
 int C_ObjectDispenser::GetMaxMetal( void )
 {
+	if ( DispenserModeIsRepairNode( GetObjectMode() ) )
+		return RepairNodeMaxEnergy( GetUpgradeLevel() );
+
 	return DISPENSER_MAX_METAL_AMMO;
 }
 

@@ -92,9 +92,20 @@ static int flagSlots[NUM_ENGY_BUILDINGS] =
 	0x08
 };
 
-void EngyMenu_ApplyPadPresentation( vgui::EditablePanel *pPanel, int iObjectMode, bool bUseStatusIcon )
+void EngyMenu_ApplyPadPresentation( vgui::EditablePanel *pPanel, int iObjectMode, bool bUseStatusIcon, int iObjectType )
 {
-	if ( !pPanel || !TeleporterModeIsPad( iObjectMode ) )
+	if ( !pPanel )
+		return;
+
+	if ( iObjectType == OBJ_DISPENSER && DispenserModeIsRepairNode( iObjectMode ) )
+	{
+		vgui::Label *pLabel = dynamic_cast<vgui::Label *>( pPanel->FindChildByName( "ItemNameLabel" ) );
+		if ( pLabel )
+			pLabel->SetText( "#TF_Blueprint_RepairNode" );
+		return;
+	}
+
+	if ( !TeleporterModeIsPad( iObjectMode ) )
 		return;
 
 	const bool bJump = TeleporterModeIsJumpPad( iObjectMode );
@@ -125,6 +136,22 @@ void EngyMenu_ApplyPadPresentation( vgui::EditablePanel *pPanel, int iObjectMode
 	CIconPanel *pIcon = dynamic_cast<CIconPanel *>( pPanel->FindChildByName( "BuildingIcon" ) );
 	if ( pIcon )
 		pIcon->SetIcon( pszIcon );
+}
+
+C_BaseObject *EngyMenu_FindSlotObject( C_TFPlayer *pPlayer, int iObjectType, int iObjectMode )
+{
+	if ( !pPlayer )
+		return NULL;
+
+	C_BaseObject *pObj = pPlayer->GetObjectOfType( iObjectType, iObjectMode );
+	if ( pObj || iObjectType != OBJ_DISPENSER )
+		return pObj;
+
+	// Whichever blueprint is equipped, the standing building still fills the slot.
+	pObj = pPlayer->GetObjectOfType( OBJ_DISPENSER, MODE_DISPENSER_NORMAL );
+	if ( !pObj )
+		pObj = pPlayer->GetObjectOfType( OBJ_DISPENSER, MODE_DISPENSER_REPAIR );
+	return pObj;
 }
 
 
@@ -217,10 +244,10 @@ void CHudMenuEngyBuild::ApplySchemeSettings( IScheme *pScheme )
 
 		for ( int i = 0; i < NUM_ENGY_BUILDINGS; ++i )
 		{
-			EngyMenu_ApplyPadPresentation( m_pAvailableObjects[i], m_Buildings[i].m_iMode, false );
-			EngyMenu_ApplyPadPresentation( m_pAlreadyBuiltObjects[i], m_Buildings[i].m_iMode, false );
-			EngyMenu_ApplyPadPresentation( m_pCantAffordObjects[i], m_Buildings[i].m_iMode, false );
-			EngyMenu_ApplyPadPresentation( m_pUnavailableObjects[i], m_Buildings[i].m_iMode, false );
+			EngyMenu_ApplyPadPresentation( m_pAvailableObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
+			EngyMenu_ApplyPadPresentation( m_pAlreadyBuiltObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
+			EngyMenu_ApplyPadPresentation( m_pCantAffordObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
+			EngyMenu_ApplyPadPresentation( m_pUnavailableObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
 		}
 
 		m_pActiveSelection = dynamic_cast< CIconPanel * >( FindChildByName( "active_selection_bg" ) );
@@ -286,10 +313,10 @@ void CHudMenuEngyBuild::ApplySchemeSettings( IScheme *pScheme )
 				pNumberLabel->SetText( VarArgs( "%d", i+1 ) );
 			}
 
-			EngyMenu_ApplyPadPresentation( m_pAvailableObjects[i], m_Buildings[i].m_iMode, false );
-			EngyMenu_ApplyPadPresentation( m_pAlreadyBuiltObjects[i], m_Buildings[i].m_iMode, false );
-			EngyMenu_ApplyPadPresentation( m_pCantAffordObjects[i], m_Buildings[i].m_iMode, false );
-			EngyMenu_ApplyPadPresentation( m_pUnavailableObjects[i], m_Buildings[i].m_iMode, false );
+			EngyMenu_ApplyPadPresentation( m_pAvailableObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
+			EngyMenu_ApplyPadPresentation( m_pAlreadyBuiltObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
+			EngyMenu_ApplyPadPresentation( m_pCantAffordObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
+			EngyMenu_ApplyPadPresentation( m_pUnavailableObjects[i], m_Buildings[i].m_iMode, false, m_Buildings[i].m_iObjectType );
 		}
 
 		m_pActiveSelection = NULL;
@@ -507,7 +534,7 @@ void CHudMenuEngyBuild::SendBuildMessage( int iSlot )
 		return;
 	}
 
-	C_BaseObject *pObj = pLocalPlayer->GetObjectOfType( iBuilding, iMode );
+	C_BaseObject *pObj = EngyMenu_FindSlotObject( pLocalPlayer, iBuilding, iMode );
 	int iCost = pLocalPlayer->m_Shared.CalculateObjectCost( pLocalPlayer, iBuilding );
 
 	int iBuildDisposableSents = CB_CANNOT_BUILD;
@@ -546,12 +573,12 @@ bool CHudMenuEngyBuild::SendDestroyMessage( int iSlot )
 	int iBuilding, iMode;
 	GetBuildingIDAndModeFromSlot( iSlot, iBuilding, iMode, m_Buildings );
 
-	C_BaseObject *pObj = pLocalPlayer->GetObjectOfType( iBuilding, iMode );
+	C_BaseObject *pObj = EngyMenu_FindSlotObject( pLocalPlayer, iBuilding, iMode );
 
 	if ( pObj != NULL )
 	{
 		char szCmd[128];
-		Q_snprintf( szCmd, sizeof(szCmd), "destroy %d %d", iBuilding, iMode );
+		Q_snprintf( szCmd, sizeof(szCmd), "destroy %d %d", iBuilding, pObj->GetObjectMode() );
 		engine->ClientCmd( szCmd );
 		// NVNT send the destroy command
 		if ( haptics )
@@ -590,7 +617,7 @@ void CHudMenuEngyBuild::OnTick( void )
 
 		if ( pLocalPlayer )
 		{
-			pObj = pLocalPlayer->GetObjectOfType( iRemappedObjectID, iMode );
+			pObj = EngyMenu_FindSlotObject( pLocalPlayer, iRemappedObjectID, iMode );
 		}
 
 		m_pAvailableObjects[i]->SetVisible( false );
@@ -681,7 +708,7 @@ void CHudMenuEngyBuild::SetVisible( bool state )
 		{
 			int iBuilding, iMode;
 			GetBuildingIDAndModeFromSlot( iSlot, iBuilding, iMode, m_Buildings );
-			C_BaseObject *pObj = pLocalPlayer->GetObjectOfType( iBuilding, iMode );
+			C_BaseObject *pObj = EngyMenu_FindSlotObject( pLocalPlayer, iBuilding, iMode );
 
 			if ( pObj == NULL )
 			{
@@ -745,7 +772,7 @@ void CHudMenuEngyBuild::UpdateHintLabels( void )
 	{
 		int iBuilding, iMode;
 		GetBuildingIDAndModeFromSlot( m_iSelectedItem, iBuilding, iMode, m_Buildings );
-		C_BaseObject *pObj = pLocalPlayer->GetObjectOfType( iBuilding, iMode );
+		C_BaseObject *pObj = EngyMenu_FindSlotObject( pLocalPlayer, iBuilding, iMode );
 
 		bool bDestroyLabelBright = false;
 		bool bBuildLabelBright = false;
@@ -880,6 +907,16 @@ void CHudMenuEngyBuild::ReplaceBuildings( EngyConstructBuilding_t (&targetBuildi
 	targetBuildings[3].m_iObjectType = OBJ_TELEPORTER;
 	targetBuildings[3].m_iMode = iMode4;
 	targetBuildings[3].m_bEnabled = true;
+
+	int iDispenserMode = MODE_DISPENSER_NORMAL;
+	if ( TFInventoryManager() )
+	{
+		CEconItemView *pSlot2 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
+		iDispenserMode = EngineerDispenserModeFromItem( pSlot2 );
+	}
+	targetBuildings[1].m_iObjectType = OBJ_DISPENSER;
+	targetBuildings[1].m_iMode = iDispenserMode;
+	targetBuildings[1].m_bEnabled = true;
 	(void)bReplaced;
 }
 

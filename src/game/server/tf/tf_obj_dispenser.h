@@ -122,6 +122,7 @@ public:
 
 	virtual void RefillThink( void );
 	virtual void DispenseThink( void );
+	void RepairNodeThink( void );
 
 	virtual void StartTouch( CBaseEntity *pOther ) OVERRIDE;
 	virtual void Touch( CBaseEntity *pOther ) OVERRIDE;
@@ -130,6 +131,9 @@ public:
 	virtual const char* GetBuildingModel( int iLevel );
 	virtual const char* GetFinishedModel( int iLevel );
 	virtual const char* GetPlacementModel();
+
+	bool	IsRepairNode( void ) const { return DispenserModeIsRepairNode( GetObjectMode() ); }
+	bool	IsRepairNodeRecharging( void ) const { return m_bRepairRecharging; }
 
 	virtual int	ObjectCaps( void ) OVERRIDE { return (BaseClass::ObjectCaps() | FCAP_IMPULSE_USE); }
 
@@ -203,6 +207,9 @@ private:
 
 	float m_flPrevRadius;
 	bool m_bPlayAmmoPickupSound;
+
+	float m_flRepairEnergy;
+	bool m_bRepairRecharging;
 };
 
 inline int CObjectDispenser::GetAvailableMetal( void ) const

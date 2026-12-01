@@ -946,6 +946,18 @@ int BlueprintTeleporterModeFromName( const char *psz )
 	return -1;
 }
 
+int EngineerDispenserModeFromItem( const CEconItemView *pItem )
+{
+	const char *psz = TFInventoryItemLogName( pItem );
+	if ( !psz || !psz[0] )
+		return MODE_DISPENSER_NORMAL;
+
+	if ( !Q_stricmp( psz, "pda_repair_node" ) || !Q_stricmp( psz, "b103" ) )
+		return MODE_DISPENSER_REPAIR;
+
+	return MODE_DISPENSER_NORMAL;
+}
+
 int BlueprintTeleporterModeFromItem( const CEconItemView *pItem )
 {
 	return BlueprintTeleporterModeFromName( TFInventoryItemLogName( pItem ) );

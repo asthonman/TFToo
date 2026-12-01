@@ -19,6 +19,7 @@
 #include "teamplay_round_timer.h"
 
 #include "tf_hud_building_status.h"
+#include "tf_hud_menu_engy_build.h"
 
 #include "c_obj_sentrygun.h"
 #include "c_obj_dispenser.h"
@@ -304,7 +305,7 @@ void CBuildingStatusItem::SetRepresentativeObjectMode( int iMode )
 	m_iObjectMode = iMode;
 
 	C_TFPlayer *pLocalPlayer = C_TFPlayer::GetLocalTFPlayer();
-	C_BaseObject *pObj = pLocalPlayer ? pLocalPlayer->GetObjectOfType( m_iObjectType, iMode ) : NULL;
+	C_BaseObject *pObj = EngyMenu_FindSlotObject( pLocalPlayer, m_iObjectType, iMode );
 	SetObject( pObj );
 	InvalidateLayout( true );
 }
@@ -972,12 +973,45 @@ CBuildingStatusItem( parent, "resource/UI/hud_obj_dispenser.res", OBJ_DISPENSER 
 
 }
 
+void CBuildingStatusItem_Dispenser::OnTick( void )
+{
+	BaseClass::OnTick();
+
+	C_ObjectDispenser *pDispenser = static_cast<C_ObjectDispenser *>( GetRepresentativeObject() );
+	if ( !pDispenser || !m_pAmmoProgress )
+		return;
+
+	const int iLevel = Max( 1, pDispenser->GetUpgradeLevel() );
+	float flMax = DISPENSER_MAX_METAL_AMMO;
+	if ( DispenserModeIsRepairNode( pDispenser->GetObjectMode() ) )
+		flMax = (float)RepairNodeMaxEnergy( iLevel );
+	else if ( pDispenser->IsMiniBuilding() )
+		flMax = MINI_DISPENSER_MAX_METAL;
+	if ( flMax < 1.f )
+		flMax = 1.f;
+
+	m_pAmmoProgress->SetProgress( (float)pDispenser->GetMetalAmmoCount() / flMax );
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Calc visibility of subpanels
 //-----------------------------------------------------------------------------
 void CBuildingStatusItem_Dispenser::PerformLayout( void )
 {
 	BaseClass::PerformLayout();
+
+	if ( DispenserModeIsRepairNode( m_iObjectMode ) )
+	{
+		vgui::Label *pLabel = dynamic_cast<vgui::Label *>( FindChildByName( "NotBuiltLabel", true ) );
+		if ( pLabel )
+			pLabel->SetText( "#Building_hud_repairnode_not_built" );
+	}
+	else if ( m_iObjectType == OBJ_DISPENSER )
+	{
+		vgui::Label *pLabel = dynamic_cast<vgui::Label *>( FindChildByName( "NotBuiltLabel", true ) );
+		if ( pLabel )
+			pLabel->SetText( "#Building_hud_dispenser_not_built" );
+	}
 
 	C_ObjectDispenser *pDispenser = static_cast<C_ObjectDispenser*>(GetRepresentativeObject());
 
@@ -988,7 +1022,12 @@ void CBuildingStatusItem_Dispenser::PerformLayout( void )
 
 	int iAmmo = pDispenser->GetMetalAmmoCount();
 
-	float flMaxMetal = pDispenser->IsMiniBuilding() ? MINI_DISPENSER_MAX_METAL : DISPENSER_MAX_METAL_AMMO;
+	const int iLevel = Max( 1, pDispenser->GetUpgradeLevel() );
+	float flMaxMetal = DISPENSER_MAX_METAL_AMMO;
+	if ( DispenserModeIsRepairNode( pDispenser->GetObjectMode() ) )
+		flMaxMetal = (float)RepairNodeMaxEnergy( iLevel );
+	else if ( pDispenser->IsMiniBuilding() )
+		flMaxMetal = MINI_DISPENSER_MAX_METAL;
 	float flProgress = (float)iAmmo / flMaxMetal;
 	m_pAmmoProgress->SetProgress( flProgress );
 
@@ -1515,10 +1554,23 @@ void CHudBuildingStatusContainer::UpdateEquippedTeleporterModes( void )
 	CEconItemView *pSlot4 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT4 );
 	ResolveEngineerBlueprintModes( pSlot3, pSlot4, iMode3, iMode4 );
 
+	int iDispenserMode = MODE_DISPENSER_NORMAL;
+	CEconItemView *pSlot2 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
+	iDispenserMode = EngineerDispenserModeFromItem( pSlot2 );
+
 	for ( int i = 0; i < m_BuildingPanels.Count(); ++i )
 	{
 		CBuildingStatusItem *pItem = m_BuildingPanels.Element( i );
-		if ( !pItem || pItem->GetRepresentativeObjectType() != OBJ_TELEPORTER )
+		if ( !pItem )
+			continue;
+
+		if ( pItem->GetRepresentativeObjectType() == OBJ_DISPENSER )
+		{
+			pItem->SetRepresentativeObjectMode( iDispenserMode );
+			continue;
+		}
+
+		if ( pItem->GetRepresentativeObjectType() != OBJ_TELEPORTER )
 			continue;
 
 		if ( dynamic_cast<CBuildingStatusItem_TeleporterEntrance *>( pItem ) )
@@ -1537,7 +1589,8 @@ void CHudBuildingStatusContainer::OnBuildingChanged( int iBuildingType, int iBui
 	{
 		CBuildingStatusItem *pItem = m_BuildingPanels.Element(i);
 
-		if ( pItem && pItem->GetRepresentativeObjectType() == iBuildingType && pItem->GetRepresentativeObjectMode() == iBuildingMode )
+		if ( pItem && pItem->GetRepresentativeObjectType() == iBuildingType &&
+			( pItem->GetRepresentativeObjectMode() == iBuildingMode || iBuildingType == OBJ_DISPENSER ) )
 		{
 			// find the item that represents this building type
 			C_BaseObject *pObj = NULL;
@@ -1546,7 +1599,7 @@ void CHudBuildingStatusContainer::OnBuildingChanged( int iBuildingType, int iBui
 			C_TFPlayer *pLocalPlayer = C_TFPlayer::GetLocalTFPlayer();
 			if ( pLocalPlayer )
 			{
-				pObj = pLocalPlayer->GetObjectOfType( iBuildingType, iBuildingMode );
+				pObj = EngyMenu_FindSlotObject( pLocalPlayer, iBuildingType, iBuildingMode );
 				pItem->SetObject( pObj );
 				pItem->InvalidateLayout( true );
 				bFound = true;

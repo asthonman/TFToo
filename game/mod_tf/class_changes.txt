@@ -19,4 +19,5 @@ The disguise kit has the ability to disguise as the new classes
 The gunboats and Mantreads are now shared with Demoman to make up for him no longer having his demonight stuff.
 Engineer can now equip scout pistols, because why not?
 The Family Business is now a multi-class shotgun anyone capable of equipping a shotgun can use, because why not?
-The build PDA now has a blueprints list; with new buildings (jump pad, speed pad) you can replace some of your buildings with!
+The build PDA now has a blueprints list; with new buildings (jump pad, speed pad, repair node) you can replace some of your buildings with!
+The repair node is the dispenser slot. It does not heal players or give ammo and metal. It spends an energy pool repairing nearby buildings, then has to recharge before it can do that again. A second node repairs the same building at half rate, and a third barely helps. Valve cut it in 2010 because nests became too hard to break, and there is no leftover gameplay code for it. The rates are slower than standing there with a wrench.

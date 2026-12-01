@@ -134,9 +134,9 @@ void CHudMenuEngyDestroy::ApplySchemeSettings( IScheme *pScheme )
 			pNumberLabel->SetText( VarArgs( "%d", i + 1 ) );
 		}
 
-		EngyMenu_ApplyPadPresentation( m_pActiveItems[i], m_Buildings[i].m_iMode, true );
-		EngyMenu_ApplyPadPresentation( m_pInactiveItems[i], m_Buildings[i].m_iMode, true );
-		EngyMenu_ApplyPadPresentation( m_pUnavailableItems[i], m_Buildings[i].m_iMode, true );
+		EngyMenu_ApplyPadPresentation( m_pActiveItems[i], m_Buildings[i].m_iMode, true, m_Buildings[i].m_iObjectType );
+		EngyMenu_ApplyPadPresentation( m_pInactiveItems[i], m_Buildings[i].m_iMode, true, m_Buildings[i].m_iObjectType );
+		EngyMenu_ApplyPadPresentation( m_pUnavailableItems[i], m_Buildings[i].m_iMode, true, m_Buildings[i].m_iObjectType );
 	}
 
 	for ( int i = 0; i < NUM_ENGY_BUILDINGS; ++i )
@@ -260,12 +260,12 @@ int	CHudMenuEngyDestroy::HudElementKeyInput( int down, ButtonCode_t keynum, cons
 		int iBuildingID, iMode;
 		CHudMenuEngyBuild::GetBuildingIDAndModeFromSlot( iSlot+1, iBuildingID, iMode, m_Buildings );
 
-		C_BaseObject *pObj = pLocalPlayer->GetObjectOfType( iBuildingID, iMode );
+		C_BaseObject *pObj = EngyMenu_FindSlotObject( pLocalPlayer, iBuildingID, iMode );
 
 		if ( pObj && !pObj->HasSapper() && !pObj->IsPlasmaDisabled() )
 		{
 			char szCmd[128];
-			Q_snprintf( szCmd, sizeof(szCmd), "destroy %d %d; lastinv", iBuildingID, iMode );
+			Q_snprintf( szCmd, sizeof(szCmd), "destroy %d %d; lastinv", iBuildingID, pObj->GetObjectMode() );
 			engine->ExecuteClientCmd( szCmd );
 		}
 		else
@@ -312,7 +312,7 @@ void CHudMenuEngyDestroy::OnTick( void )
 
 		if ( pLocalPlayer )
 		{
-			pObj = pLocalPlayer->GetObjectOfType( iRemappedObjectID, iMode );
+			pObj = EngyMenu_FindSlotObject( pLocalPlayer, iRemappedObjectID, iMode );
 		}			
 
 		// If the building is built, we can destroy it

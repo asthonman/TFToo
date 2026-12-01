@@ -112,7 +112,14 @@ extern const EngyConstructBuilding_t g_kEngyBuildings[];
 // Speed pads and jump pads reuse the teleporter card. This swaps the caption
 // and BuildingIcon. bUseStatusIcon is the destroy menu (obj_status_*);
 // the build menu uses the blueprint icons. Stock teleporters keep the .res text.
-void EngyMenu_ApplyPadPresentation( vgui::EditablePanel *pPanel, int iObjectMode, bool bUseStatusIcon );
+// iObjectType distinguishes a repair node (dispenser mode 1) from a teleporter
+// exit, which is also mode 1.
+void EngyMenu_ApplyPadPresentation( vgui::EditablePanel *pPanel, int iObjectMode, bool bUseStatusIcon, int iObjectType = -1 );
+
+class C_TFPlayer;
+class C_BaseObject;
+// Dispenser and repair node share one slot, including after the blueprint changes.
+C_BaseObject *EngyMenu_FindSlotObject( C_TFPlayer *pPlayer, int iObjectType, int iObjectMode );
 	 
 class CHudMenuEngyBuild : public CHudBaseBuildMenu
 {
