@@ -5167,6 +5167,8 @@ void CTFPlayer::Regenerate( bool bRefillHealthAndAmmo /*= true*/ )
 		m_Shared.SetSpyCloakMeter( 100.0f );
 		m_Shared.SetWitchManaExhausted( false );
 		m_Shared.SetChemJetting( false );
+		// Cabinet and the Resupply pulse. Spawn already does this; a refill should too.
+		m_Shared.ResetChemist();
 		m_flResupplyThrowMeter = TF_RESUPPLY_THROW_MAX;
 		m_bBrickGrown = false;
 		m_flBrickGrowMeter = TF_BRICK_GROW_MAX;
