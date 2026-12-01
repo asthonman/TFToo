@@ -618,6 +618,28 @@ static void SpellMenu_FillCard( vgui::Panel *pPanel, C_TFPlayer *pPlayer, int iS
 		pNumber->SetText( CFmtStr( "%d", iSlot + 1 ) );
 }
 
+static void HudMenu_DisableMouse( vgui::Panel *pPanel )
+{
+	if ( !pPanel )
+		return;
+
+	pPanel->SetMouseInputEnabled( false );
+	for ( int i = 0; i < pPanel->GetChildCount(); ++i )
+		HudMenu_DisableMouse( pPanel->GetChild( i ) );
+}
+
+// These menus live on the viewport. Mouse or keyboard here eats the console
+// key the same way a teammate health icon does. Slot keys still arrive through
+// HudElementKeyInput. SetKeyBoardInputEnabled walks children; mouse does not.
+static void HudMenu_DisableInput( vgui::Panel *pPanel )
+{
+	if ( !pPanel )
+		return;
+
+	pPanel->SetKeyBoardInputEnabled( false );
+	HudMenu_DisableMouse( pPanel );
+}
+
 void CHudMenuSpellbook::ApplySchemeSettings( IScheme *pScheme )
 {
 	LoadControlSettings( "resource/UI/chem_menu/HudMenuChemistry.res" );
@@ -636,6 +658,7 @@ void CHudMenuSpellbook::ApplySchemeSettings( IScheme *pScheme )
 	BaseClass::ApplySchemeSettings( pScheme );
 	PlaceOnScreen();
 	UpdateSlots();
+	HudMenu_DisableInput( this );
 }
 
 void CHudMenuSpellbook::UpdateSlots( void )
@@ -668,6 +691,7 @@ void CHudMenuSpellbook::UpdateSlots( void )
 
 void CHudMenuSpellbook::OnTick( void )
 {
+	HudMenu_DisableInput( this );
 	if ( !ShouldDraw() )
 		return;
 	PlaceOnScreen();
@@ -844,6 +868,7 @@ void CHudMenuChemistry::ApplySchemeSettings( IScheme *pScheme )
 
 	BaseClass::ApplySchemeSettings( pScheme );
 	PlaceOnScreen();
+	HudMenu_DisableInput( this );
 }
 
 void CHudMenuChemistry::UpdateSlots( void )
@@ -908,6 +933,7 @@ void CHudMenuChemistry::UpdateSlots( void )
 
 void CHudMenuChemistry::OnTick( void )
 {
+	HudMenu_DisableInput( this );
 	if ( !ShouldDraw() )
 		return;
 	PlaceOnScreen();
@@ -1043,6 +1069,7 @@ void CHudChemStatus::ApplySchemeSettings( IScheme *pScheme )
 
 	BaseClass::ApplySchemeSettings( pScheme );
 	PlaceRows();
+	HudMenu_DisableInput( this );
 }
 
 bool CHudChemStatus::ShouldDraw( void )
@@ -1149,6 +1176,7 @@ void CHudChemStatus::UpdateRows( void )
 
 void CHudChemStatus::OnTick( void )
 {
+	HudMenu_DisableInput( this );
 	if ( !ShouldDraw() )
 		return;
 

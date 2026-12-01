@@ -18,7 +18,7 @@
 		"ypos"			"c-70"
 		"wide"			"470"
 		"tall"			"190"
-		"visible"		"1"
+		"visible"		"0"
 		"enabled"		"1"
 	}
 
@@ -29,7 +29,7 @@
 		"ypos"			"c-70"
 		"wide"			"470"
 		"tall"			"190"
-		"visible"		"1"
+		"visible"		"0"
 		"enabled"		"1"
 	}
 

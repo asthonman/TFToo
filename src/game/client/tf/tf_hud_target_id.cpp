@@ -1551,6 +1551,11 @@ void CFloatingHealthIcon::ApplySchemeSettings( vgui::IScheme *pScheme )
 //-----------------------------------------------------------------------------
 void CFloatingHealthIcon::OnTick( void )
 {
+	// Parenting the viewport onto the client root turns keyboard back on and
+	// pushes that into every child. Leave it off or the console key dies.
+	SetMouseInputEnabled( false );
+	SetKeyBoardInputEnabled( false );
+
 	if ( !m_pTargetHealth )
 		return;
 
@@ -2166,6 +2171,9 @@ bool CTeamStatusIcons::CoversEntity( C_BaseEntity *pEnt )
 
 void CTeamStatusIcons::OnTick( void )
 {
+	SetMouseInputEnabled( false );
+	SetKeyBoardInputEnabled( false );
+
 	C_TFPlayer *pLocal = C_TFPlayer::GetLocalTFPlayer();
 	int nStatus = 0;
 	bool bActive = false;

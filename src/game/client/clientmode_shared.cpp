@@ -676,6 +676,17 @@ void ClientModeShared::ProcessInput(bool bActive)
 //-----------------------------------------------------------------------------
 int	ClientModeShared::KeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding )
 {
+	// The main menu and the pause menu leave a VGUI panel focused. The engine
+	// still runs the toggleconsole bind for the default backtick key, but only
+	// if nothing in here returns 0. A HUD element that swallows the key leaves
+	// the console stuck shut on the menu, which vanilla does not do.
+	if ( enginevgui->IsGameUIVisible() )
+	{
+		const bool bConsoleBind = pszCurrentBinding && Q_strcmp( pszCurrentBinding, "toggleconsole" ) == 0;
+		if ( bConsoleBind || keynum == KEY_BACKQUOTE )
+			return 1;
+	}
+
 	if ( engine->Con_IsVisible() )
 		return 1;
 	

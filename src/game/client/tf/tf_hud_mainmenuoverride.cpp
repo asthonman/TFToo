@@ -2093,6 +2093,38 @@ void CHudMainMenuOverride::OnCommand( const char *command )
 
 void CHudMainMenuOverride::OnKeyCodePressed( KeyCode code )
 {
+	const char *pszBind = engine->Key_BindingForKey( (ButtonCode_t)code );
+	const bool bToggleConsole = pszBind && Q_stricmp( pszBind, "toggleconsole" ) == 0;
+
+	// This panel has keyboard focus, so VGUI reports the key as handled. The
+	// engine then runs the bind only for KEY_BACKQUOTE. Any other
+	// toggleconsole key never reaches the bind. Drop behind the console while
+	// it is open so the menu (and the dashboard parented to it) cannot paint
+	// over it, and come back to the front when it closes.
+	if ( bToggleConsole )
+	{
+		ConVarRef con_enable( "con_enable" );
+		ConVarRef developer_cvar( "developer" );
+		const bool bAllowed = ( developer_cvar.IsValid() && developer_cvar.GetInt() != 0 )
+			|| ( con_enable.IsValid() && con_enable.GetBool() )
+			|| CommandLine()->CheckParm( "-console" )
+			|| CommandLine()->CheckParm( "-rpt" );
+
+		if ( bAllowed )
+		{
+			if ( engine->Con_IsVisible() )
+				MoveToFront();
+			else
+				MoveToBack();
+
+			// Backtick is already going to run the engine bind. Running it
+			// here as well opens the console and closes it in the same press.
+			if ( code != KEY_BACKQUOTE )
+				engine->ClientCmd_Unrestricted( "toggleconsole" );
+			return;
+		}
+	}
+
 	if ( code == KEY_XBUTTON_B && engine->IsInGame() )
 	{
 		OnCommand( "ResumeGame" );
