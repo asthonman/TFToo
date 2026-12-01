@@ -1258,8 +1258,9 @@ int CTFPaintMap::DrawModel( int flags )
 	}
 
 	ApplyNetworkStamps();
+	// The atlas is clipped to real faces. The old full-radius disc sat on the
+	// impact plane and hung in the air past every edge.
 	m_Atlas.Draw( eye );
-	DrawStampDecals( eye );
 
 	static IMaterial *s_pBlob = NULL;
 	if ( !s_pBlob )

@@ -325,9 +325,23 @@ static int TFPaint_ArcTrace( const Vector &start, const Vector &end, bool bHitWa
 	return 1;
 }
 
+static bool TFPaint_SkipSurface( const csurface_t &surf )
+{
+	// Clip and nodraw faces are solid to the trace but invisible. Painting
+	// them is the sheet of gel floating in a gap.
+	const int flags = surf.flags;
+	if ( flags & ( 0x0004 | 0x0040 | 0x0080 | 0x0200 ) )
+		return true;
+	if ( !surf.name || !surf.name[0] )
+		return false;
+	if ( V_stristr( surf.name, "tools/" ) || V_stristr( surf.name, "toolssky" ) || V_stristr( surf.name, "nodraw" ) )
+		return true;
+	return false;
+}
+
 // A luxel is kept only when the splash can see it without crossing a wall,
-// and it is moved onto the real surface so a bumpy displacement is coated
-// instead of the flat plane of the first triangle.
+// and a real visible surface is within a few units of that spot. A long
+// probe was accepting clip brushes and the empty part of the plane.
 static bool TFPaint_PlaceLuxel( const Vector &impact, const Vector &world, const Vector &normal, bool bHitWater, float &outSnap )
 {
 	Vector n = normal;
@@ -337,34 +351,35 @@ static bool TFPaint_PlaceLuxel( const Vector &impact, const Vector &world, const
 	CPaintSurfaceFilter filter;
 	filter.m_bHitWater = bHitWater;
 	const unsigned int mask = TFPaint_SurfaceMask( bHitWater );
-	const Vector lift = n * 2.f;
 
 	trace_t los;
-	int seen = TFPaint_ArcTrace( impact + lift, world + lift, bHitWater, los );
+	int seen = TFPaint_ArcTrace( impact + n * 1.5f, world + n * 1.5f, bHitWater, los );
 	if ( seen == 2 )
-		seen = TFPaint_ArcTrace( impact + n * 6.f, world + n * 6.f, bHitWater, los );
-	if ( seen == 1 && los.fraction < 0.98f )
+		seen = TFPaint_ArcTrace( impact + n * 5.f, world + n * 5.f, bHitWater, los );
+	if ( seen == 1 && los.fraction < 0.96f )
 	{
 		Vector hn = los.plane.normal;
 		if ( hn.NormalizeInPlace() < 0.1f || DotProduct( hn, n ) < 0.55f )
 			return false;
+		if ( TFPaint_SkipSurface( los.surface ) )
+			return false;
 	}
 
 	trace_t tr;
-	UTIL_TraceLine( world + n * 72.f, world - n * 96.f, mask, &filter, &tr );
-	if ( tr.startsolid )
-		UTIL_TraceLine( world + n * 140.f, world - n * 96.f, mask, &filter, &tr );
-	if ( tr.startsolid || tr.fraction >= 1.f || ( tr.surface.flags & SURF_SKY ) )
+	UTIL_TraceLine( world + n * 6.f, world - n * 10.f, mask, &filter, &tr );
+	if ( tr.startsolid || tr.fraction >= 1.f )
+		return false;
+	if ( TFPaint_SkipSurface( tr.surface ) )
 		return false;
 
 	Vector hn = tr.plane.normal;
 	if ( hn.NormalizeInPlace() < 0.1f )
 		return false;
-	if ( DotProduct( hn, n ) < 0.30f )
+	if ( DotProduct( hn, n ) < 0.45f )
 		return false;
 
 	const float snap = DotProduct( tr.endpos - world, n );
-	if ( fabsf( snap ) > 96.f )
+	if ( fabsf( snap ) > 10.f )
 		return false;
 	outSnap = snap;
 	return true;
@@ -501,10 +516,10 @@ static void TFPaint_NoteSplashPlane( CUtlVector< TFPaintSplashPlane_t > &planes,
 
 	for ( int i = 0; i < planes.Count(); ++i )
 	{
-		if ( DotProduct( n, planes[i].normal ) < 0.90f )
+		if ( DotProduct( n, planes[i].normal ) < 0.92f )
 			continue;
 		const float planeD = DotProduct( planes[i].pos, planes[i].normal );
-		if ( fabsf( DotProduct( pos, planes[i].normal ) - planeD ) > 12.f )
+		if ( fabsf( DotProduct( pos, planes[i].normal ) - planeD ) > 8.f )
 			continue;
 		const float dist = ( pos - planes[i].pos ).Length() + 8.f;
 		if ( dist > planes[i].radius && dist <= splashR )
@@ -512,7 +527,7 @@ static void TFPaint_NoteSplashPlane( CUtlVector< TFPaintSplashPlane_t > &planes,
 		return;
 	}
 
-	if ( planes.Count() >= 7 )
+	if ( planes.Count() >= 20 )
 		return;
 
 	TFPaintSplashPlane_t plane;
