@@ -12,6 +12,20 @@
 #include "filesystem.h"
 #include "tf_matchmaking_shared.h"
 
+float RepairNodeExtendDeadline( float flDie, float flDuration, float flAdd )
+{
+	if ( flAdd <= 0.f || flDuration <= 0.f || flDie <= gpGlobals->curtime )
+		return flDie;
+
+	float flNext = flDie + flAdd;
+	const float flCap = gpGlobals->curtime + flDuration;
+	if ( flNext > flCap )
+		flNext = flCap;
+	if ( flNext < flDie )
+		flNext = flDie;
+	return flNext;
+}
+
 //-----------------------------------------------------------------------------
 // Teams.
 //-----------------------------------------------------------------------------

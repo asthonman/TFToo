@@ -270,6 +270,7 @@ CBaseObject::CBaseObject()
 	m_vecIceSlide.Init();
 	m_bIceSliding = false;
 	m_flLubricantUntil = 0.f;
+	m_flLubricantDuration = 0.f;
 	m_iLubricantTeam = 0;
 	m_flBurnUntil = 0.f;
 	m_flNextBurnTick = 0.f;
@@ -914,6 +915,10 @@ void CBaseObject::ApplyLubricant( int team, float duration )
 	const float until = gpGlobals->curtime + duration;
 	if ( until <= m_flLubricantUntil )
 		return;
+	if ( m_flLubricantUntil <= gpGlobals->curtime )
+		m_flLubricantDuration = 0.f;
+	if ( duration > m_flLubricantDuration )
+		m_flLubricantDuration = duration;
 	m_flLubricantUntil = until;
 	m_iLubricantTeam = team;
 }
@@ -921,6 +926,14 @@ void CBaseObject::ApplyLubricant( int team, float duration )
 void CBaseObject::ClearLubricant( void )
 {
 	m_flLubricantUntil = 0.f;
+	m_flLubricantDuration = 0.f;
+}
+
+void CBaseObject::ExtendLubricant( float flAdd )
+{
+	if ( m_iLubricantTeam != GetTeamNumber() )
+		return;
+	m_flLubricantUntil = RepairNodeExtendDeadline( m_flLubricantUntil, m_flLubricantDuration, flAdd );
 }
 
 void CBaseObject::NoteEnemyRepulse( int team, float die )

@@ -291,12 +291,44 @@ void CTFConditionList::UpdateClientConditions( CTFPlayer* outer )
 #endif
 
 //-----------------------------------------------------------------------------
+// Put time back on finite buffs. Permanent conditions are left alone.
+//-----------------------------------------------------------------------------
+void CTFConditionList::ExtendDurations( float flAdd, int iTeam )
+{
+#ifdef GAME_DLL
+	if ( flAdd <= 0.f )
+		return;
+
+	for ( int i = 0; i < _conditions.Count(); ++i )
+	{
+		CTFCondition *cond = _conditions[i];
+		if ( !cond )
+			continue;
+
+		CBaseEntity *pProvider = cond->GetProvider();
+		if ( pProvider && pProvider->GetTeamNumber() != iTeam )
+			continue;
+
+		const float flRemaining = cond->GetMaxDuration();
+		const float flCap = cond->GetAppliedDuration();
+		const float flNext = RepairNodeExtendRemaining( flRemaining, flCap, flAdd );
+		if ( flNext > flRemaining )
+			cond->SetMaxDuration( flNext );
+	}
+#else
+	(void)flAdd;
+	(void)iTeam;
+#endif
+}
+
+//-----------------------------------------------------------------------------
 // Ctor
 //-----------------------------------------------------------------------------
 CTFCondition::CTFCondition( ETFCond type, float duration, CTFPlayer* outer, CBaseEntity* provider /*= NULL*/ )
 : _type( type ),
   _min_duration( 0 ),
   _max_duration( duration ),
+  _applied_duration( duration > 0.f ? duration : 0.f ),
   _outer( outer ),
   _provider( provider )
 {
@@ -337,6 +369,8 @@ void CTFCondition::Add( float duration )
 	}
 
 	SetMaxDuration( duration );
+	if ( duration > 0.f && duration > _applied_duration )
+		_applied_duration = duration;
 }
 
 //=============================================================================

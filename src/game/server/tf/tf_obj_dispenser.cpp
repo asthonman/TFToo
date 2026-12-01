@@ -290,8 +290,9 @@ const char* CObjectDispenser::GetFinishedModel( int iLevel )
 
 const char* CObjectDispenser::GetPlacementModel()
 {
+	// No repair_blueprint was uploaded. The dispenser hologram is the ghost.
 	if ( IsRepairNode() )
-		return RepairNodeModelForLevel( 1 );
+		return DISPENSER_MODEL_PLACEMENT;
 
 	return /*IsMiniBuilding() ? MINI_DISPENSER_MODEL_PLACEMENT :*/ DISPENSER_MODEL_PLACEMENT;
 }
@@ -735,6 +736,45 @@ static int RepairNodeNodesAhead( CObjectDispenser *pNode, CBaseObject *pTarget )
 }
 
 //-----------------------------------------------------------------------------
+// Players, coated props, allied buildings, and teammate puddles near the node
+// get time put back on buffs. flAdd covers the second that elapsed plus the
+// second being restored, so a countdown climbs instead of merely pausing.
+//-----------------------------------------------------------------------------
+static void RepairNodeExtendNearby( CObjectDispenser *pNode )
+{
+	if ( !pNode )
+		return;
+
+	const int iTeam = pNode->GetTeamNumber();
+	const float flRadius = RepairNodeRadius( Max( 1, pNode->GetUpgradeLevel() ) );
+	const float flAdd = ( 1.f + RepairNodeBuffClimbPerSecond() ) * REPAIR_NODE_THINK;
+	const float flRadiusSqr = flRadius * flRadius;
+	const Vector org = pNode->GetAbsOrigin();
+
+	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+	{
+		CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( i ) );
+		if ( !pPlayer || !pPlayer->IsAlive() || pPlayer->GetTeamNumber() != iTeam )
+			continue;
+		if ( pPlayer->GetAbsOrigin().DistToSqr( org ) > flRadiusSqr && pPlayer->WorldSpaceCenter().DistToSqr( org ) > flRadiusSqr )
+			continue;
+		pPlayer->m_Shared.ExtendBuffTimers( flAdd );
+	}
+
+	for ( int i = 0; i < IBaseObjectAutoList::AutoList().Count(); ++i )
+	{
+		CBaseObject *pObj = static_cast< CBaseObject * >( IBaseObjectAutoList::AutoList()[i] );
+		if ( !pObj || pObj->GetTeamNumber() != iTeam || pObj->IsPlacing() || pObj->IsCarried() )
+			continue;
+		if ( pObj->GetAbsOrigin().DistToSqr( org ) > flRadiusSqr && pObj->WorldSpaceCenter().DistToSqr( org ) > flRadiusSqr )
+			continue;
+		pObj->ExtendLubricant( flAdd );
+	}
+
+	TFPaint_ExtendTeamEffects( org, flRadius, iTeam, flAdd );
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Spend energy fixing nearby friendly buildings. An empty pool
 // recharges to full before any of it can be spent again.
 //-----------------------------------------------------------------------------
@@ -750,8 +790,18 @@ void CObjectDispenser::RepairNodeThink( void )
 	if ( m_flRepairEnergy > flMax )
 		m_flRepairEnergy = flMax;
 
-	// A sapper, or the build/upgrade itself, freezes the pool where it is.
-	if ( IsBuilding() || IsUpgrading() || IsDisabled() || HasSapper() )
+	// A sapper, or the build itself, freezes the pool where it is.
+	if ( IsBuilding() || IsDisabled() || HasSapper() )
+	{
+		m_iAmmoMetal = (int)m_flRepairEnergy;
+		return;
+	}
+
+	// Buff timers climb while the node is standing, including a recharge
+	// and a wrench upgrade. The pool is not spent on this.
+	RepairNodeExtendNearby( this );
+
+	if ( IsUpgrading() )
 	{
 		m_iAmmoMetal = (int)m_flRepairEnergy;
 		return;

@@ -181,6 +181,10 @@ bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt );
 // surface. preVelocity is the incoming speed (zero uses the object's current
 // velocity). bForce skips the world-gel test for a coated prop or coated body.
 bool TFPaint_BouncePhysicsObject( CBaseEntity *pProp, const Vector &contact, const Vector &nOutward, const Vector &preVelocity, bool bForce = false );
+
+// Repair node. Puddles, chem coats, and teammate coats inside flRadius gain
+// flAdd seconds on their deadline, and not past the length they were given.
+void TFPaint_ExtendTeamEffects( const Vector &origin, float flRadius, int iTeam, float flAdd );
 #endif
 
 #ifdef GAME_DLL

@@ -925,6 +925,10 @@ CTFPlayerShared::CTFPlayerShared()
 	m_hMoveBuffProvider = NULL;
 	m_flGreaseBuffUntil = 0.f;
 	m_flMoveBuffUntil = 0.f;
+	m_flGreaseBuffDuration = 0.f;
+	m_flMoveBuffDuration = 0.f;
+	m_flPropulsionSpeedDuration = 0.f;
+	m_flRepulseDuration = 0.f;
 	m_flNitricAssistUntil = 0.f;
 	m_flSalveBonusFraction = 0.f;
 #endif
@@ -1033,6 +1037,10 @@ CTFPlayerShared::CTFPlayerShared()
 	m_hMoveBuffProvider = NULL;
 	m_flGreaseBuffUntil = 0.f;
 	m_flMoveBuffUntil = 0.f;
+	m_flGreaseBuffDuration = 0.f;
+	m_flMoveBuffDuration = 0.f;
+	m_flPropulsionSpeedDuration = 0.f;
+	m_flRepulseDuration = 0.f;
 	m_flNitricAssistUntil = 0.f;
 #endif
 	for ( int iChem = 0; iChem < 4; ++iChem )
@@ -1080,9 +1088,15 @@ void CTFPlayerShared::AddPropulsionSpeed( float flSeconds, CBaseEntity *pProvide
 		return;
 	const float flUntil = gpGlobals->curtime + flSeconds;
 	const bool bOwns = flUntil >= m_flPropulsionSpeedUntil;
+#ifdef GAME_DLL
+	if ( m_flPropulsionSpeedUntil <= gpGlobals->curtime )
+		m_flPropulsionSpeedDuration = 0.f;
+#endif
 	if ( flUntil > m_flPropulsionSpeedUntil )
 		m_flPropulsionSpeedUntil = flUntil;
 #ifdef GAME_DLL
+	if ( flSeconds > m_flPropulsionSpeedDuration )
+		m_flPropulsionSpeedDuration = flSeconds;
 	if ( bOwns )
 		m_hPropulsionProvider = pProvider;
 #else
@@ -1155,9 +1169,15 @@ void CTFPlayerShared::AddRepulseGel( float flSeconds, bool bBuff, CBaseEntity *p
 		m_bRepulseBuff = true;
 	float flUntil = gpGlobals->curtime + flSeconds;
 	const bool bOwns = flUntil >= m_flRepulseUntil;
+#ifdef GAME_DLL
+	if ( bBuff && m_flRepulseUntil <= gpGlobals->curtime )
+		m_flRepulseDuration = 0.f;
+#endif
 	if ( flUntil > m_flRepulseUntil )
 		m_flRepulseUntil = flUntil;
 #ifdef GAME_DLL
+	if ( bBuff && flSeconds > m_flRepulseDuration )
+		m_flRepulseDuration = flSeconds;
 	if ( bOwns )
 		m_hRepulseProvider = pProvider;
 #else
@@ -1176,9 +1196,14 @@ void CTFPlayerShared::NoteGelMoveBuff( CBaseEntity *pProvider, float flSeconds, 
 	// does not throw away the painter of the gel you just left.
 	EHANDLE &hProvider = bGrease ? m_hGreaseBuffProvider : m_hMoveBuffProvider;
 	float &flUntil = bGrease ? m_flGreaseBuffUntil : m_flMoveBuffUntil;
+	float &flDuration = bGrease ? m_flGreaseBuffDuration : m_flMoveBuffDuration;
 	hProvider = pProvider;
 	if ( !pProvider )
 		return;
+	if ( flUntil <= gpGlobals->curtime )
+		flDuration = 0.f;
+	if ( flSeconds > flDuration )
+		flDuration = flSeconds;
 	const float until = gpGlobals->curtime + flSeconds;
 	if ( until > flUntil )
 		flUntil = until;
@@ -1198,6 +1223,92 @@ bool CTFPlayerShared::HasRepulseBuff( void ) const
 {
 	return m_bRepulseBuff && m_flRepulseUntil > gpGlobals->curtime;
 }
+
+#ifdef GAME_DLL
+static bool RepairNode_ConditionIsBuff( ETFCond eCond )
+{
+	switch ( eCond )
+	{
+	case TF_COND_INVULNERABLE:
+	case TF_COND_CRITBOOSTED:
+	case TF_COND_OFFENSEBUFF:
+	case TF_COND_DEFENSEBUFF:
+	case TF_COND_REGENONDAMAGEBUFF:
+	case TF_COND_ENERGY_BUFF:
+	case TF_COND_DEMO_BUFF:
+	case TF_COND_RADIUSHEAL:
+	case TF_COND_HEALTH_BUFF:
+	case TF_COND_MEGAHEAL:
+	case TF_COND_SPEED_BOOST:
+	case TF_COND_CRITBOOSTED_PUMPKIN:
+	case TF_COND_CRITBOOSTED_USER_BUFF:
+	case TF_COND_CRITBOOSTED_DEMO_CHARGE:
+	case TF_COND_CRITBOOSTED_FIRST_BLOOD:
+	case TF_COND_CRITBOOSTED_BONUS_TIME:
+	case TF_COND_CRITBOOSTED_CTF_CAPTURE:
+	case TF_COND_CRITBOOSTED_ON_KILL:
+	case TF_COND_CRITBOOSTED_RAGE_BUFF:
+	case TF_COND_DEFENSEBUFF_HIGH:
+	case TF_COND_SNIPERCHARGE_RAGE_BUFF:
+	case TF_COND_DEFENSEBUFF_NO_CRIT_BLOCK:
+	case TF_COND_SODAPOPPER_HYPE:
+	case TF_COND_INVULNERABLE_USER_BUFF:
+	case TF_COND_RADIUSHEAL_ON_DAMAGE:
+	case TF_COND_CRITBOOSTED_CARD_EFFECT:
+	case TF_COND_CRITBOOSTED_RUNE_TEMP:
+	case TF_COND_KING_BUFFED:
+	case TF_COND_HEALING_SALVE:
+	case TF_COND_POWER_PUTTY:
+	case TF_COND_LUBRICANT:
+		return true;
+	default:
+		return false;
+	}
+}
+
+static float RepairNode_ExtendAbs( float flUntil, float flDuration, float flAdd, CBaseEntity *pProvider, int iTeam )
+{
+	if ( flDuration <= 0.f || flUntil <= gpGlobals->curtime )
+		return flUntil;
+	if ( pProvider && pProvider->GetTeamNumber() != iTeam )
+		return flUntil;
+	return RepairNodeExtendDeadline( flUntil, flDuration, flAdd );
+}
+
+void CTFPlayerShared::ExtendBuffTimers( float flAdd )
+{
+	if ( flAdd <= 0.f || !m_pOuter )
+		return;
+
+	const int iTeam = m_pOuter->GetTeamNumber();
+	m_ConditionList.ExtendDurations( flAdd, iTeam );
+
+	for ( int i = 0; i < TF_COND_LAST; ++i )
+	{
+		const ETFCond eCond = (ETFCond)i;
+		if ( eCond == TF_COND_CRITBOOSTED || !RepairNode_ConditionIsBuff( eCond ) )
+			continue;
+		if ( !InCond( eCond ) )
+			continue;
+		if ( m_ConditionData[i].m_flExpireTime == PERMANENT_CONDITION )
+			continue;
+
+		CBaseEntity *pProvider = GetConditionProvider( eCond );
+		if ( pProvider && pProvider->GetTeamNumber() != iTeam )
+			continue;
+
+		const float flNext = RepairNodeExtendRemaining( m_ConditionData[i].m_flExpireTime, m_ConditionData[i].m_flAppliedDuration, flAdd );
+		if ( flNext > m_ConditionData[i].m_flExpireTime )
+			m_ConditionData[i].m_flExpireTime = flNext;
+	}
+
+	m_flPropulsionSpeedUntil = RepairNode_ExtendAbs( m_flPropulsionSpeedUntil, m_flPropulsionSpeedDuration, flAdd, m_hPropulsionProvider.Get(), iTeam );
+	if ( m_bRepulseBuff )
+		m_flRepulseUntil = RepairNode_ExtendAbs( m_flRepulseUntil, m_flRepulseDuration, flAdd, m_hRepulseProvider.Get(), iTeam );
+	m_flMoveBuffUntil = RepairNode_ExtendAbs( m_flMoveBuffUntil, m_flMoveBuffDuration, flAdd, m_hMoveBuffProvider.Get(), iTeam );
+	m_flGreaseBuffUntil = RepairNode_ExtendAbs( m_flGreaseBuffUntil, m_flGreaseBuffDuration, flAdd, m_hGreaseBuffProvider.Get(), iTeam );
+}
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose:
@@ -1437,7 +1548,12 @@ void CTFPlayerShared::AddCond( ETFCond eCond, float flDuration /* = PERMANENT_CO
 			}
 		}
 
+		if ( m_ConditionData[eCond].m_flExpireTime <= 0.f )
+			m_ConditionData[eCond].m_flAppliedDuration = 0.f;
+
 		m_ConditionData[eCond].m_flExpireTime = flDuration;
+		if ( flDuration > 0.f && flDuration > m_ConditionData[eCond].m_flAppliedDuration )
+			m_ConditionData[eCond].m_flAppliedDuration = flDuration;
 		m_ConditionData[eCond].m_pProvider = pProvider;
 		m_ConditionData[eCond].m_nPreventedDamageFromCondition = 0;
 
@@ -1483,6 +1599,7 @@ void CTFPlayerShared::RemoveCond( ETFCond eCond, bool ignore_duration )
 	}
 
 	m_ConditionData[eCond].m_flExpireTime = 0;
+	m_ConditionData[eCond].m_flAppliedDuration = 0;
 	m_ConditionData[eCond].m_pProvider = NULL;
 	m_ConditionData[eCond].m_bPrevActive = false;
 

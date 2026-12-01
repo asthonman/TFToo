@@ -1622,6 +1622,30 @@ inline float RepairNodeStackMultiplier( int nNodesAhead )
 	return 0.1f;
 }
 
+// Seconds of remaining buff time put back per second inside the radius.
+// The timer climbs toward the length the buff was given, and stops there.
+inline float RepairNodeBuffClimbPerSecond( void )
+{
+	return 1.f;
+}
+
+// Countdown timers store time left. flAdd has to cover the second that just
+// ticked away plus the second being put back.
+inline float RepairNodeExtendRemaining( float flRemaining, float flDuration, float flAdd )
+{
+	if ( flAdd <= 0.f || flDuration <= 0.f || flRemaining <= 0.f )
+		return flRemaining;
+	float flNext = flRemaining + flAdd;
+	if ( flNext > flDuration )
+		flNext = flDuration;
+	if ( flNext < flRemaining )
+		flNext = flRemaining;
+	return flNext;
+}
+
+// Absolute deadlines. 0 means the effect does not expire.
+float RepairNodeExtendDeadline( float flDie, float flDuration, float flAdd );
+
 //--------------------------------------------------------------------------
 // OBJECTS
 //--------------------------------------------------------------------------

@@ -44,6 +44,8 @@ public:
 
 	void Think();
 	void ServerThink();
+	// Repair node. Finite buffs climb back toward the length they were given.
+	void ExtendDurations( float flAdd, int iTeam );
 
 #ifdef CLIENT_DLL
 	// Forwarded from player shared.
@@ -79,6 +81,7 @@ public:
 	ETFCond	GetType() { return _type; }
 	float	GetMaxDuration() { return _max_duration; }
 	void	SetMaxDuration( float val ) { _max_duration = val; }
+	float	GetAppliedDuration() const { return _applied_duration; }
 	float	GetMinDuration() { return _min_duration; }
 	void	SetMinDuration( float val ) { if ( UsesMinDuration() ) { _min_duration = val; } }
 	CTFPlayer* GetOuter() { return _outer; }
@@ -88,6 +91,7 @@ public:
 private:
 	float			_min_duration;
 	float			_max_duration;
+	float			_applied_duration;
 	const ETFCond	_type;
 	CTFPlayer*		_outer;
 	CHandle< CBaseEntity >	_provider;

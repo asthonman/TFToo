@@ -178,12 +178,16 @@ struct condition_source_t
 	{
 		m_nPreventedDamageFromCondition = 0;
 		m_flExpireTime = 0.f;
+		m_flAppliedDuration = 0.f;
 		m_pProvider = NULL;
 		m_bPrevActive = false;
 	}
 
 	int	m_nPreventedDamageFromCondition;
 	float	m_flExpireTime;
+	// Length this buff was given, not what is left. The repair node will not
+	// push a countdown past it. 0 until something applies the condition.
+	float	m_flAppliedDuration;
 	CNetworkHandle( CBaseEntity, m_pProvider );
 	bool	m_bPrevActive;
 };
@@ -576,6 +580,8 @@ public:
 	void	NoteNitricBurnAssist( CTFPlayer *pPainter );
 	// A real weapon hit. Lights nitric on this player and on the ground.
 	void	NoteExternalHit( const CTakeDamageInfo &info );
+	// Repair node. Puts time back on buffs whose provider is us or a teammate.
+	void	ExtendBuffTimers( float flAdd );
 #endif
 
 	void	UpdateRageBuffsAndRage();
@@ -1210,6 +1216,10 @@ private:
 	EHANDLE	m_hMoveBuffProvider;
 	float	m_flGreaseBuffUntil;
 	float	m_flMoveBuffUntil;
+	float	m_flGreaseBuffDuration;
+	float	m_flMoveBuffDuration;
+	float	m_flPropulsionSpeedDuration;
+	float	m_flRepulseDuration;
 	// Nitric is consumed when a hit lights it. The painter still assists for that burn.
 	float	m_flNitricAssistUntil;
 #endif

@@ -152,6 +152,8 @@ public:
 	float			SpeedGelBuildScale( void ) const;
 	void			ApplyLubricant( int team, float duration );
 	void			ClearLubricant( void );
+	// Repair node. Only lubricant painted by this building's team.
+	void			ExtendLubricant( float flAdd );
 	virtual void	OnEndBeingCarried( CBaseEntity *pBuilder ) {}
 
 	// Returns information about the various control panels
@@ -551,6 +553,7 @@ private:
 	bool	m_bIceSliding;
 
 	float	m_flLubricantUntil;
+	float	m_flLubricantDuration;
 	int		m_iLubricantTeam;
 
 	float	m_flBurnUntil;
