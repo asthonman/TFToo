@@ -90,6 +90,21 @@ static const char *const s_pszPaintSounds[] =
 	"Player.JumpPowerUse",
 	"Paintgun.Fire",
 	"Paint.Splat",
+	"Paint.Drip",
+	"Paint.StepLeft",
+	"Paint.StepRight",
+	"PaintBlob.Impact",
+	"PaintBlob.ImpactDrip",
+	"PaintBlob.ImpactLoop",
+	"PaintBlob.Inception",
+	"PaintBomb.Splat",
+	"Paint.MegaSplat",
+	"Paint.HeavyFlow",
+	"Paint.MediumFlow",
+	"Paint.Waterfall",
+	"Paint.GelFlow",
+	"WeightedCube.JumpPowerActivateShort",
+	"WeightedCube.JumpPowerActivateLong",
 };
 
 void TFPaint_GetColor( int type, int &r, int &g, int &b, int team )
@@ -3869,7 +3884,9 @@ bool CTFPaintMap::LaunchPhysicsProp( CBaseEntity *pEnt, IPhysicsObject *pPhys, c
 	pEnt->SetAbsVelocity( out );
 	pEnt->SetGroundEntity( NULL );
 	NoteBouncedProp( pEnt, BounceCoatOwnerNear( contact ) );
-	TFPaint_PlaySound( pEnt, "Player.JumpPowerUse" );
+	// Emulsion: small props use the short cube bounce, heavy ones the long set.
+	const char *pszBounce = ( pPhys->GetMass() >= 35.f ) ? "WeightedCube.JumpPowerActivateLong" : "WeightedCube.JumpPowerActivateShort";
+	TFPaint_PlaySound( pEnt, pszBounce );
 	return true;
 }
 

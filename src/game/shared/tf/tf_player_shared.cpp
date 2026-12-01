@@ -13808,7 +13808,43 @@ void CTFPlayer::PlayStepSound( Vector &vecOrigin, surfacedata_t *psurface, float
 	// Don't make predicted footstep sounds in third person, animevents will take care of that.
 	if ( prediction->InPrediction() && C_BasePlayer::ShouldDrawLocalPlayer() )
 		return;
+	if ( prediction->InPrediction() && !prediction->IsFirstTimePredicted() )
+		return;
 #endif
+
+	// Gel is a decal, so the material underfoot never changes surfaceprop.
+	// Emulsion plays Paint.Step* from the paint surface; do that while standing on a coat.
+	if ( GetWaterLevel() == WL_NotInWater && tf_paint_enabled.GetBool() )
+	{
+		TFPaintContact_t gel = TFPaint_Query( GetAbsOrigin(), tf_paint_trace_radius.GetFloat() );
+		if ( !gel.painted )
+			gel = TFPaint_Query( GetAbsOrigin() + Vector( 0.f, 0.f, -8.f ), tf_paint_trace_radius.GetFloat() );
+		if ( gel.painted && gel.type != NO_POWER )
+		{
+			const int nSide = m_Local.m_nStepside;
+			m_Local.m_nStepside = !nSide;
+			const char *pszStep = nSide ? "Paint.StepLeft" : "Paint.StepRight";
+			CSoundParameters params;
+			if ( GetParametersForSound( pszStep, params, NULL ) && params.soundname[0] )
+			{
+				CRecipientFilter filter;
+				filter.AddRecipientsByPAS( vecOrigin );
+#ifndef CLIENT_DLL
+				if ( gpGlobals->maxClients > 1 )
+					filter.RemoveRecipientsByPVS( vecOrigin );
+#endif
+				EmitSound_t ep;
+				ep.m_nChannel = CHAN_BODY;
+				ep.m_pSoundName = params.soundname;
+				ep.m_flVolume = fvol;
+				ep.m_SoundLevel = params.soundlevel;
+				ep.m_nPitch = params.pitch;
+				ep.m_pOrigin = &vecOrigin;
+				EmitSound( filter, entindex(), ep );
+				return;
+			}
+		}
+	}
 
 	BaseClass::PlayStepSound( vecOrigin, psurface, fvol, force );
 }

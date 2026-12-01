@@ -1,178 +1,375 @@
-// Gel movement and gun. Waves are stock TF2 sounds, stand-ins for Emulsion's
-// Player.Enter*Paint scripts (those Portal 2 waves are not shipped).
+// Portal 2 paint waves, laid out like Emulsion's game_sounds_paint.txt,
+// game_sounds_paint_player.txt, and the Paint.Step* entries in
+// game_sounds_physics.txt.
+//
+// This game uses the TF2 sound emitter, which does not run Portal 2 sound
+// operator stacks (and those stacks are not shipped). Volumes, pitches,
+// channels, and waves follow Emulsion. The paintgun pressure loop was not
+// in the drop, so Paintgun.Fire uses the blob-inception set.
 
 "Player.EnterBouncePaint"
 {
-	"channel"		"CHAN_BODY"
-	"volume"		"0.7"
-	"soundlevel"	"SNDLVL_75dB"
-	"pitch"			"110"
-	"wave"			"weapons/wrench_hit_world.wav"
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.55"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/paint/player_enter_jump_paint_01.wav"
+		"wave"		"player/paint/player_enter_jump_paint_02.wav"
+		"wave"		"player/paint/player_enter_jump_paint_03.wav"
+	}
 }
 
 "Player.ExitBouncePaint"
 {
-	"channel"		"CHAN_BODY"
-	"volume"		"0.45"
-	"soundlevel"	"SNDLVL_70dB"
-	"pitch"			"90"
-	"wave"			"weapons/wrench_hit_world.wav"
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.55"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/paint/player_exit_jump_paint_01.wav"
+		"wave"		"player/paint/player_exit_jump_paint_02.wav"
+		"wave"		"player/paint/player_exit_jump_paint_03.wav"
+	}
 }
 
 "Player.EnterSpeedPaint"
 {
-	"channel"		"CHAN_BODY"
-	"volume"		"0.65"
-	"soundlevel"	"SNDLVL_75dB"
-	"pitch"			"120"
-	"wave"			"weapons/rocket_shoot.wav"
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.25"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/paint/player_enter_speed_paint.wav"
+		"wave"		"player/paint/player_enter_speed_paint_01.wav"
+		"wave"		"player/paint/player_enter_speed_paint_02.wav"
+		"wave"		"player/paint/player_enter_speed_paint_03.wav"
+	}
 }
 
 "Player.ExitSpeedPaint"
 {
-	"channel"		"CHAN_BODY"
-	"volume"		"0.4"
-	"soundlevel"	"SNDLVL_70dB"
-	"pitch"			"80"
-	"wave"			"weapons/rocket_shoot.wav"
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.25"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/paint/player_exit_speed_paint.wav"
+		"wave"		"player/paint/player_exit_speed_paint_01.wav"
+		"wave"		"player/paint/player_exit_speed_paint_02.wav"
+		"wave"		"player/paint/player_exit_speed_paint_03.wav"
+	}
 }
 
 "Player.EnterStickPaint"
 {
-	"channel"		"CHAN_BODY"
-	"volume"		"0.7"
-	"soundlevel"	"SNDLVL_75dB"
-	"pitch"			"95"
-	"wave"			"weapons/stickybomblauncher_det.wav"
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.35"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/paint/player_enter_stick_paint_01.wav"
+		"wave"		"player/paint/player_enter_stick_paint_02.wav"
+		"wave"		"player/paint/player_enter_stick_paint_03.wav"
+	}
 }
 
 "Player.ExitStickPaint"
 {
-	"channel"		"CHAN_BODY"
-	"volume"		"0.45"
-	"soundlevel"	"SNDLVL_70dB"
-	"pitch"			"80"
-	"wave"			"weapons/stickybomblauncher_det.wav"
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.35"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/paint/player_exit_stick_paint_01.wav"
+		"wave"		"player/paint/player_exit_stick_paint_02.wav"
+		"wave"		"player/paint/player_exit_stick_paint_03.wav"
+	}
 }
 
 "Player.JumpPowerUse"
 {
-	"channel"		"CHAN_BODY"
-	"volume"		"1.0"
+	"channel"		"CHAN_STATIC"
 	"soundlevel"	"SNDLVL_80dB"
-	"pitch"			"PITCH_NORM"
+	"volume"		"1.0"
+	"pitch"			"95,105"
 	"rndwave"
 	{
 		"wave"		"player/paint/player_bounce_jump_paint_01.wav"
 		"wave"		"player/paint/player_bounce_jump_paint_02.wav"
 		"wave"		"player/paint/player_bounce_jump_paint_03.wav"
 	}
-	"soundentry_version" "2"
-	"operator_stacks"
-	{
-		"start_stack"
-		{
-			"import_stack" 	"P2_poly_limiting_start"
-
-			"limit_sound"
-			{
-				"match_entry" "Player.JumpPowerUse"
-				"input_max_entries" "2.000000"
-				"match_substring" "false"
-			}
-		}
-		
-		"update_stack"
-		{
-			"import_stack" "update_default"
-			"import_stack" "update_trigger_layer_til_time" 
-			
-			"volume_apply_occlusion"
-			{
-				"input2" "1.0"
-			}
-
-			"speakers_limit"
-			{
-				"center"       "0.0"	
-			}
-			
-			"output_mixlayer_trigger"
-			{
-				"execute_once" "1"
-				"operator" "sys_output"
-				"input_float" "1"
-				"output" "mixlayer_trigger"
-			}
-			
-			"utltt_trigger_time"
-			{
-				"input2" "0.4"
-			}
-		}
-	}
 }
 
+// Emulsion's paintgun is a pressure loop we don't have. A fired blob is born
+// with PaintBlob.Inception, so the gun uses that set.
 "Paintgun.Fire"
 {
 	"channel"		"CHAN_WEAPON"
-	"volume"			"0.55"
-	"soundlevel"		"SNDLVL_75dB"
-	"pitch"			"140"
+	"soundlevel"	"SNDLVL_90dB"
+	"volume"		"0.45"
+	"pitch"			"95,110"
 	"rndwave"
 	{
-		"wave"	")physics/paint/paint_trickle_01.wav"
-		"wave"	")physics/paint/paint_trickle_02.wav"
-		"wave"	")physics/paint/paint_trickle_03.wav"
-		"wave"	")physics/paint/paint_trickle_04.wav"
-		"wave"	")physics/paint/paint_trickle_05.wav"
-		"wave"	")physics/paint/paint_trickle_06.wav"
-		"wave"	")physics/paint/paint_trickle_07.wav"
-		"wave"	")physics/paint/paint_trickle_08.wav"
+		"wave"		")physics/paint/paint_blob_inception_01.wav"
+		"wave"		")physics/paint/paint_blob_inception_02.wav"
+		"wave"		")physics/paint/paint_blob_inception_03.wav"
+		"wave"		")physics/paint/paint_blob_inception_04.wav"
+		"wave"		")physics/paint/paint_blob_inception_05.wav"
+		"wave"		")physics/paint/paint_blob_inception_06.wav"
+		"wave"		")physics/paint/paint_blob_inception_07.wav"
+		"wave"		")physics/paint/paint_blob_inception_08.wav"
+		"wave"		")physics/paint/paint_blob_inception_09.wav"
+		"wave"		")physics/paint/paint_blob_inception_10.wav"
 	}
 }
 
 "Paint.Splat"
 {
 	"channel"		"CHAN_STATIC"
-	"volume"			"0.7, 0.75"
-	"soundlevel"		"SNDLVL_75dB"
-	"pitch"			"90, 110"
+	"soundlevel"	"SNDLVL_75dB"
+	"volume"		"0.7,0.75"
+	"pitch"			"90,110"
 	"rndwave"
 	{
-		"wave"	")physics/paint/paint_blob_splat_01.wav"
-		"wave"	")physics/paint/paint_blob_splat_02.wav"
-		"wave"	")physics/paint/paint_blob_splat_04.wav"
-		"wave"	")physics/paint/paint_blob_splat_05.wav"
-		"wave"	")physics/paint/paint_blob_splat_06.wav"
-		"wave"	")physics/paint/paint_blob_splat_07.wav"
-		"wave"	")physics/paint/paint_blob_splat_08.wav"
-		"wave"	")physics/paint/paint_blob_splat_09.wav"
-		"wave"	")physics/paint/paint_blob_splat_10.wav"
-		"wave"	")physics/paint/paint_blob_splat_11.wav"
-		"wave"	")physics/paint/paint_blob_splat_12.wav"
+		"wave"		")physics/paint/paint_blob_splat_01.wav"
+		"wave"		")physics/paint/paint_blob_splat_02.wav"
+		"wave"		")physics/paint/paint_blob_splat_03.wav"
+		"wave"		")physics/paint/paint_blob_splat_04.wav"
+		"wave"		")physics/paint/paint_blob_splat_05.wav"
+		"wave"		")physics/paint/paint_blob_splat_06.wav"
+		"wave"		")physics/paint/paint_blob_splat_07.wav"
+		"wave"		")physics/paint/paint_blob_splat_08.wav"
+		"wave"		")physics/paint/paint_blob_splat_09.wav"
+		"wave"		")physics/paint/paint_blob_splat_10.wav"
+		"wave"		")physics/paint/paint_blob_splat_11.wav"
+		"wave"		")physics/paint/paint_blob_splat_12.wav"
 	}
+}
 
-	"soundentry_version" "2"
-
-	"operator_stacks"
+"WeightedCube.JumpPowerActivateShort"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_75dB"
+	"volume"		"0.65"
+	"rndwave"
 	{
-		"start_stack"
-		{
-			"import_stack" 	"P2_exclusion_time_and_poly_limiting_start"
+		"wave"		"physics/paint/phys_bouncy_cube_sm_01.wav"
+		"wave"		"physics/paint/phys_bouncy_cube_sm_02.wav"
+		"wave"		"physics/paint/phys_bouncy_cube_sm_03.wav"
+		"wave"		"physics/paint/phys_bouncy_cube_sm_04.wav"
+	}
+}
 
-			"limit_sound"
-			{
-				"input_max_entries" "15.000000"
-				"match_entry" "PaintBlob.Impact"
-			}
-			
-			"block_entries"
-			{
-				"input_duration" "0.04" //in seconds
-				"match_entry" "PaintBlob.Impact" //The sound entry to use
-				"match_entity" "false"
-			}
-		}
+"WeightedCube.JumpPowerActivateLong"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_80dB"
+	"volume"		"0.70"
+	"rndwave"
+	{
+		"wave"		"physics/paint/phys_bouncy_cube_lg_01.wav"
+		"wave"		"physics/paint/phys_bouncy_cube_lg_02.wav"
+		"wave"		"physics/paint/phys_bouncy_cube_lg_03.wav"
+		"wave"		"physics/paint/phys_bouncy_cube_lg_04.wav"
+	}
+}
+
+"PaintBomb.Splat"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_85dB"
+	"volume"		"1.0"
+	"wave"			")physics/paint/phys_paint_bomb_01.wav"
+}
+
+"PaintBlob.ImpactLoop"
+{
+	"channel"		"CHAN_WEAPON"
+	"soundlevel"	"SNDLVL_95dB"
+	"volume"		"1.0"
+	"pitch"			"80"
+	"wave"			"physics/paint/paint_blob_splat_lp_01.wav"
+}
+
+"PaintBlob.Impact"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_75dB"
+	"volume"		"0.7,0.75"
+	"pitch"			"90,110"
+	"rndwave"
+	{
+		"wave"		")physics/paint/paint_blob_splat_01.wav"
+		"wave"		")physics/paint/paint_blob_splat_02.wav"
+		"wave"		")physics/paint/paint_blob_splat_03.wav"
+		"wave"		")physics/paint/paint_blob_splat_04.wav"
+		"wave"		")physics/paint/paint_blob_splat_05.wav"
+		"wave"		")physics/paint/paint_blob_splat_06.wav"
+		"wave"		")physics/paint/paint_blob_splat_07.wav"
+		"wave"		")physics/paint/paint_blob_splat_08.wav"
+		"wave"		")physics/paint/paint_blob_splat_09.wav"
+		"wave"		")physics/paint/paint_blob_splat_10.wav"
+		"wave"		")physics/paint/paint_blob_splat_11.wav"
+		"wave"		")physics/paint/paint_blob_splat_12.wav"
+	}
+}
+
+"PaintBlob.ImpactDrip"
+{
+	"channel"		"CHAN_STATIC"
+	"soundlevel"	"SNDLVL_75dB"
+	"volume"		"0.55,0.7"
+	"pitch"			"145,155"
+	"rndwave"
+	{
+		"wave"		")physics/paint/paint_blob_splat_01.wav"
+		"wave"		")physics/paint/paint_blob_splat_02.wav"
+		"wave"		")physics/paint/paint_blob_splat_03.wav"
+		"wave"		")physics/paint/paint_blob_splat_04.wav"
+		"wave"		")physics/paint/paint_blob_splat_05.wav"
+		"wave"		")physics/paint/paint_blob_splat_06.wav"
+		"wave"		")physics/paint/paint_blob_splat_07.wav"
+		"wave"		")physics/paint/paint_blob_splat_08.wav"
+		"wave"		")physics/paint/paint_blob_splat_09.wav"
+		"wave"		")physics/paint/paint_blob_splat_10.wav"
+	}
+}
+
+"PaintBlob.Inception"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_90dB"
+	"volume"		"0.4,0.5"
+	"pitch"			"90,110"
+	"rndwave"
+	{
+		"wave"		")physics/paint/paint_blob_inception_01.wav"
+		"wave"		")physics/paint/paint_blob_inception_02.wav"
+		"wave"		")physics/paint/paint_blob_inception_03.wav"
+		"wave"		")physics/paint/paint_blob_inception_04.wav"
+	}
+}
+
+"Paint.Drip"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_85dB"
+	"volume"		"0.85,0.95"
+	"pitch"			"90,110"
+	"rndwave"
+	{
+		"wave"		")physics/paint/paint_trickle_01.wav"
+		"wave"		")physics/paint/paint_trickle_02.wav"
+		"wave"		")physics/paint/paint_trickle_03.wav"
+		"wave"		")physics/paint/paint_trickle_04.wav"
+		"wave"		")physics/paint/paint_trickle_05.wav"
+		"wave"		")physics/paint/paint_trickle_06.wav"
+		"wave"		")physics/paint/paint_trickle_07.wav"
+		"wave"		")physics/paint/paint_trickle_08.wav"
+		"wave"		")physics/paint/paint_trickle_09.wav"
+	}
+}
+
+"Paint.HeavyFlow"
+{
+	"channel"		"CHAN_STATIC"
+	"soundlevel"	"SNDLVL_90dB"
+	"volume"		"1.0"
+	"pitch"			"85"
+	"wave"			"physics/paint/paint_nozzle_waterfall_short_lp.wav"
+}
+
+"Paint.MediumFlow"
+{
+	"channel"		"CHAN_STATIC"
+	"soundlevel"	"SNDLVL_80dB"
+	"volume"		"0.7"
+	"wave"			"physics/paint/paint_nozzle_waterfall_short_lp.wav"
+}
+
+// The long nozzle loop and the hero gel bed. Emulsion's script only names
+// the short loop; these two waves came with the drop.
+"Paint.Waterfall"
+{
+	"channel"		"CHAN_STATIC"
+	"soundlevel"	"SNDLVL_90dB"
+	"volume"		"1.0"
+	"pitch"			"100"
+	"wave"			"physics/paint/paint_nozzle_waterfall_lp.wav"
+}
+
+"Paint.GelFlow"
+{
+	"channel"		"CHAN_STATIC"
+	"soundlevel"	"SNDLVL_85dB"
+	"volume"		"0.8"
+	"pitch"			"100"
+	"wave"			"physics/paint/gel_flow_hero_lp_01.wav"
+}
+
+"Paint.MegaSplat"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_100dB"
+	"volume"		"1.0"
+	"wave"			"physics/paint/paint_jump_polarity_splat.wav"
+}
+
+"Paint.StepLeft"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.95,1.0"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/footsteps/fs_fm_paint_02.wav"
+		"wave"		"player/footsteps/fs_fm_paint_04.wav"
+		"wave"		"player/footsteps/fs_fm_paint_06.wav"
+		"wave"		"player/footsteps/fs_fm_paint_08.wav"
+		"wave"		"player/footsteps/fs_fm_paint_10.wav"
+		"wave"		"player/footsteps/fs_fm_paint_12.wav"
+		"wave"		"player/footsteps/fs_fm_paint_14.wav"
+		"wave"		"player/footsteps/fs_fm_paint_16.wav"
+		"wave"		"player/footsteps/fs_fm_paint_18.wav"
+		"wave"		"player/footsteps/fs_fm_paint_20.wav"
+		"wave"		"player/footsteps/fs_fm_paint_22.wav"
+		"wave"		"player/footsteps/fs_fm_paint_24.wav"
+		"wave"		"player/footsteps/fs_fm_paint_26.wav"
+		"wave"		"player/footsteps/fs_fm_paint_28.wav"
+		"wave"		"player/footsteps/fs_fm_paint_30.wav"
+	}
+}
+
+"Paint.StepRight"
+{
+	"channel"		"CHAN_AUTO"
+	"soundlevel"	"SNDLVL_NORM"
+	"volume"		"0.95,1.0"
+	"pitch"			"95,105"
+	"rndwave"
+	{
+		"wave"		"player/footsteps/fs_fm_paint_01.wav"
+		"wave"		"player/footsteps/fs_fm_paint_03.wav"
+		"wave"		"player/footsteps/fs_fm_paint_05.wav"
+		"wave"		"player/footsteps/fs_fm_paint_07.wav"
+		"wave"		"player/footsteps/fs_fm_paint_09.wav"
+		"wave"		"player/footsteps/fs_fm_paint_11.wav"
+		"wave"		"player/footsteps/fs_fm_paint_13.wav"
+		"wave"		"player/footsteps/fs_fm_paint_15.wav"
+		"wave"		"player/footsteps/fs_fm_paint_17.wav"
+		"wave"		"player/footsteps/fs_fm_paint_19.wav"
+		"wave"		"player/footsteps/fs_fm_paint_21.wav"
+		"wave"		"player/footsteps/fs_fm_paint_23.wav"
+		"wave"		"player/footsteps/fs_fm_paint_25.wav"
+		"wave"		"player/footsteps/fs_fm_paint_27.wav"
+		"wave"		"player/footsteps/fs_fm_paint_29.wav"
 	}
 }
