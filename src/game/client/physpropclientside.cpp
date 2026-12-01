@@ -614,21 +614,10 @@ const char *C_PhysPropClientside::ParseEntity( const char *pEntData )
 
 	if ( !Q_strcmp( className, "prop_physics_multiplayer" ) )
 	{
-		// always force clientside entitis placed in maps
-		C_PhysPropClientside *pEntity = C_PhysPropClientside::CreateNew( true ); 
-
-		if ( pEntity )
-		{	// Set up keyvalues.
-			pEntity->ParseMapData(&entData);
-			
-			if ( !pEntity->Initialize() )
-				pEntity->Release();
-		
-			return entData.CurrentBufferPosition();
-		}
+		// The server keeps every physics mode, including what used to be
+		// clientside. Spawning a local copy here would hide the gel coat.
 	}
-
-	if ( !Q_strcmp( className, "func_proprrespawnzone" ) )
+	else if ( !Q_strcmp( className, "func_proprrespawnzone" ) )
 	{
 		C_FuncPhysicsRespawnZone *pEntity = new C_FuncPhysicsRespawnZone();
 

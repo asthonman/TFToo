@@ -5659,20 +5659,12 @@ public:
 			SetPhysicsMode( PHYSICS_MULTIPLAYER_NON_SOLID );
 		}
 
+		// Clientside mode used to delete the server entity and let the client
+		// simulate a copy. Gel coats by entity, so that copy could never be
+		// painted. Every mode stays here. NON_SOLID is the small-prop behavior:
+		// it simulates, and a gel coat is what turns it into the pushable HL2MP stand-in.
 		if ( m_iPhysicsMode == PHYSICS_MULTIPLAYER_CLIENTSIDE )
-		{
-			if ( engine->IsInEditMode() )
-			{
-				// in map edit mode always spawn as server phys prop
-				SetPhysicsMode( PHYSICS_MULTIPLAYER_NON_SOLID );
-			}
-			else
-			{
-				// don't spawn clientside props on server
-				UTIL_Remove( this );
-				return;
-			}
-		}
+			SetPhysicsMode( PHYSICS_MULTIPLAYER_NON_SOLID );
 
 		if ( GetCollisionGroup() == COLLISION_GROUP_NONE )
 			SetCollisionGroup( COLLISION_GROUP_PUSHAWAY );

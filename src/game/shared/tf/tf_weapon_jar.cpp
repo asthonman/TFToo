@@ -674,7 +674,13 @@ void CTFProjectile_Jar::PipebombTouch( CBaseEntity *pOther )
 		return;
 
 	if ( !pOther->IsWorld() && !pOther->IsPlayer() )
-		return;
+	{
+		// A physics prop takes the splash. Passing through it was why the gel
+		// never stuck: the jar only exploded on the world or a player.
+		const char *pszClass = pOther->GetClassname();
+		if ( !pszClass || Q_strnicmp( pszClass, "prop_physics", 12 ) != 0 )
+			return;
+	}
 
 	// Don't collide with teammate if we're still in the grace period.
 	if ( pOther->IsPlayer() && pOther->GetTeamNumber() == GetTeamNumber() && !CanCollideWithTeammates() )
@@ -793,9 +799,11 @@ void CTFProjectile_Jar::VPhysicsCollision( int index, gamevcollisionevent_t *pEv
 		OnHitWorld();
 	}
 
-	// Break if we hit the world.
+	// Break if we hit the world, a dynamic prop, or a physics prop.
 	bool bIsDynamicProp = ( NULL != dynamic_cast<CDynamicProp *>( pHitEntity ) );
-	if ( ExplodesOnHit() && pHitEntity && ( pHitEntity->IsWorld() || bIsDynamicProp ) )
+	const char *pszClass = pHitEntity->GetClassname();
+	const bool bPhysProp = pszClass && !Q_strnicmp( pszClass, "prop_physics", 12 );
+	if ( ExplodesOnHit() && pHitEntity && ( pHitEntity->IsWorld() || bIsDynamicProp || bPhysProp ) )
 	{
 		// Gel already bounced us in the touch, or this callback is the only hit
 		// (a prop). Do not schedule the explode or the bounce is undone.
