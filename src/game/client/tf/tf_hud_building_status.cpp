@@ -1550,13 +1550,15 @@ void CHudBuildingStatusContainer::UpdateEquippedTeleporterModes( void )
 
 	int iMode3 = MODE_TELEPORTER_ENTRANCE;
 	int iMode4 = MODE_TELEPORTER_EXIT;
-	CEconItemView *pSlot3 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
-	CEconItemView *pSlot4 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT4 );
-	ResolveEngineerBlueprintModes( pSlot3, pSlot4, iMode3, iMode4 );
-
 	int iDispenserMode = MODE_DISPENSER_NORMAL;
-	CEconItemView *pSlot2 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
-	iDispenserMode = EngineerDispenserModeFromItem( pSlot2 );
+	if ( !pLocalPlayer->m_Shared.GetActiveEngineerBuildModes( iDispenserMode, iMode3, iMode4 ) )
+	{
+		CEconItemView *pSlot3 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
+		CEconItemView *pSlot4 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT4 );
+		ResolveEngineerBlueprintModes( pSlot3, pSlot4, iMode3, iMode4 );
+		CEconItemView *pSlot2 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
+		iDispenserMode = EngineerDispenserModeFromItem( pSlot2 );
+	}
 
 	for ( int i = 0; i < m_BuildingPanels.Count(); ++i )
 	{

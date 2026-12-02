@@ -805,10 +805,12 @@ CHudMenuChemistry::CHudMenuChemistry( const char *pElementName )
 
 static const char *ChemSlotLabel( int menuSlot, int chem )
 {
+	// A Jarate or Mad Milk reskin keeps its item name. A pending swap to a
+	// different concoction does not, until the next spawn or resupply.
 	if ( ( chem == CHEM_JARATE || chem == CHEM_MILK ) && TFInventoryManager() )
 	{
 		CEconItemView *pItem = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_CHEMIST, LOADOUT_POSITION_PDA_SLOT1 + menuSlot );
-		if ( pItem && pItem->GetStaticData() )
+		if ( pItem && pItem->GetStaticData() && ChemTypeFromItem( pItem ) == chem )
 		{
 			const char *pszName = pItem->GetStaticData()->GetItemBaseName();
 			if ( pszName && pszName[0] )

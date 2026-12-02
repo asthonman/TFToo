@@ -605,6 +605,16 @@ void CHudMenuEngyBuild::OnTick( void )
 	if ( !pLocalPlayer )
 		return;
 
+	// A cabinet or a respawn can change the blueprint while this menu is open.
+	int iDispMode = MODE_DISPENSER_NORMAL;
+	int iMode3 = MODE_TELEPORTER_ENTRANCE;
+	int iMode4 = MODE_TELEPORTER_EXIT;
+	if ( pLocalPlayer->m_Shared.GetActiveEngineerBuildModes( iDispMode, iMode3, iMode4 ) )
+	{
+		if ( m_Buildings[1].m_iMode != iDispMode || m_Buildings[2].m_iMode != iMode3 || m_Buildings[3].m_iMode != iMode4 )
+			InitBuildings();
+	}
+
 	int iAccount = pLocalPlayer->GetAmmoCount( TF_AMMO_METAL );
 
 	for ( int i=0;i<NUM_ENGY_BUILDINGS; i++ )
@@ -892,14 +902,18 @@ void CHudMenuEngyBuild::ReplaceBuildings( EngyConstructBuilding_t (&targetBuildi
 	}
 
 	// Slots 3 and 4 follow the equipped blueprints. A pad in slot 3 makes
-	// slot 4 a second pad instead of the teleporter exit.
+	// slot 4 a second pad instead of the teleporter exit. A loadout edit
+	// stays pending until spawn or a resupply locker.
 	int iMode3 = MODE_TELEPORTER_ENTRANCE;
 	int iMode4 = MODE_TELEPORTER_EXIT;
-	if ( TFInventoryManager() )
+	int iDispenserMode = MODE_DISPENSER_NORMAL;
+	if ( !pLocalPlayer->m_Shared.GetActiveEngineerBuildModes( iDispenserMode, iMode3, iMode4 ) && TFInventoryManager() )
 	{
 		CEconItemView *pSlot3 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
 		CEconItemView *pSlot4 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT4 );
 		ResolveEngineerBlueprintModes( pSlot3, pSlot4, iMode3, iMode4 );
+		CEconItemView *pSlot2 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
+		iDispenserMode = EngineerDispenserModeFromItem( pSlot2 );
 	}
 	targetBuildings[2].m_iObjectType = OBJ_TELEPORTER;
 	targetBuildings[2].m_iMode = iMode3;
@@ -907,13 +921,6 @@ void CHudMenuEngyBuild::ReplaceBuildings( EngyConstructBuilding_t (&targetBuildi
 	targetBuildings[3].m_iObjectType = OBJ_TELEPORTER;
 	targetBuildings[3].m_iMode = iMode4;
 	targetBuildings[3].m_bEnabled = true;
-
-	int iDispenserMode = MODE_DISPENSER_NORMAL;
-	if ( TFInventoryManager() )
-	{
-		CEconItemView *pSlot2 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
-		iDispenserMode = EngineerDispenserModeFromItem( pSlot2 );
-	}
 	targetBuildings[1].m_iObjectType = OBJ_DISPENSER;
 	targetBuildings[1].m_iMode = iDispenserMode;
 	targetBuildings[1].m_bEnabled = true;

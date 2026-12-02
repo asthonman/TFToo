@@ -396,8 +396,16 @@ void CHudEurekaEffectTeleportMenu::OnTick( void )
 	m_pUnavailableTargets[ EUREKA_TELEPORT_HOME ]->SetVisible( false );
 
 	// A pad in the teleporter slot replaces the exit. Eureka can only go home.
+	// Pending blueprint edits do not count until spawn or a resupply locker.
 	bool bPadsInstead = false;
-	if ( TFInventoryManager() )
+	int iDispMode = MODE_DISPENSER_NORMAL;
+	int iMode3 = MODE_TELEPORTER_ENTRANCE;
+	int iMode4 = MODE_TELEPORTER_EXIT;
+	if ( pLocalPlayer->m_Shared.GetActiveEngineerBuildModes( iDispMode, iMode3, iMode4 ) )
+	{
+		bPadsInstead = TeleporterModeIsPad( iMode3 );
+	}
+	else if ( TFInventoryManager() )
 	{
 		CEconItemView *pSlot3 = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
 		bPadsInstead = EngineerBlueprintItemIsPad( pSlot3 );

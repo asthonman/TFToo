@@ -2386,8 +2386,21 @@ void CTFPlayer::TFPlayerThink()
 			CObjectTeleporter* pTeleExit = assert_cast< CObjectTeleporter* >( GetObjectOfType( OBJ_TELEPORTER, MODE_TELEPORTER_EXIT ) );
 
 			// Pads replace the teleporter, so Eureka can only send you home.
-			CEconItemView *pSlot3 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
-			const bool bPadsInstead = EngineerBlueprintItemIsPad( pSlot3 );
+			// Use the blueprint that was on him at the last spawn or cabinet,
+			// not a loadout edit that has not been applied yet.
+			int iDispMode = MODE_DISPENSER_NORMAL;
+			int iMode3 = MODE_TELEPORTER_ENTRANCE;
+			int iMode4 = MODE_TELEPORTER_EXIT;
+			bool bPadsInstead = false;
+			if ( m_Shared.GetActiveEngineerBuildModes( iDispMode, iMode3, iMode4 ) )
+			{
+				bPadsInstead = TeleporterModeIsPad( iMode3 );
+			}
+			else
+			{
+				CEconItemView *pSlot3 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
+				bPadsInstead = EngineerBlueprintItemIsPad( pSlot3 );
+			}
 			 
 			// Check if they wanted to go to their teleporter AND their teleporter can accept them
 			if ( !bPadsInstead && m_eEurekaTeleportTarget == EUREKA_TELEPORT_TELEPORTER_EXIT && pTeleExit && !pTeleExit->IsPad() && ( pTeleExit->GetState() != TELEPORTER_STATE_BUILDING ) )
@@ -6437,6 +6450,12 @@ void CTFPlayer::ValidateWearables( TFPlayerClassData_t *pData )
 //-----------------------------------------------------------------------------
 void CTFPlayer::PostInventoryApplication( void )
 {
+	// Weapons were just given from the loadout. Blueprints, spells, and
+	// concoctions are not entities, so copy them now. A loadout edit made
+	// since the last spawn or cabinet takes effect here, and an engineer
+	// building whose mode is gone goes with it.
+	ApplyActiveBlueprints();
+
 	m_Shared.RecalculatePlayerBodygroups();
 
 	if ( m_Shared.InCond( TF_COND_DISGUISED ) )
@@ -6481,6 +6500,91 @@ void CTFPlayer::PostInventoryApplication( void )
 	m_iPlayerSkinOverride = iPlayerSkinOverride;
 
 	m_Inventory.ClearClassLoadoutChangeTracking();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Remember the PDA loadout that just got applied. Engineer buildings
+//			that this loadout can no longer place are detonated, same as a
+//			sentry when the Gunslinger is equipped or taken off.
+//-----------------------------------------------------------------------------
+void CTFPlayer::ApplyActiveBlueprints( void )
+{
+	const int iClass = GetPlayerClass() ? GetPlayerClass()->GetClassIndex() : TF_CLASS_UNDEFINED;
+	const int iOldClass = m_Shared.GetActiveBlueprintClass();
+	int nNew[4] = { -1, -1, -1, -1 };
+
+	if ( iClass == TF_CLASS_ENGINEER )
+	{
+		CEconItemView *pSlot2 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
+		CEconItemView *pSlot3 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
+		CEconItemView *pSlot4 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT4 );
+		int iMode3 = MODE_TELEPORTER_ENTRANCE;
+		int iMode4 = MODE_TELEPORTER_EXIT;
+		ResolveEngineerBlueprintModes( pSlot3, pSlot4, iMode3, iMode4 );
+		nNew[1] = EngineerDispenserModeFromItem( pSlot2 );
+		nNew[2] = iMode3;
+		nNew[3] = iMode4;
+
+		// Only while staying engineer. Leaving the class already removes
+		// buildings, and another class's snapshot ids are not building modes.
+		if ( iOldClass == TF_CLASS_ENGINEER )
+		{
+			const int iOldDisp = m_Shared.GetActiveBlueprint( 1 );
+			if ( iOldDisp >= 0 && iOldDisp != nNew[1] )
+			{
+				CBaseObject *pDisp = GetObjectOfType( OBJ_DISPENSER, iOldDisp );
+				if ( pDisp )
+					pDisp->DetonateObject();
+			}
+
+			for ( int iSlot = 2; iSlot <= 3; ++iSlot )
+			{
+				const int iOldMode = m_Shared.GetActiveBlueprint( iSlot );
+				if ( iOldMode < 0 )
+					continue;
+				if ( iOldMode == nNew[2] || iOldMode == nNew[3] )
+					continue;
+
+				CBaseObject *pTele = GetObjectOfType( OBJ_TELEPORTER, iOldMode );
+				if ( pTele )
+					pTele->DetonateObject();
+			}
+		}
+	}
+	else if ( iClass == TF_CLASS_WITCH )
+	{
+		const int iSelected = m_Shared.GetWitchSpell();
+		const int iOldSelected = ( iOldClass == TF_CLASS_WITCH && iSelected >= 0 && iSelected < WITCH_SPELL_SLOTS )
+			? m_Shared.GetActiveBlueprint( iSelected ) : -1;
+
+		for ( int i = 0; i < WITCH_SPELL_SLOTS; ++i )
+		{
+			CEconItemView *pItem = GetLoadoutItem( TF_CLASS_WITCH, LOADOUT_POSITION_PDA_SLOT1 + i );
+			int spell = WitchSpellFromLogName( TFInventoryItemLogName( pItem ) );
+			if ( spell < 0 )
+				spell = WitchSpellDefaultForMenuSlot( i );
+			nNew[i] = spell;
+		}
+
+		if ( iSelected >= 0 && iSelected < WITCH_SPELL_SLOTS )
+		{
+			m_Shared.SetWitchSpellType( nNew[iSelected] );
+			if ( iOldSelected >= 0 && iOldSelected != nNew[iSelected] )
+				CancelWitchHeldCast();
+		}
+	}
+	else if ( iClass == TF_CLASS_CHEMIST )
+	{
+		for ( int i = 0; i < CHEM_COUNT; ++i )
+		{
+			CEconItemView *pItem = GetLoadoutItem( TF_CLASS_CHEMIST, LOADOUT_POSITION_PDA_SLOT1 + i );
+			nNew[i] = ChemForMenuSlotItem( pItem, i );
+		}
+	}
+
+	m_Shared.SetActiveBlueprintClass( iClass );
+	for ( int i = 0; i < 4; ++i )
+		m_Shared.SetActiveBlueprint( i, nNew[i] );
 }
 
 //-----------------------------------------------------------------------------
@@ -8742,20 +8846,30 @@ bool CTFPlayer::ClientCommand( const CCommand &args )
 
 			if ( bArgsChecked )
 			{
+				int iDispMode = MODE_DISPENSER_NORMAL;
+				int iAllowed3 = MODE_TELEPORTER_ENTRANCE;
+				int iAllowed4 = MODE_TELEPORTER_EXIT;
+				const bool bSnapshot = m_Shared.GetActiveEngineerBuildModes( iDispMode, iAllowed3, iAllowed4 );
+
 				if ( iBuilding == OBJ_TELEPORTER )
 				{
-					CEconItemView *pSlot3 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
-					CEconItemView *pSlot4 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT4 );
-					int iAllowed3 = MODE_TELEPORTER_ENTRANCE;
-					int iAllowed4 = MODE_TELEPORTER_EXIT;
-					ResolveEngineerBlueprintModes( pSlot3, pSlot4, iAllowed3, iAllowed4 );
+					if ( !bSnapshot )
+					{
+						CEconItemView *pSlot3 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT3 );
+						CEconItemView *pSlot4 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT4 );
+						ResolveEngineerBlueprintModes( pSlot3, pSlot4, iAllowed3, iAllowed4 );
+					}
 					if ( iMode != iAllowed3 && iMode != iAllowed4 )
 						return true;
 				}
 				else if ( iBuilding == OBJ_DISPENSER )
 				{
-					CEconItemView *pSlot2 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
-					if ( iMode != EngineerDispenserModeFromItem( pSlot2 ) )
+					if ( !bSnapshot )
+					{
+						CEconItemView *pSlot2 = GetLoadoutItem( TF_CLASS_ENGINEER, LOADOUT_POSITION_PDA_SLOT2 );
+						iDispMode = EngineerDispenserModeFromItem( pSlot2 );
+					}
+					if ( iMode != iDispMode )
 						return true;
 				}
 

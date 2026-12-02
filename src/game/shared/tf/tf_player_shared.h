@@ -568,6 +568,14 @@ public:
 	void	ChemBeginBrew( int slot );
 	void	ChemistBrewThink( void );
 	void	ResetChemist( void );
+	// PDA blueprints, spells, and concoctions equipped at the last spawn or
+	// resupply. A loadout edit stays pending until then, same as a weapon.
+	int		GetActiveBlueprintClass( void ) const { return m_nActiveBlueprintClass; }
+	int		GetActiveBlueprint( int slot ) const;
+	void	SetActiveBlueprintClass( int iClass ) { m_nActiveBlueprintClass = iClass; }
+	void	SetActiveBlueprint( int slot, int id );
+	// False until this engineer has spawned or resupplied. Callers then read the live loadout.
+	bool	GetActiveEngineerBuildModes( int &iDispenserMode, int &iMode3, int &iMode4 ) const;
 	bool	IsPoisoned( void ) const { return m_flPoisonExpire > gpGlobals->curtime; }
 	bool	IsNitricCoated( void ) const { return m_flNitricUntil > gpGlobals->curtime; }
 	bool	IsChemWet( void ) const { return m_flWetUntil > gpGlobals->curtime; }
@@ -1201,6 +1209,9 @@ private:
 	CNetworkVar( float, m_flChemBrewDone );
 	CNetworkArray( float, m_flChemCharge, 4 );
 	CNetworkVar( bool, m_bChemJetting );
+	// Last applied PDA loadout. -1 until the first spawn. See GetActiveBlueprint.
+	CNetworkVar( int, m_nActiveBlueprintClass );
+	CNetworkArray( int, m_nActiveBlueprint, 4 );
 #ifdef GAME_DLL
 	float	m_flPoisonNextDamage;
 	EHANDLE	m_hPoisonAttacker;

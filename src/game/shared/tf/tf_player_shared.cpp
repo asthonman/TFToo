@@ -348,6 +348,8 @@ BEGIN_RECV_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerSharedLocal )
 	RecvPropBool( RECVINFO( m_bInUpgradeZone ) ),
 	RecvPropArray3( RECVINFO_ARRAY( m_flItemChargeMeter ), RecvPropFloat( RECVINFO( m_flItemChargeMeter[0] ) ) ),
 	RecvPropArray3( RECVINFO_ARRAY( m_flChemCharge ), RecvPropFloat( RECVINFO( m_flChemCharge[0] ) ) ),
+	RecvPropInt( RECVINFO( m_nActiveBlueprintClass ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_nActiveBlueprint ), RecvPropInt( RECVINFO( m_nActiveBlueprint[0] ) ) ),
 	RecvPropArray3( RECVINFO_ARRAY( m_bPlayerDominated ), RecvPropBool( RECVINFO( m_bPlayerDominated[0] ) ) ),
 	RecvPropArray3( RECVINFO_ARRAY( m_bPlayerDominatingMe ), RecvPropBool( RECVINFO( m_bPlayerDominatingMe[0] ) ) ),
 	RecvPropDataTable( RECVINFO_DT(m_ScoreData),0, &REFERENCE_RECV_TABLE(DT_TFPlayerScoringDataExclusive) ),
@@ -561,6 +563,8 @@ BEGIN_SEND_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerSharedLocal )
 	SendPropBool( SENDINFO( m_bInUpgradeZone ) ),
 	SendPropArray3( SENDINFO_ARRAY3( m_flItemChargeMeter ), SendPropFloat( SENDINFO_ARRAY( m_flItemChargeMeter ), -1, SPROP_NOSCALE ) ),
 	SendPropArray3( SENDINFO_ARRAY3( m_flChemCharge ), SendPropFloat( SENDINFO_ARRAY( m_flChemCharge ), -1, SPROP_NOSCALE ) ),
+	SendPropInt( SENDINFO( m_nActiveBlueprintClass ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_nActiveBlueprint ), SendPropInt( SENDINFO_ARRAY( m_nActiveBlueprint ), 6 ) ),
 	SendPropArray3( SENDINFO_ARRAY3( m_bPlayerDominated ), SendPropBool( SENDINFO_ARRAY( m_bPlayerDominated ) ) ),
 	SendPropArray3( SENDINFO_ARRAY3( m_bPlayerDominatingMe ), SendPropBool( SENDINFO_ARRAY( m_bPlayerDominatingMe ) ) ),
 	SendPropDataTable( SENDINFO_DT(m_ScoreData), &REFERENCE_SEND_TABLE(DT_TFPlayerScoringDataExclusive) ),
@@ -908,6 +912,9 @@ CTFPlayerShared::CTFPlayerShared()
 	for ( int i = 0; i < 4; ++i )
 		m_flChemCharge.Set( i, 0.f );
 	m_bChemJetting = false;
+	m_nActiveBlueprintClass = -1;
+	for ( int iBlueprint = 0; iBlueprint < 4; ++iBlueprint )
+		m_nActiveBlueprint.Set( iBlueprint, -1 );
 	m_flPoisonExpire = 0.f;
 	m_flNitricUntil = 0.f;
 	m_flWetUntil = 0.f;
@@ -15369,10 +15376,55 @@ int ChemForMenuSlotItem( const CEconItemView *pItem, int menuSlot )
 	return chem;
 }
 
+int CTFPlayerShared::GetActiveBlueprint( int slot ) const
+{
+	if ( slot < 0 || slot >= 4 )
+		return -1;
+	return m_nActiveBlueprint[slot];
+}
+
+void CTFPlayerShared::SetActiveBlueprint( int slot, int id )
+{
+	if ( slot < 0 || slot >= 4 )
+		return;
+	m_nActiveBlueprint.Set( slot, id );
+}
+
+bool CTFPlayerShared::GetActiveEngineerBuildModes( int &iDispenserMode, int &iMode3, int &iMode4 ) const
+{
+	if ( !m_pOuter || !m_pOuter->IsPlayerClass( TF_CLASS_ENGINEER ) )
+		return false;
+	if ( m_nActiveBlueprintClass != TF_CLASS_ENGINEER )
+		return false;
+
+	// Slot 2 is the first teleporter blueprint. -1 means this snapshot was never written.
+	const int iSnap3 = m_nActiveBlueprint[2];
+	if ( iSnap3 < 0 )
+		return false;
+
+	iDispenserMode = m_nActiveBlueprint[1];
+	if ( iDispenserMode < 0 )
+		iDispenserMode = MODE_DISPENSER_NORMAL;
+	iMode3 = iSnap3;
+	iMode4 = m_nActiveBlueprint[3];
+	if ( iMode4 < 0 )
+		iMode4 = MODE_TELEPORTER_EXIT;
+	return true;
+}
+
 int CTFPlayerShared::GetChemInSlot( int slot ) const
 {
 	if ( slot < 0 || slot >= CHEM_COUNT )
 		slot = 0;
+
+	// The loadout screen writes the inventory immediately. The concoction she
+	// can throw is whatever was on her at the last spawn or resupply.
+	if ( m_pOuter && m_pOuter->IsPlayerClass( TF_CLASS_CHEMIST ) && m_nActiveBlueprintClass == TF_CLASS_CHEMIST )
+	{
+		const int snapped = m_nActiveBlueprint[slot];
+		if ( snapped >= 0 && snapped < CHEM_TYPE_COUNT )
+			return snapped;
+	}
 
 	CEconItemView *pItem = NULL;
 #ifdef GAME_DLL

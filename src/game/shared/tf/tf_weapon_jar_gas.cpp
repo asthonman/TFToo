@@ -881,6 +881,10 @@ void Chemist_Throw( CTFPlayer *pPlayer, int slot )
 			+ ( random->RandomFloat( -10.f, 10.f ) * vecRight )
 			+ ( random->RandomFloat( -10.f, 10.f ) * vecUp );
 		CEconItemView *pThrown = pPlayer->GetLoadoutItem( TF_CLASS_CHEMIST, LOADOUT_POSITION_PDA_SLOT1 + slot );
+		// The backpack item may already be the next concoction. Don't reskin
+		// the jar she is still allowed to throw.
+		if ( pThrown && ChemTypeFromItem( pThrown ) != chem )
+			pThrown = NULL;
 		TFJar_SetThrowItem( pThrown );
 		if ( chem == CHEM_MILK )
 			CTFProjectile_JarMilk::Create( vecSrc, pPlayer->EyeAngles(), vecVel, ang, pPlayer, *pInfo );

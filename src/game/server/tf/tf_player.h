@@ -768,6 +768,9 @@ public:
 	void				ManageBuilderWeapons( TFPlayerClassData_t *pData );
 	virtual CBaseEntity	*GiveNamedItem( const char *szName, int iSubType = 0, const CEconItemView *pScriptItem = NULL, bool bForce = false );
 	void				PostInventoryApplication( void );
+	// Copy PDA blueprints, spells, and concoctions off the live loadout.
+	// Engineer buildings whose mode is no longer equipped are detonated.
+	void				ApplyActiveBlueprints( void );
 	bool				ItemIsAllowed( CEconItemView *pItem );
 	void				RemovePlayerAttributes( bool bSetBonuses );
 	void				ApplySetBonuses( void );

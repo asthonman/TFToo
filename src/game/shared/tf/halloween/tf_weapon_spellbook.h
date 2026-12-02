@@ -163,7 +163,7 @@ int GetWitchSpellCount( void );
 int WitchSpellDefaultForMenuSlot( int menuSlot );
 int WitchSpellFromLogName( const char *pszLog );
 const char *WitchSpellBlueprintLogName( int spell, int menuSlot );
-// Loadout only. The local inventory on the client, this player's items on the server.
+// The spell she can cast. A loadout edit waits for spawn or a resupply locker.
 int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot );
 const char *WitchSpellHudIcon( int spell );
 // Menu slot to Halloween spell index. Remote clients use the networked type for the selected slot.

@@ -354,6 +354,16 @@ int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot )
 	if ( menuSlot < 0 || menuSlot >= WITCH_SPELL_SLOTS )
 		menuSlot = 0;
 
+	// The loadout screen writes the inventory immediately. The spell she can
+	// cast is whatever was in this slot at the last spawn or resupply.
+	if ( pPlayer && pPlayer->IsPlayerClass( TF_CLASS_WITCH )
+		&& pPlayer->m_Shared.GetActiveBlueprintClass() == TF_CLASS_WITCH )
+	{
+		const int snapped = pPlayer->m_Shared.GetActiveBlueprint( menuSlot );
+		if ( snapped >= 0 && snapped < WITCH_SPELL_TYPE_COUNT )
+			return snapped;
+	}
+
 	CEconItemView *pItem = NULL;
 #ifdef GAME_DLL
 	if ( pPlayer )

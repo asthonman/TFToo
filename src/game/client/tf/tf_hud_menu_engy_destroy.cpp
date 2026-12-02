@@ -293,6 +293,18 @@ void CHudMenuEngyDestroy::OnTick( void )
 {
 	C_TFPlayer *pLocalPlayer = C_TFPlayer::GetLocalTFPlayer();
 
+	if ( pLocalPlayer )
+	{
+		int iDispMode = MODE_DISPENSER_NORMAL;
+		int iMode3 = MODE_TELEPORTER_ENTRANCE;
+		int iMode4 = MODE_TELEPORTER_EXIT;
+		if ( pLocalPlayer->m_Shared.GetActiveEngineerBuildModes( iDispMode, iMode3, iMode4 ) )
+		{
+			if ( m_Buildings[1].m_iMode != iDispMode || m_Buildings[2].m_iMode != iMode3 || m_Buildings[3].m_iMode != iMode4 )
+				InitBuildings();
+		}
+	}
+
 	bool bCanDestroyBuildings = true;
 	if ( TFGameRules() && TFGameRules()->IsInTraining() )
 	{
