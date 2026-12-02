@@ -519,13 +519,16 @@ float GetWitchTeleportManaCost( CTFPlayer *pPlayer, int iSlot )
 	return flBase + WitchTeleportChargeFraction( pPlayer ) * 50.f;
 }
 
-// Stealth and athletic only affect her. Everything else gets a hold-to-aim preview.
+// Stealth, athletic, and blast jump only affect her, so they fire on the press.
+// Everything else waits for the release so the arc or circle can show.
 bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
 {
 	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return false;
-	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth || pSpell->m_pCastSpell == &CTFSpellBook::CastSelfSpeedBoost )
+	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSelfSpeedBoost
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastRocketJump )
 		return false;
 	return true;
 }
