@@ -15573,8 +15573,9 @@ void CTFPlayerShared::ChemistBrewThink( void )
 
 void CTFPlayerShared::ResetChemist( void )
 {
-	// Spawn with every concoction already brewed.
-	m_nChemPacked = ChemPack_SetBrew( 0, CHEM_BREW_NONE );
+	// Spawn with every concoction already brewed. The selected blueprint
+	// slot, and the one before it, stay where they were.
+	m_nChemPacked = ChemPack_SetBrew( m_nChemPacked, CHEM_BREW_NONE );
 	for ( int i = 0; i < CHEM_COUNT; ++i )
 		m_flChemCharge.Set( i, (float)ChemUsesPerBrew( GetChemInSlot( i ) ) );
 	m_flChemBrewDone = 0.f;
