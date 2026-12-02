@@ -747,7 +747,7 @@ int CHudMenuSpellbook::HudElementKeyInput( int down, ButtonCode_t keynum, const 
 		pLocal->CancelWitchHeldCast();
 
 	char szCmd[32];
-	Q_snprintf( szCmd, sizeof( szCmd ), "witch_spell %d", iSlot + 1 );
+	Q_snprintf( szCmd, sizeof( szCmd ), "witch_spell %d; lastinv", iSlot + 1 );
 	engine->ClientCmd( szCmd );
 	return 0;
 }
@@ -973,7 +973,7 @@ int CHudMenuChemistry::HudElementKeyInput( int down, ButtonCode_t keynum, const 
 		return 1;
 
 	char szCmd[32];
-	Q_snprintf( szCmd, sizeof( szCmd ), "chem_select %d", iSlot + 1 );
+	Q_snprintf( szCmd, sizeof( szCmd ), "chem_select %d; lastinv", iSlot + 1 );
 	engine->ClientCmd( szCmd );
 	return 0;
 }
