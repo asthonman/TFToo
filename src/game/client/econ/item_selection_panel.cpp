@@ -22,6 +22,7 @@
 #include "econ_item_constants.h"
 #include "econ_item_system.h"
 #include "econ_item_description.h"
+#include "tf_chemist.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
@@ -1189,7 +1190,10 @@ const char *CEquipSlotItemSelectionPanel::GetItemNotSelectableReason( const CEco
 		return "#Econ_GreyOutReason_CannotBeUsedByThisClass";
 
 	extern bool AreSlotsConsideredIdentical( EEquipType_t eEquipType, int iBaseSlot, int iTestSlot );
-	if ( !AreSlotsConsideredIdentical( pItem->GetStaticData()->GetEquipType(), pItemData->GetLoadoutSlot(m_iClass), m_iSlot ) )
+	// Jarate and Mad Milk are one backpack item each, and any chemist blueprint
+	// slot can hold one. They are not the same chemical, so both can be equipped.
+	const bool bJarAnyBlueprint = ( m_iClass == TF_CLASS_CHEMIST && IsPdaBlueprintSlot( m_iSlot ) && ChemDefIsJarFamily( pItemData ) );
+	if ( !bJarAnyBlueprint && !AreSlotsConsideredIdentical( pItem->GetStaticData()->GetEquipType(), pItemData->GetLoadoutSlot(m_iClass), m_iSlot ) )
 		return "#Econ_GreyOutReason_CannotBeUsedInThisSlot";
 
 	// Should we gray out this item? This will happen if we're coming from the loadout and we have equip region

@@ -15293,7 +15293,7 @@ int ChemTypeFromLogName( const char *pszLog )
 {
 	if ( !pszLog || !pszLog[0] )
 		return -1;
-	if ( !Q_strnicmp( pszLog, "chem_lubricant", 15 ) )
+	if ( !Q_strnicmp( pszLog, "chem_lubricant", 14 ) )
 		return CHEM_LUBRICANT;
 	if ( !Q_strnicmp( pszLog, "chem_propulsion", 15 ) )
 		return CHEM_PROPULSION;
