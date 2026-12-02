@@ -39,6 +39,8 @@ public:
 
 	virtual int GetMaxMetal( void );
 
+	bool IsRepairRecharging( void ) const { return m_bRepairRecharging; }
+
 	bool m_bUpdateHealingTargets;
 
 private:
@@ -47,6 +49,7 @@ private:
 	int m_iState;
 	int m_iAmmoMetal;
 	int m_iMiniBombCounter;
+	bool m_bRepairRecharging;
 
 	bool m_bPlayingSound;
 

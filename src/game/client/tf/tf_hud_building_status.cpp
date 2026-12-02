@@ -971,19 +971,32 @@ CBuildingStatusItem( parent, "resource/UI/hud_obj_dispenser.res", OBJ_DISPENSER 
 
 	m_pUpgradeIcon = new CIconPanel( GetRunningPanel(), "UpgradeIcon" );
 
+	m_cLowAmmoColor = Color( 255, 0, 0, 255 );
+	m_cNormalAmmoColor = Color( 255, 255, 255, 255 );
 }
 
-void CBuildingStatusItem_Dispenser::OnTick( void )
+void CBuildingStatusItem_Dispenser::ApplySchemeSettings( vgui::IScheme *scheme )
 {
-	BaseClass::OnTick();
+	BaseClass::ApplySchemeSettings( scheme );
 
+	m_cLowAmmoColor = scheme->GetColor( "LowHealthRed", Color( 255, 0, 0, 255 ) );
+	m_cNormalAmmoColor = scheme->GetColor( "ProgressOffWhite", Color( 255, 255, 255, 255 ) );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Repair nodes draw the energy pool. Red means it is filling and
+// cannot be spent. White is energy left to spend.
+//-----------------------------------------------------------------------------
+void CBuildingStatusItem_Dispenser::UpdateAmmoProgress( void )
+{
 	C_ObjectDispenser *pDispenser = static_cast<C_ObjectDispenser *>( GetRepresentativeObject() );
 	if ( !pDispenser || !m_pAmmoProgress )
 		return;
 
 	const int iLevel = Max( 1, pDispenser->GetUpgradeLevel() );
+	const bool bRepair = DispenserModeIsRepairNode( pDispenser->GetObjectMode() );
 	float flMax = DISPENSER_MAX_METAL_AMMO;
-	if ( DispenserModeIsRepairNode( pDispenser->GetObjectMode() ) )
+	if ( bRepair )
 		flMax = (float)RepairNodeMaxEnergy( iLevel );
 	else if ( pDispenser->IsMiniBuilding() )
 		flMax = MINI_DISPENSER_MAX_METAL;
@@ -991,6 +1004,16 @@ void CBuildingStatusItem_Dispenser::OnTick( void )
 		flMax = 1.f;
 
 	m_pAmmoProgress->SetProgress( (float)pDispenser->GetMetalAmmoCount() / flMax );
+	if ( bRepair && pDispenser->IsRepairRecharging() )
+		m_pAmmoProgress->SetFgColor( m_cLowAmmoColor );
+	else
+		m_pAmmoProgress->SetFgColor( m_cNormalAmmoColor );
+}
+
+void CBuildingStatusItem_Dispenser::OnTick( void )
+{
+	BaseClass::OnTick();
+	UpdateAmmoProgress();
 }
 
 //-----------------------------------------------------------------------------
@@ -1020,16 +1043,7 @@ void CBuildingStatusItem_Dispenser::PerformLayout( void )
 		return;
 	}
 
-	int iAmmo = pDispenser->GetMetalAmmoCount();
-
-	const int iLevel = Max( 1, pDispenser->GetUpgradeLevel() );
-	float flMaxMetal = DISPENSER_MAX_METAL_AMMO;
-	if ( DispenserModeIsRepairNode( pDispenser->GetObjectMode() ) )
-		flMaxMetal = (float)RepairNodeMaxEnergy( iLevel );
-	else if ( pDispenser->IsMiniBuilding() )
-		flMaxMetal = MINI_DISPENSER_MAX_METAL;
-	float flProgress = (float)iAmmo / flMaxMetal;
-	m_pAmmoProgress->SetProgress( flProgress );
+	UpdateAmmoProgress();
 
 	int iUpgradeLevel = pDispenser->GetUpgradeLevel();
 
@@ -1038,7 +1052,7 @@ void CBuildingStatusItem_Dispenser::PerformLayout( void )
 	// upgrade progress
 	int iMetal = pDispenser->GetUpgradeMetal();
 	int iMetalRequired = pDispenser->GetUpgradeMetalRequired();
-	flProgress = (float)iMetal / (float)iMetalRequired;
+	float flProgress = (float)iMetal / (float)iMetalRequired;
 	
 	m_pUpgradeProgress->SetProgress( flProgress );
 	

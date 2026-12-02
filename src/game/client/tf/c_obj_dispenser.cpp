@@ -58,7 +58,9 @@ IMPLEMENT_CLIENTCLASS_DT(C_ObjectDispenser, DT_ObjectDispenser, CObjectDispenser
 		MAX_PLAYERS, 
 		0, 
 		"healing_array"
-		)
+		),
+
+	RecvPropBool( RECVINFO( m_bRepairRecharging ) ),
 END_RECV_TABLE()
 
 //-----------------------------------------------------------------------------
@@ -68,6 +70,7 @@ C_ObjectDispenser::C_ObjectDispenser()
 {
 	m_bUpdateHealingTargets = false;
 	m_bPlayingSound = false;
+	m_bRepairRecharging = false;
 }
 
 //-----------------------------------------------------------------------------

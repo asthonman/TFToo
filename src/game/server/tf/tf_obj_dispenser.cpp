@@ -84,7 +84,9 @@ IMPLEMENT_SERVERCLASS_ST( CObjectDispenser, DT_ObjectDispenser )
 		MAX_PLAYERS, 
 		0, 
 		"healing_array"
-		)
+		),
+
+	SendPropBool( SENDINFO( m_bRepairRecharging ) ),
 
 END_SEND_TABLE()
 
@@ -141,6 +143,7 @@ CObjectDispenser::CObjectDispenser()
 	m_flPrevRadius = -1.f;
 	m_flRepairEnergy = 0.f;
 	m_bRepairRecharging = false;
+	m_bRepairInitialCharge = false;
 
 	SetType( OBJ_DISPENSER );
 }
@@ -368,6 +371,11 @@ void CObjectDispenser::StartUpgrading( void )
 	BaseClass::StartUpgrading();
 
 	m_iState.Set( DISPENSER_STATE_UPGRADING );
+
+	// Keep whatever energy is already stored and fill the new pool at this
+	// level's normal rate. The double-speed first build does not carry over.
+	if ( IsRepairNode() )
+		RepairNodeBeginCharge( false );
 }
 
 //-----------------------------------------------------------------------------
@@ -385,12 +393,7 @@ void CObjectDispenser::FinishUpgrading( void )
 	}
 
 	if ( IsRepairNode() )
-	{
-		const float flMax = (float)RepairNodeMaxEnergy( m_iUpgradeLevel );
-		if ( m_flRepairEnergy > flMax )
-			m_flRepairEnergy = flMax;
-		m_iAmmoMetal = (int)m_flRepairEnergy;
-	}
+		RepairNodeBeginCharge( false );
 }
 
 //-----------------------------------------------------------------------------
@@ -451,17 +454,19 @@ void CObjectDispenser::OnGoActive( void )
 		CreateBuildPoints();
 		ReattachChildren();
 
-		// A freshly built node starts full. Picking it up keeps whatever charge it had.
+		// A new node starts empty and fills at double speed. Picking it up
+		// keeps whatever charge it already had.
 		if ( !m_bCarryDeploy )
 		{
-			m_flRepairEnergy = (float)RepairNodeMaxEnergy( iLevel );
-			m_bRepairRecharging = false;
+			m_flRepairEnergy = 0.f;
+			RepairNodeBeginCharge( true );
 		}
-		else if ( m_flRepairEnergy > (float)RepairNodeMaxEnergy( iLevel ) )
+		else
 		{
-			m_flRepairEnergy = (float)RepairNodeMaxEnergy( iLevel );
+			if ( m_flRepairEnergy > (float)RepairNodeMaxEnergy( iLevel ) )
+				m_flRepairEnergy = (float)RepairNodeMaxEnergy( iLevel );
+			m_iAmmoMetal = (int)m_flRepairEnergy;
 		}
-		m_iAmmoMetal = (int)m_flRepairEnergy;
 
 		SetContextThink( &CObjectDispenser::RepairNodeThink, gpGlobals->curtime + REPAIR_NODE_THINK, DISPENSE_CONTEXT );
 		BaseClass::OnGoActive();
@@ -776,8 +781,32 @@ static void RepairNodeExtendNearby( CObjectDispenser *pNode )
 
 //-----------------------------------------------------------------------------
 // Purpose: Spend energy fixing nearby friendly buildings. An empty pool
-// recharges to full before any of it can be spent again.
+// recharges to full before any of it can be spent again. The first fill
+// after construction is twice as fast; an upgrade continues from the
+// energy already stored, at the new level's normal rate.
 //-----------------------------------------------------------------------------
+void CObjectDispenser::RepairNodeBeginCharge( bool bDoubleSpeed )
+{
+	const int iLevel = Max( 1, GetUpgradeLevel() );
+	const float flMax = (float)RepairNodeMaxEnergy( iLevel );
+	if ( m_flRepairEnergy > flMax )
+		m_flRepairEnergy = flMax;
+
+	if ( m_flRepairEnergy >= flMax )
+	{
+		m_flRepairEnergy = flMax;
+		m_bRepairRecharging = false;
+		m_bRepairInitialCharge = false;
+	}
+	else
+	{
+		m_bRepairRecharging = true;
+		m_bRepairInitialCharge = bDoubleSpeed;
+	}
+
+	m_iAmmoMetal = (int)m_flRepairEnergy;
+}
+
 void CObjectDispenser::RepairNodeThink( void )
 {
 	SetContextThink( &CObjectDispenser::RepairNodeThink, gpGlobals->curtime + REPAIR_NODE_THINK, DISPENSE_CONTEXT );
@@ -801,22 +830,27 @@ void CObjectDispenser::RepairNodeThink( void )
 	// and a wrench upgrade. The pool is not spent on this.
 	RepairNodeExtendNearby( this );
 
-	if ( IsUpgrading() )
-	{
-		m_iAmmoMetal = (int)m_flRepairEnergy;
-		return;
-	}
-
+	// Fill even while the upgrade animation plays. Spending waits until
+	// the pool is full and the node is idle.
 	if ( m_bRepairRecharging )
 	{
-		const float flSeconds = RepairNodeRechargeSeconds( iLevel );
+		float flSeconds = RepairNodeRechargeSeconds( iLevel );
+		if ( m_bRepairInitialCharge )
+			flSeconds *= 0.5f;
 		const float flStep = ( flSeconds > 0.f ) ? ( flMax / flSeconds ) * REPAIR_NODE_THINK : flMax;
 		m_flRepairEnergy += flStep;
 		if ( m_flRepairEnergy >= flMax )
 		{
 			m_flRepairEnergy = flMax;
 			m_bRepairRecharging = false;
+			m_bRepairInitialCharge = false;
 		}
+		m_iAmmoMetal = (int)m_flRepairEnergy;
+		return;
+	}
+
+	if ( IsUpgrading() )
+	{
 		m_iAmmoMetal = (int)m_flRepairEnergy;
 		return;
 	}
@@ -836,6 +870,7 @@ void CObjectDispenser::RepairNodeThink( void )
 		{
 			m_flRepairEnergy = 0.f;
 			m_bRepairRecharging = true;
+			m_bRepairInitialCharge = false;
 			break;
 		}
 	}

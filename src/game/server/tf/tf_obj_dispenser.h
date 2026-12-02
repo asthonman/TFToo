@@ -184,6 +184,8 @@ protected:
 	CNetworkVar( int, m_iState );
 	CNetworkVar( int, m_iAmmoMetal );
 	CNetworkVar( int, m_iMiniBombCounter );
+	// True while the repair pool is filling and cannot be spent.
+	CNetworkVar( bool, m_bRepairRecharging );
 
 	bool m_bUseGenerateMetalSound;
 
@@ -208,8 +210,11 @@ private:
 	float m_flPrevRadius;
 	bool m_bPlayAmmoPickupSound;
 
+	void RepairNodeBeginCharge( bool bDoubleSpeed );
+
 	float m_flRepairEnergy;
-	bool m_bRepairRecharging;
+	// First construction fills at double speed. An upgrade clears this.
+	bool m_bRepairInitialCharge;
 };
 
 inline int CObjectDispenser::GetAvailableMetal( void ) const

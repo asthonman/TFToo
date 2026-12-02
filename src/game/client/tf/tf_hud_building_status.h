@@ -244,13 +244,19 @@ public:
 
 	virtual void OnTick( void );
 	virtual void PerformLayout( void );
+	virtual void ApplySchemeSettings( vgui::IScheme *scheme );
 
 private:
+
+	void UpdateAmmoProgress( void );
 
 	CIconPanel *m_pUpgradeIcon;
 
 	vgui::ContinuousProgressBar *m_pAmmoProgress;
 	vgui::ContinuousProgressBar *m_pUpgradeProgress;
+
+	Color m_cLowAmmoColor;
+	Color m_cNormalAmmoColor;
 
 };
 
