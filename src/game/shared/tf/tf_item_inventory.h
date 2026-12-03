@@ -164,6 +164,10 @@ protected:
 	// False until LoadLocalLoadout has the file (or has created one). Saves
 	// before that would write the TF2 equip state over the file.
 	bool			m_bLocalLoadoutReady;
+	// EquipLocalPreset walks every slot. Notifying per slot sent a partial
+	// snapshot and a spawn-room respawn for each one.
+	int				m_nDeferLocalLoadoutNotify;
+	bool			m_bLocalLoadoutNotifyPending;
 #endif
 
 #endif // CLIENT_DLL

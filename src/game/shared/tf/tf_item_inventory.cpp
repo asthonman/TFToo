@@ -1192,6 +1192,8 @@ CTFPlayerInventory::CTFPlayerInventory()
 	memset(m_ActivePreset, LOADOUT_SLOT_USE_BASE_ITEM, sizeof(m_ActivePreset));
 	memset(m_PresetItems, LOADOUT_SLOT_USE_BASE_ITEM, sizeof(m_PresetItems));
 	m_bLocalLoadoutReady = false;
+	m_nDeferLocalLoadoutNotify = 0;
+	m_bLocalLoadoutNotifyPending = false;
 #endif
 
 	memset( m_LoadoutItems, LOADOUT_SLOT_USE_BASE_ITEM, sizeof( m_LoadoutItems ) );
@@ -1561,20 +1563,28 @@ void CTFPlayerInventory::EquipLocal(uint64 ulItemID, equipped_class_t unClass, e
 		activePreset = 0;
 	m_ActivePreset[unClass] = activePreset;
 
-	if ( bMirrorPreset )
+	// While a preset is applying, this row is the source. A nested equip
+	// (region check) must not copy the half-updated loadout back over it.
+	if ( m_nDeferLocalLoadoutNotify == 0 )
 	{
-		// One equip used to store only that slot. The rest of the preset
-		// stayed 0, and the save put the rest of the class back on stock.
-		for ( int iSlot = 0; iSlot < CLASS_LOADOUT_POSITION_COUNT; ++iSlot )
-			m_PresetItems[activePreset][unClass][iSlot] = m_LoadoutItems[unClass][iSlot];
-	}
-	else
-	{
-		m_PresetItems[activePreset][unClass][unSlot] = ulItemID;
+		if ( bMirrorPreset )
+		{
+			// One equip used to store only that slot. The rest of the preset
+			// stayed 0, and the save put the rest of the class back on stock.
+			for ( int iSlot = 0; iSlot < CLASS_LOADOUT_POSITION_COUNT; ++iSlot )
+				m_PresetItems[activePreset][unClass][iSlot] = m_LoadoutItems[unClass][iSlot];
+		}
+		else
+		{
+			m_PresetItems[activePreset][unClass][unSlot] = ulItemID;
+		}
 	}
 
 	UpdateCachedServerLoadoutItems();
-	GTFGCClientSystem()->LocalInventoryChanged();
+	if ( m_nDeferLocalLoadoutNotify > 0 )
+		m_bLocalLoadoutNotifyPending = true;
+	else
+		GTFGCClientSystem()->LocalInventoryChanged();
 #else
 	(void)bMirrorPreset;
 #endif
@@ -2796,19 +2806,32 @@ bool CTFInventoryManager::LoadPreset(equipped_class_t unClass, equipped_preset_t
 
 bool CTFPlayerInventory::EquipLocalPreset(equipped_class_t unClass, equipped_preset_t unPreset)
 {
+	if ( unClass >= TF_CLASS_COUNT )
+		return false;
+	// IsValidPreset treats kMaxItemPresetCount itself as a valid index.
+	if ( unPreset >= CEconItemSchema::kMaxItemPresetCount )
+		return false;
 	if (!InventoryManager()->IsPresetIndexValid(unPreset))
 		return false;
 
 	m_ActivePreset[unClass] = unPreset;
 
+	m_nDeferLocalLoadoutNotify++;
 	for (int iSlot = 0; iSlot < CLASS_LOADOUT_POSITION_COUNT; ++iSlot)
 	{
 		itemid_t uItemId = m_PresetItems[unPreset][unClass][iSlot];
 		// Do not mirror this row back onto the preset we are loading.
 		EquipLocal(uItemId, unClass, iSlot, false);
 	}
+	m_nDeferLocalLoadoutNotify--;
 
 	SaveLocalLoadout();
+
+	if ( m_bLocalLoadoutNotifyPending && m_nDeferLocalLoadoutNotify == 0 )
+	{
+		m_bLocalLoadoutNotifyPending = false;
+		GTFGCClientSystem()->LocalInventoryChanged();
+	}
 
 	return true;
 }
