@@ -2862,28 +2862,47 @@ CBaseHandle CTFGameMovement::TestPlayerPosition( const Vector& pos, int collisio
 }
 
 //-----------------------------------------------------------------------------
-// Repulsion gel collides a few hammer units out along the surface normal.
-// The paint stays on the face. Only these movement traces are lifted.
+// Every gel's collision floats a few units out along the surface normal.
+// The coat is still drawn on the face. Ducking skips the lift and uses the
+// real surface, which is also how a crouch stays down on repulsion gel.
 //-----------------------------------------------------------------------------
-static const float kRepulsionCollisionLift = 4.f;
 static int s_nGelLiftDisabled = 0;
 
-static bool RepulsionGelHit( const trace_t &tr )
+static bool GelCoating( const trace_t &tr, bool bBounceOnly )
 {
 	if ( tr.fraction >= 1.f )
 		return false;
-	if ( TFPaint_QueryStampInfo( tr.endpos, BOUNCE_POWER ).found )
-		return true;
-	return TFPaint_QueryStampInfo( tr.endpos - tr.plane.normal * ( kRepulsionCollisionLift + 8.f ), BOUNCE_POWER ).found;
+
+	Vector n = tr.plane.normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		return false;
+
+	// endpos is the real face, or the shell if this trace was already lifted.
+	const Vector samples[2] =
+	{
+		tr.endpos,
+		tr.endpos - n * ( TF_GEL_COLLISION_LIFT + 4.f )
+	};
+	for ( int i = 0; i < 2; ++i )
+	{
+		TFPaintContact_t hit = TFPaint_Query( samples[i], 8.f );
+		if ( !hit.painted )
+			continue;
+		if ( bBounceOnly && hit.type != BOUNCE_POWER )
+			continue;
+		if ( DotProduct( hit.normal, n ) > 0.5f )
+			return true;
+	}
+	return false;
 }
 
-static void LiftRepulsionCollision( const Vector &start, const Vector &end, trace_t &pm )
+static void LiftGelCollision( const Vector &start, const Vector &end, trace_t &pm )
 {
 	if ( s_nGelLiftDisabled > 0 || !tf_paint_enabled.GetBool() )
 		return;
 	if ( pm.fraction >= 1.f || pm.allsolid || pm.startsolid )
 		return;
-	if ( !RepulsionGelHit( pm ) )
+	if ( !GelCoating( pm, false ) )
 		return;
 
 	Vector n = pm.plane.normal;
@@ -2896,13 +2915,13 @@ static void LiftRepulsionCollision( const Vector &start, const Vector &end, trac
 		return;
 
 	// Stop where the hull meets the plane floating off the coating.
-	const float pull = kRepulsionCollisionLift / -denom;
+	const float pull = TF_GEL_COLLISION_LIFT / -denom;
 	float newFrac = pm.fraction - pull;
 	if ( newFrac < 0.f )
 		newFrac = 0.f;
 	pm.fraction = newFrac;
 	pm.endpos = start + delta * newFrac;
-	pm.plane.dist += kRepulsionCollisionLift;
+	pm.plane.dist += TF_GEL_COLLISION_LIFT;
 }
 
 //-----------------------------------------------------------------------------
@@ -2926,7 +2945,7 @@ void CTFGameMovement::TracePlayerBBox( const Vector& start, const Vector& end, u
 	if ( mv && ( mv->m_nButtons & IN_DUCK ) )
 		return;
 
-	LiftRepulsionCollision( start, end, pm );
+	LiftGelCollision( start, end, pm );
 }
 
 int CTFGameMovement::TryPlayerMove( Vector *pFirstDest, trace_t *pFirstTrace, float flSlideMultiplier )
@@ -2959,7 +2978,7 @@ int CTFGameMovement::TryPlayerMove( Vector *pFirstDest, trace_t *pFirstTrace, fl
 	TracePlayerBBox( mv->GetAbsOrigin(), mv->GetAbsOrigin() + dir * flProbe, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, tr );
 	s_nGelLiftDisabled--;
 
-	if ( tr.fraction >= 1.f || tr.startsolid || tr.allsolid || !RepulsionGelHit( tr ) )
+	if ( tr.fraction >= 1.f || tr.startsolid || tr.allsolid || !GelCoating( tr, true ) )
 		return blocked;
 
 	Vector n = tr.plane.normal;
@@ -2972,7 +2991,7 @@ int CTFGameMovement::TryPlayerMove( Vector *pFirstDest, trace_t *pFirstTrace, fl
 	// Along the normal, not along the sweep. A glancing hit is still only a
 	// few units off the face even when the ray to it is long.
 	const float gap = DotProduct( mv->GetAbsOrigin() - tr.endpos, n );
-	if ( gap < -1.f || gap > kRepulsionCollisionLift + 2.f )
+	if ( gap < -1.f || gap > TF_GEL_COLLISION_LIFT + 2.f )
 		return blocked;
 
 	const float into = -DotProduct( velIn, n );
@@ -3084,30 +3103,30 @@ void CTFGameMovement::CategorizePosition( void )
 	TracePlayerBBox( vecStartPos, vecEndPos, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trace );
 
 	// The 2-unit probe stops short of a floor whose collision sits a few units
-	// off the gel. Stand on that plane. A real fall is still in the air here,
-	// so this does not catch someone who should bounce.
+	// off the coat. Stand on that shell. A hard fall is still in the air here,
+	// so this does not catch someone repulsion should bounce.
 	if ( tf_paint_enabled.GetBool() && mv && !( mv->m_nButtons & IN_DUCK ) )
 	{
 		const float vz = mv->m_vecVelocity.z;
 		const bool bMissed = ( trace.fraction >= 1.f );
-		const bool bGelFloor = ( !bMissed && !trace.startsolid && trace.plane.normal.z > 0.7f && RepulsionGelHit( trace ) );
+		const bool bGelFloor = ( !bMissed && !trace.startsolid && trace.plane.normal.z > 0.7f && GelCoating( trace, false ) );
 		if ( ( bMissed || bGelFloor ) && vz <= 10.f && vz > -80.f )
 		{
 			trace_t raw;
 			s_nGelLiftDisabled++;
-			Vector rawEnd( vecStartPos.x, vecStartPos.y, vecStartPos.z - ( kRepulsionCollisionLift + 8.f ) );
+			Vector rawEnd( vecStartPos.x, vecStartPos.y, vecStartPos.z - ( TF_GEL_COLLISION_LIFT + 8.f ) );
 			TracePlayerBBox( vecStartPos, rawEnd, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, raw );
 			s_nGelLiftDisabled--;
 
-			if ( raw.fraction < 1.f && !raw.startsolid && !raw.allsolid && raw.plane.normal.z > 0.7f && RepulsionGelHit( raw ) )
+			if ( raw.fraction < 1.f && !raw.startsolid && !raw.allsolid && raw.plane.normal.z > 0.7f && GelCoating( raw, false ) )
 			{
 				Vector n = raw.plane.normal;
 				if ( n.NormalizeInPlace() >= 0.1f )
 				{
 					const float gap = DotProduct( vecStartPos - raw.endpos, n );
-					if ( gap >= -1.f && gap <= kRepulsionCollisionLift + 0.5f )
+					if ( gap >= -1.f && gap <= TF_GEL_COLLISION_LIFT + 0.5f )
 					{
-						const float push = kRepulsionCollisionLift - gap;
+						const float push = TF_GEL_COLLISION_LIFT - gap;
 						if ( push > 0.5f * COORD_RESOLUTION )
 						{
 							Vector org = vecStartPos;

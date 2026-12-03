@@ -777,7 +777,9 @@ TFPaintContact_t CTFPaintAtlas::Query( const Vector &origin, float extra ) const
 				float snap = 0.f;
 				if ( cell >= 0 && cell < page.ofs.Count() )
 					snap = (float)page.ofs[cell];
-				const float along = dist - snap;
+				// Shell floats off the coat. best.pos stays on the face, so
+				// water tests and the drawn luxels do not move with it.
+				const float along = ( dist - snap ) - TF_GEL_COLLISION_LIFT;
 				if ( along < -16.f || along > reach + 24.f )
 					continue;
 				int type = page.tex[si] & 0x0F;

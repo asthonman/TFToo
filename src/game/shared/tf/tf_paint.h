@@ -36,6 +36,9 @@ enum PaintPowerType
 // Thrown propulsion gel. An ally coat lasts half of this.
 #define TF_PROPULSION_PUDDLE_TIME	30.f
 
+// Collision is this far out along the surface normal. Drawing stays on the face.
+#define TF_GEL_COLLISION_LIFT	4.f
+
 struct TFPaintContact_t
 {
 	int		type;
