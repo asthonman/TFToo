@@ -164,9 +164,22 @@ public:
 	DECLARE_DATADESC();
 
 #ifdef GAME_DLL
+	CTFPoisonGas();
 	static CTFPoisonGas *Create( CBaseEntity *pOwner, const Vector &vPos );
 	virtual void OnCollide( CBaseEntity *pEnt, int iPointIndex ) OVERRIDE;
 	virtual bool ShouldCollide( CBaseEntity *pEnt ) const OVERRIDE;
+	virtual void Update( void ) OVERRIDE;
+	virtual void UpdateOnRemove( void ) OVERRIDE;
+	void IgniteFromNitric( void );
+	bool Touches( const Vector &pos, float radius ) const;
+#endif
+private:
+#ifdef GAME_DLL
+	void BurnCloud( void );
+	bool PlayerInGas( CBaseEntity *pEnt ) const;
+	bool m_bIgnited;
+	float m_flNextBurn;
+	EHANDLE m_hFlames[30];
 #endif
 };
 

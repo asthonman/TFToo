@@ -3903,6 +3903,10 @@ public:
 	DECLARE_CLASS( CTFProjectile_SpellLightningOrb, CTFProjectile_SpellFireball );
 	DECLARE_NETWORKCLASS();
 
+#ifdef GAME_DLL
+	float m_flSelfDamageTime;
+#endif
+
 	~CTFProjectile_SpellLightningOrb()
 	{
 #ifdef CLIENT_DLL
@@ -3928,6 +3932,7 @@ public:
 		SetSolid( SOLID_NONE );
 
 		SetExplodeParticleName( GetTeamNumber() == TF_TEAM_BLUE ? "drg_cow_explosioncore_charged_blue" : "drg_cow_explosioncore_charged" );
+		m_flSelfDamageTime = gpGlobals->curtime + 0.5f;
 		SetContextThink( &CTFProjectile_SpellLightningOrb::ZapThink, gpGlobals->curtime + 0.25f, "ZapThink" );
 		SetContextThink( &CTFProjectile_SpellLightningOrb::VortexThink, gpGlobals->curtime + 0.2f, "VortexThink" );
 		SetContextThink( &CTFProjectile_SpellLightningOrb::ExplodeAndRemove, gpGlobals->curtime + flLife, "ExplodeAndRemoveThink" );
@@ -4048,11 +4053,29 @@ public:
 			if ( !pTarget->IsAlive() )
 				continue;
 
-			if ( pOwner->InSameTeam( pTarget ) )
+			const bool bCaster = ( pTarget == pOwner );
+			// The orb spawns on the caster. It can hit them only after it has left.
+			if ( bCaster )
+			{
+				if ( gpGlobals->curtime < m_flSelfDamageTime )
+					continue;
+			}
+			else if ( pOwner->InSameTeam( pTarget ) )
+			{
 				continue;
+			}
 
-			if ( !FVisible( pTarget, MASK_OPAQUE ) )
+			if ( bCaster )
+			{
+				trace_t selfTrace;
+				UTIL_TraceLine( GetAbsOrigin(), pTarget->WorldSpaceCenter(), MASK_SOLID_BRUSHONLY, this, COLLISION_GROUP_NONE, &selfTrace );
+				if ( selfTrace.fraction < 1.f && !selfTrace.startsolid )
+					continue;
+			}
+			else if ( !FVisible( pTarget, MASK_OPAQUE ) )
+			{
 				continue;
+			}
 
 			CTFPlayer *pTFPlayer = ToTFPlayer( pTarget );
 			if ( pTFPlayer )
@@ -4064,11 +4087,19 @@ public:
 					continue;
 			}
 
-			CTraceFilterIgnoreTeammates tracefilter( this, COLLISION_GROUP_NONE, GetTeamNumber() );
 			trace_t trace;
-			UTIL_TraceLine( GetAbsOrigin(), pTarget->GetAbsOrigin(), ( MASK_SHOT & ~( CONTENTS_HITBOX ) ), &tracefilter, &trace );
-			if ( trace.DidHitWorld() )
-				continue;
+			if ( !bCaster )
+			{
+				CTraceFilterIgnoreTeammates tracefilter( this, COLLISION_GROUP_NONE, GetTeamNumber() );
+				UTIL_TraceLine( GetAbsOrigin(), pTarget->GetAbsOrigin(), ( MASK_SHOT & ~( CONTENTS_HITBOX ) ), &tracefilter, &trace );
+				if ( trace.DidHitWorld() )
+					continue;
+			}
+			else
+			{
+				// The teammate filter ignores the caster, so that trace hits the world behind them.
+				UTIL_TraceLine( GetAbsOrigin(), pTarget->WorldSpaceCenter(), MASK_SHOT & ~( CONTENTS_HITBOX ), this, COLLISION_GROUP_NONE, &trace );
+			}
 
 			// Shoot a beam at them
 			CPVSFilter filter( pTarget->WorldSpaceCenter() );

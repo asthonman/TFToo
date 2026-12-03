@@ -441,6 +441,14 @@ END_DATADESC()
 LINK_ENTITY_TO_CLASS( tf_poison_gas, CTFPoisonGas );
 
 #ifdef GAME_DLL
+CTFPoisonGas::CTFPoisonGas()
+{
+	m_bIgnited = false;
+	m_flNextBurn = 0.f;
+	for ( int i = 0; i < 30; ++i )
+		m_hFlames[i] = NULL;
+}
+
 CTFPoisonGas *CTFPoisonGas::Create( CBaseEntity *pOwner, const Vector &vPos )
 {
 	CTFPoisonGas *pGas = static_cast< CTFPoisonGas * >( CBaseEntity::Create( "tf_poison_gas", vPos, vec3_angle, pOwner ) );
@@ -462,7 +470,8 @@ bool CTFPoisonGas::ShouldCollide( CBaseEntity *pEnt ) const
 		return false;
 	if ( pPlayer->IsPlayerClass( TF_CLASS_PYRO ) )
 		return false;
-	if ( pPlayer->GetTeamNumber() == GetTeamNumber() )
+	// Allies are immune. The chemist who threw it is not.
+	if ( pPlayer->GetTeamNumber() == GetTeamNumber() && pPlayer != GetOwnerEntity() )
 		return false;
 	if ( TFGameRules() && TFGameRules()->IsTruceActive() )
 		return false;
@@ -480,6 +489,154 @@ void CTFPoisonGas::OnCollide( CBaseEntity *pEnt, int iPointIndex )
 	// Refresh the duration. Do not reset the next damage tick, so it cannot stack.
 	pPlayer->m_Shared.ApplyPoison( ToTFPlayer( GetOwnerEntity() ), 5.0f );
 	(void)iPointIndex;
+}
+
+bool CTFPoisonGas::Touches( const Vector &pos, float radius ) const
+{
+	FOR_EACH_VEC( GetPointVec(), i )
+	{
+		const float r = GetRadius( GetPointVec()[i] ) + radius;
+		if ( GetPointVec()[i]->m_vecPosition.DistToSqr( pos ) <= r * r )
+			return true;
+	}
+	return false;
+}
+
+bool CTFPoisonGas::PlayerInGas( CBaseEntity *pEnt ) const
+{
+	if ( !pEnt )
+		return false;
+	const Vector feet = pEnt->GetAbsOrigin();
+	const Vector mid = pEnt->WorldSpaceCenter();
+	FOR_EACH_VEC( GetPointVec(), i )
+	{
+		const float r = GetRadius( GetPointVec()[i] ) + 16.f;
+		const float r2 = r * r;
+		const Vector p = GetPointVec()[i]->m_vecPosition;
+		if ( feet.DistToSqr( p ) <= r2 || mid.DistToSqr( p ) <= r2 )
+			return true;
+	}
+	return false;
+}
+
+void TFPaint_SetFlameDie( CBaseEntity *pFlame, float flDie );
+
+void CTFPoisonGas::IgniteFromNitric( void )
+{
+	if ( m_bIgnited )
+		return;
+	m_bIgnited = true;
+
+	QAngle ang;
+	VectorAngles( Vector( 0.f, 0.f, 1.f ), ang );
+	FOR_EACH_VEC( GetPointVec(), i )
+	{
+		tf_point_t *pPoint = GetPointVec()[i];
+		const float flEnd = pPoint->m_flSpawnTime + pPoint->m_flLifeTime;
+		float flRemain = flEnd - gpGlobals->curtime;
+		if ( flRemain < 0.f )
+			flRemain = 0.f;
+		pPoint->m_flLifeTime = ( gpGlobals->curtime - pPoint->m_flSpawnTime ) + flRemain * 0.5f;
+
+		const int idx = pPoint->m_nPointIndex;
+		if ( idx < 0 || idx >= 30 || m_hFlames[idx].Get() )
+			continue;
+		CBaseEntity *pFlame = CBaseEntity::Create( "tf_paint_flame", pPoint->m_vecPosition, ang, this );
+		m_hFlames[idx] = pFlame;
+		if ( pFlame )
+			TFPaint_SetFlameDie( pFlame, pPoint->m_flSpawnTime + pPoint->m_flLifeTime );
+	}
+}
+
+void CTFPoisonGas::BurnCloud( void )
+{
+	if ( gpGlobals->curtime < m_flNextBurn )
+		return;
+	m_flNextBurn = gpGlobals->curtime + 0.075f;
+
+	CBaseEntity *pAttacker = GetOwnerEntity();
+	if ( !pAttacker )
+		pAttacker = this;
+	const int team = GetTeamNumber();
+
+	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+	{
+		CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( i ) );
+		if ( !pPlayer || !pPlayer->IsAlive() || !PlayerInGas( pPlayer ) )
+			continue;
+		if ( pPlayer->m_Shared.IsInvulnerable() || pPlayer->m_Shared.InCond( TF_COND_PHASE ) )
+			continue;
+		if ( pPlayer->GetTeamNumber() == team && pPlayer != pAttacker )
+			continue;
+
+		CTakeDamageInfo info( this, pAttacker, 13.f, DMG_BURN | DMG_PREVENT_PHYSICS_FORCE );
+		info.SetDamageCustom( TF_DMG_CUSTOM_BURNING );
+		pPlayer->TakeDamage( info );
+		if ( pPlayer->IsAlive() )
+			pPlayer->m_Shared.Burn( ToTFPlayer( pAttacker ), NULL, 0.4f );
+	}
+
+	bool bLive[30];
+	memset( bLive, 0, sizeof( bLive ) );
+	FOR_EACH_VEC( GetPointVec(), i )
+	{
+		const int idx = GetPointVec()[i]->m_nPointIndex;
+		if ( idx < 0 || idx >= 30 )
+			continue;
+		bLive[idx] = true;
+		if ( m_hFlames[idx].Get() )
+			m_hFlames[idx]->SetAbsOrigin( GetPointVec()[i]->m_vecPosition );
+	}
+	for ( int i = 0; i < 30; ++i )
+	{
+		if ( !bLive[i] && m_hFlames[i].Get() )
+		{
+			UTIL_Remove( m_hFlames[i] );
+			m_hFlames[i] = NULL;
+		}
+	}
+}
+
+void CTFPoisonGas::Update( void )
+{
+	BaseClass::Update();
+
+	CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
+	if ( pOwner && pOwner->IsAlive() && !pOwner->IsPlayerClass( TF_CLASS_PYRO ) && PlayerInGas( pOwner ) )
+	{
+		if ( !pOwner->m_Shared.IsInvulnerable() && !pOwner->m_Shared.InCond( TF_COND_PHASE ) && pOwner->CanGetWet() )
+			pOwner->m_Shared.ApplyPoison( pOwner, 5.0f );
+	}
+
+	if ( m_bIgnited )
+		BurnCloud();
+}
+
+void CTFPoisonGas::UpdateOnRemove( void )
+{
+	for ( int i = 0; i < 30; ++i )
+	{
+		if ( m_hFlames[i].Get() )
+			UTIL_Remove( m_hFlames[i] );
+		m_hFlames[i] = NULL;
+	}
+	BaseClass::UpdateOnRemove();
+}
+
+void Chemist_IgniteEnemyPoison( const Vector &pos, float radius, int iTeam )
+{
+	if ( iTeam <= 0 )
+		return;
+	CBaseEntity *pEnt = NULL;
+	while ( ( pEnt = gEntList.FindEntityByClassname( pEnt, "tf_poison_gas" ) ) != NULL )
+	{
+		if ( pEnt->GetTeamNumber() == iTeam )
+			continue;
+		CTFPoisonGas *pGas = static_cast< CTFPoisonGas * >( pEnt );
+		if ( !pGas->Touches( pos, radius ) )
+			continue;
+		pGas->IgniteFromNitric();
+	}
 }
 
 static bool Chemist_Blocked( const Vector &from, const Vector &to )
@@ -957,6 +1114,13 @@ void CTFGasManager::Update()
 		{
 			bShouldRemove = true;
 		}
+#ifdef CLIENT_DLL
+		// Server frees the slot when the point ends, including a cloud whose
+		// remaining time was cut by burning nitric. The local copy does not
+		// see that shorter lifetime on its own.
+		if ( !IsSpawnSlotLive( GetPointVec()[i]->m_nPointIndex ) )
+			bShouldRemove = true;
+#endif
 
 		// in water?
 		int nContents = UTIL_PointContents( GetPointVec()[i]->m_vecPosition );

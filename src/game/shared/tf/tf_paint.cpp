@@ -329,7 +329,10 @@ private:
 	void	ThinkWater( void );
 	void	EnsureCoatRoom( void );
 	void	AddGreaseCoat( const Vector &pos, const Vector &normal, float radius, float lifetime, CBaseEntity *pOwner, bool bOnWater );
-	void	IgniteCoat( ChemCoat_t &coat );
+	void	IgniteCoat( int index, bool bCutDuration );
+	void	SpreadIgniteFromNitric( const Vector &pos, float radius, int iTeam );
+	void	PullStampDieToCoat( int index );
+	void	IgniteEnemyStamps( const Vector &pos, float radius, int iTeam );
 	void	ClearCoatFlames( ChemCoat_t &coat );
 	void	BurnCoat( ChemCoat_t &coat );
 	void	RemoveCoat( int index );
@@ -641,9 +644,10 @@ bool TFPaint_IsWaterSurface( const Vector &pos, const Vector &normal )
 	return bAt && !bOver;
 }
 
-// One flamethrower flame per ignited luxel. "new_flame" only emits when its
-// control points are driven the way the flamethrower does, and the entity has
-// to exist on the client or that particle never appears.
+// One flamethrower hurtbox flame per ignited luxel. Control point 0 is the
+// muzzle, so it stays inside the surface. The fire the hurtboxes use is
+// control point 1. The entity has to exist on the client or that particle
+// never appears.
 #ifndef CLIENT_DLL
 static int s_nPaintFlames = 0;
 #endif
@@ -659,12 +663,20 @@ class CPaintLuxelFlame : public CBaseEntity
 public:
 	CPaintLuxelFlame()
 	{
+		m_flFlameDie = 0.f;
 #ifdef CLIENT_DLL
 		m_pFire = NULL;
+		m_flShowDuration = 0.f;
 #else
 		m_bCounted = false;
 #endif
 	}
+
+#ifndef CLIENT_DLL
+	void SetFlameDie( float flDie ) { m_flFlameDie = flDie; }
+#endif
+
+	CNetworkVar( float, m_flFlameDie );
 
 #ifdef CLIENT_DLL
 	virtual void OnDataChanged( DataUpdateType_t updateType )
@@ -684,20 +696,33 @@ public:
 
 		Vector fwd, right, up;
 		AngleVectors( GetAbsAngles(), &fwd, &right, &up );
-		const Vector pos = GetAbsOrigin();
+		const Vector firePos = GetAbsOrigin();
+		// CP0 is the flamethrower muzzle. Bury it so that sprite is not the
+		// puddle. CP1 is the hurtbox fire, which is the particle that should show.
+		const Vector muzzlePos = firePos - fwd * 24.f;
 
-		m_pFire->SetControlPoint( 0, pos );
+		m_pFire->SetControlPoint( 0, muzzlePos );
 		m_pFire->SetControlPointOrientation( 0, fwd, right, up );
-		m_pFire->SetControlPointDensity( 0, 1.f );
-		m_pFire->SetControlPointRadius( 0, 3.f );
-		m_pFire->SetControlPointVelocity( 0, fwd * 80.f );
+		m_pFire->SetControlPointDensity( 0, 0.f );
+		m_pFire->SetControlPointRadius( 0, 0.f );
+		m_pFire->SetControlPointDuration( 0, 0.f );
+		m_pFire->SetControlPointVelocity( 0, vec3_origin );
 
-		const Vector flame = pos + fwd * 20.f;
-		m_pFire->SetControlPoint( 1, flame );
+		// Latch the coat's remaining time the first frame it arrives. Shrinking
+		// this every think makes the hurtbox particle die early.
+		if ( m_flShowDuration <= 0.f && m_flFlameDie > gpGlobals->curtime )
+		{
+			m_flShowDuration = m_flFlameDie - gpGlobals->curtime;
+			if ( m_flShowDuration < 0.2f )
+				m_flShowDuration = 0.2f;
+		}
+		const float duration = ( m_flShowDuration > 0.2f ) ? m_flShowDuration : 0.2f;
+
+		m_pFire->SetControlPoint( 1, firePos );
 		m_pFire->SetControlPointDensity( 1, 1.f );
 		m_pFire->SetControlPointRadius( 1, 12.f );
-		m_pFire->SetControlPointDuration( 1, 0.5f );
-		m_pFire->SetControlPointVelocity( 1, fwd * 40.f );
+		m_pFire->SetControlPointDuration( 1, duration );
+		m_pFire->SetControlPointVelocity( 1, fwd * 20.f );
 		m_pFire->SetControlPointIndex( 1 );
 
 		SetNextClientThink( CLIENT_THINK_ALWAYS );
@@ -715,6 +740,7 @@ public:
 
 private:
 	CNewParticleEffect *m_pFire;
+	float m_flShowDuration;
 #else
 	virtual void Spawn( void )
 	{
@@ -754,9 +780,23 @@ private:
 IMPLEMENT_NETWORKCLASS_ALIASED( PaintLuxelFlame, DT_PaintLuxelFlame )
 
 BEGIN_NETWORK_TABLE( CPaintLuxelFlame, DT_PaintLuxelFlame )
+#ifdef CLIENT_DLL
+	RecvPropFloat( RECVINFO( m_flFlameDie ) ),
+#else
+	SendPropFloat( SENDINFO( m_flFlameDie ) ),
+#endif
 END_NETWORK_TABLE()
 
 LINK_ENTITY_TO_CLASS( tf_paint_flame, CPaintLuxelFlame );
+
+#ifndef CLIENT_DLL
+void TFPaint_SetFlameDie( CBaseEntity *pFlame, float flDie )
+{
+	if ( !pFlame )
+		return;
+	static_cast< CPaintLuxelFlame * >( pFlame )->SetFlameDie( flDie );
+}
+#endif
 
 #ifdef CLIENT_DLL
 #undef CPaintLuxelFlame
@@ -2721,33 +2761,179 @@ void CTFPaintMap::RemoveCoat( int index )
 	m_ChemCoats.Remove( index );
 }
 
-void CTFPaintMap::IgniteCoat( ChemCoat_t &coat )
+void CTFPaintMap::PullStampDieToCoat( int index )
 {
-	if ( coat.ignited || ( !coat.nitric && !coat.grease ) )
+	if ( index < 0 || index >= m_ChemCoats.Count() )
+		return;
+	const ChemCoat_t &coat = m_ChemCoats[index];
+	const int want = coat.type + 1;
+	int cur = m_nStampCursor;
+	int start = ( cur > TF_PAINT_STAMP_MAX ) ? ( cur - TF_PAINT_STAMP_MAX ) : 0;
+	bool bChanged = false;
+	for ( int s = start; s < cur; ++s )
+	{
+		const int slot = s % TF_PAINT_STAMP_MAX;
+		if ( m_nStampType[slot] != want )
+			continue;
+		if ( m_vecStampPos[slot].DistToSqr( coat.pos ) > 48.f * 48.f )
+			continue;
+		if ( m_flStampDie[slot] > coat.die )
+		{
+			m_flStampDie.Set( slot, coat.die );
+			bChanged = true;
+		}
+	}
+	if ( bChanged )
+		ReplayStamps();
+}
+
+void Chemist_IgniteEnemyPoison( const Vector &pos, float radius, int iTeam );
+
+void CTFPaintMap::IgniteEnemyStamps( const Vector &pos, float radius, int iTeam )
+{
+	if ( iTeam <= 0 )
 		return;
 
-	coat.ignited = true;
-	// Don't cut a fresh puddle short, but a hit in the last moment still burns.
-	if ( coat.die > 0.f && coat.die < gpGlobals->curtime + 1.f )
-		coat.die = gpGlobals->curtime + 1.f;
+	int cur = m_nStampCursor;
+	int start = ( cur > TF_PAINT_STAMP_MAX ) ? ( cur - TF_PAINT_STAMP_MAX ) : 0;
+	for ( int s = start; s < cur; ++s )
+	{
+		const int slot = s % TF_PAINT_STAMP_MAX;
+		const int power = m_nStampType[slot] - 1;
+		// Erase stamps and empty slots are not a chemical.
+		if ( power < BOUNCE_POWER || power > NINTH_POWER || power == NO_POWER )
+			continue;
+		if ( m_nStampTeam[slot] == iTeam || m_nStampTeam[slot] <= 0 )
+			continue;
+		float die = m_flStampDie[slot];
+		if ( TFPaint_SurfaceExpired( die ) )
+			continue;
+		const float stampRadius = m_flStampRadius[slot];
+		const float reach = radius + stampRadius;
+		if ( m_vecStampPos[slot].DistToSqr( pos ) > reach * reach )
+			continue;
 
-	const Vector vecFire = coat.pos + coat.normal * 8.f;
+		// A coat of this puddle is already in the list (and already lit, or about to be).
+		bool bHave = false;
+		for ( int c = 0; c < m_ChemCoats.Count(); ++c )
+		{
+			if ( m_ChemCoats[c].type != power )
+				continue;
+			if ( m_ChemCoats[c].pos.DistToSqr( m_vecStampPos[slot] ) < 48.f * 48.f )
+			{
+				bHave = true;
+				break;
+			}
+		}
+		if ( bHave )
+			continue;
+
+		// Dropping the oldest coat would shift indices the caller is still using.
+		if ( m_ChemCoats.Count() >= 64 )
+			continue;
+
+		ChemCoat_t coat;
+		coat.pos = m_vecStampPos[slot];
+		coat.normal = m_vecStampNormal[slot];
+		if ( coat.normal.LengthSqr() < 0.01f )
+			coat.normal.Init( 0.f, 0.f, 1.f );
+		coat.radius = stampRadius;
+		coat.die = die;
+		coat.life = m_flStampLife[slot];
+		coat.nextBurn = 0.f;
+		coat.type = power;
+		coat.nFlames = 0;
+		coat.nitric = ( power == FIFTH_POWER );
+		coat.grease = ( power == SIXTH_POWER );
+		coat.ignited = false;
+		coat.onWater = false;
+		coat.owner = m_hStampOwner[slot].Get();
+		coat.fx = NULL;
+		m_ChemCoats.AddToTail( coat );
+		IgniteCoat( m_ChemCoats.Count() - 1, true );
+	}
+}
+
+void CTFPaintMap::SpreadIgniteFromNitric( const Vector &pos, float radius, int iTeam )
+{
+	if ( iTeam <= 0 )
+		return;
+
+	CUtlVector< int > ignite;
+	for ( int i = 0; i < m_ChemCoats.Count(); ++i )
+	{
+		ChemCoat_t &other = m_ChemCoats[i];
+		if ( other.ignited )
+			continue;
+		CBaseEntity *pOther = other.owner.Get();
+		const int otherTeam = pOther ? pOther->GetTeamNumber() : 0;
+		if ( otherTeam == iTeam || otherTeam <= 0 )
+			continue;
+		const float reach = radius + other.radius;
+		if ( pos.DistToSqr( other.pos ) > reach * reach )
+			continue;
+		ignite.AddToTail( i );
+	}
+	for ( int n = 0; n < ignite.Count(); ++n )
+		IgniteCoat( ignite[n], true );
+
+	IgniteEnemyStamps( pos, radius, iTeam );
+	Chemist_IgniteEnemyPoison( pos, radius, iTeam );
+}
+
+void CTFPaintMap::IgniteCoat( int index, bool bCutDuration )
+{
+	if ( index < 0 || index >= m_ChemCoats.Count() )
+		return;
+	if ( m_ChemCoats[index].ignited )
+		return;
+	// A direct light only catches nitric and grease. Enemy chemicals lit by
+	// that nitric are the ones whose remaining time is cut in half.
+	if ( !bCutDuration && !m_ChemCoats[index].nitric && !m_ChemCoats[index].grease )
+		return;
+
+	m_ChemCoats[index].ignited = true;
+	if ( bCutDuration && m_ChemCoats[index].die > gpGlobals->curtime )
+	{
+		const float flRemain = m_ChemCoats[index].die - gpGlobals->curtime;
+		m_ChemCoats[index].die = gpGlobals->curtime + flRemain * 0.5f;
+		PullStampDieToCoat( index );
+	}
+	else if ( !bCutDuration && m_ChemCoats[index].die > 0.f && m_ChemCoats[index].die < gpGlobals->curtime + 1.f )
+	{
+		// Nitric keeps the rest of its timer. A hit in the last moment still burns.
+		m_ChemCoats[index].die = gpGlobals->curtime + 1.f;
+	}
+
+	const Vector pos = m_ChemCoats[index].pos;
+	const Vector normal = m_ChemCoats[index].normal;
+	const float radius = m_ChemCoats[index].radius;
+	const float die = m_ChemCoats[index].die;
+	const bool bNitric = m_ChemCoats[index].nitric;
+	CBaseEntity *pOwner = m_ChemCoats[index].owner.Get();
+	const int team = pOwner ? pOwner->GetTeamNumber() : 0;
+
+	Vector n = normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		n.Init( 0.f, 0.f, 1.f );
+	const Vector vecFire = pos + n * 8.f;
 	DispatchParticleEffect( "pyro_blast", vecFire, vec3_angle );
 
 	CUtlVector< Vector > cells;
-	TFPaint_CollectLuxels( coat.pos, coat.normal, coat.radius, cells );
+	TFPaint_CollectLuxels( pos, n, radius, cells );
 	QAngle ang;
-	VectorAngles( coat.normal, ang );
-	coat.nFlames = 0;
-	for ( int i = 0; i < cells.Count() && coat.nFlames < 96; ++i )
+	VectorAngles( n, ang );
+	m_ChemCoats[index].nFlames = 0;
+	for ( int i = 0; i < cells.Count() && m_ChemCoats[index].nFlames < 96; ++i )
 	{
 		if ( s_nPaintFlames >= 256 )
 			break;
-		CBaseEntity *pFlame = CBaseEntity::Create( "tf_paint_flame", cells[i], ang, this );
+		CPaintLuxelFlame *pFlame = static_cast< CPaintLuxelFlame * >( CBaseEntity::Create( "tf_paint_flame", cells[i], ang, this ) );
 		if ( !pFlame )
 			continue;
-		coat.flames[coat.nFlames] = pFlame;
-		++coat.nFlames;
+		pFlame->SetFlameDie( die );
+		m_ChemCoats[index].flames[m_ChemCoats[index].nFlames] = pFlame;
+		m_ChemCoats[index].nFlames++;
 	}
 
 	CPASAttenuationFilter sndFilter( vecFire, SNDLVL_NORM );
@@ -2757,6 +2943,9 @@ void CTFPaintMap::IgniteCoat( ChemCoat_t &coat )
 	ep.m_SoundLevel = SNDLVL_NORM;
 	ep.m_pOrigin = &vecFire;
 	EmitSound( sndFilter, entindex(), ep );
+
+	if ( bNitric )
+		SpreadIgniteFromNitric( pos, radius, team );
 }
 
 void CTFPaintMap::BurnCoat( ChemCoat_t &coat )
@@ -2778,7 +2967,12 @@ void CTFPaintMap::BurnCoat( ChemCoat_t &coat )
 		if ( !pPlayer || !pPlayer->IsAlive() )
 			continue;
 		if ( pPlayer->GetTeamNumber() == team )
-			continue;
+		{
+			// The chemist is hurt by their own burning nitric. Allies are not.
+			CTFPlayer *pOwner = ToTFPlayer( pAttacker );
+			if ( !coat.nitric || pPlayer != pOwner )
+				continue;
+		}
 		if ( pPlayer->m_Shared.IsInvulnerable() )
 			continue;
 
@@ -2872,7 +3066,7 @@ void CTFPaintMap::IgniteNitricSegment( const Vector &start, const Vector &end )
 		if ( closest.DistToSqr( coat.pos ) > ( coat.radius + 32.f ) * ( coat.radius + 32.f ) )
 			continue;
 
-		IgniteCoat( coat );
+		IgniteCoat( i, false );
 	}
 }
 
@@ -2888,7 +3082,7 @@ void CTFPaintMap::IgniteNitricAt( const Vector &pos, float extra )
 		const float lim = coat.radius + extra;
 		if ( coat.pos.DistToSqr( pos ) > lim * lim )
 			continue;
-		IgniteCoat( coat );
+		IgniteCoat( i, false );
 	}
 }
 
@@ -2906,29 +3100,30 @@ void CTFPaintMap::ThinkCoats( void )
 			continue;
 		}
 
-		if ( !coat.nitric && !coat.grease )
-			continue;
-
-		const float r2 = coat.radius * coat.radius;
-		bool bIgnite = coat.ignited;
-		for ( int p = 1; p <= gpGlobals->maxClients && !bIgnite; ++p )
+		// Nitric and grease light when a burning player walks through them.
+		// Other chemicals only burn after a lit nitric puddle has caught them.
+		if ( !coat.ignited && ( coat.nitric || coat.grease ) )
 		{
-			CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( p ) );
-			if ( !pPlayer || !pPlayer->IsAlive() )
-				continue;
-			if ( pPlayer->GetAbsOrigin().DistToSqr( coat.pos ) > r2 )
-				continue;
-			if ( pPlayer->m_Shared.InCond( TF_COND_BURNING ) )
-				bIgnite = true;
+			const float r2 = coat.radius * coat.radius;
+			bool bIgnite = false;
+			for ( int p = 1; p <= gpGlobals->maxClients && !bIgnite; ++p )
+			{
+				CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( p ) );
+				if ( !pPlayer || !pPlayer->IsAlive() )
+					continue;
+				if ( pPlayer->GetAbsOrigin().DistToSqr( coat.pos ) > r2 )
+					continue;
+				if ( pPlayer->m_Shared.InCond( TF_COND_BURNING ) )
+					bIgnite = true;
+			}
+			if ( bIgnite )
+				IgniteCoat( i, false );
 		}
 
-		if ( bIgnite && !coat.ignited )
-			IgniteCoat( coat );
-
-		if ( !coat.ignited )
+		if ( i < 0 || i >= m_ChemCoats.Count() || !m_ChemCoats[i].ignited )
 			continue;
 
-		BurnCoat( coat );
+		BurnCoat( m_ChemCoats[i] );
 	}
 }
 

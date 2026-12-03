@@ -97,6 +97,13 @@ protected:
 
 	const TFPointVec_t& GetPointVec() const { return m_vecPoints; }
 
+	bool IsSpawnSlotLive( int nPointIndex ) const
+	{
+		if ( nPointIndex < 0 || nPointIndex >= MAX_POINT_MANAGER_POINTS )
+			return false;
+		return m_nSpawnTime.Get( nPointIndex ) != 0;
+	}
+
 	bool CanAddPoint() const { return m_vecPoints.Count() < GetMaxPoints(); }
 	void RemovePoint( int nPointIndex );
 
