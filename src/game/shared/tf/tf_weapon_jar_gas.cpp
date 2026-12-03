@@ -567,12 +567,13 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		TFPaint_AddTimedCoat( pos, n, BOUNCE_POWER, 80.f, 30.f, false, pPlayer );
 	else if ( slot == CHEM_PROPULSION )
 	{
+		// Half the other concoction splashes. The vial already paints a trail.
 		const int team = pPlayer ? pPlayer->GetTeamNumber() : 0;
-		TFPaint_PaintSphere( pos, n, SPEED_POWER, 80.f, TF_PROPULSION_PUDDLE_TIME, team, false, pPlayer );
+		const float radius = 40.f;
+		TFPaint_PaintSphere( pos, n, SPEED_POWER, radius, TF_PROPULSION_PUDDLE_TIME, team, false, pPlayer );
 		if ( !pPlayer || ( TFGameRules() && TFGameRules()->IsTruceActive() ) )
 			return;
 
-		const float radius = 80.f;
 		const float r2 = radius * radius;
 		const Vector src = pos + n * 8.f;
 
@@ -608,8 +609,8 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 			// Allied sentries in the splash get the same 20% fire and turn as grease.
 			if ( pObj->GetTeamNumber() == team && pObj->ObjectType() == OBJ_SENTRYGUN )
 			{
-				TFPaint_PaintSphere( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true, pPlayer );
-				TFPaint_PaintSphere( pObj->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 96.f, TF_PROPULSION_PUDDLE_TIME, team, true, pPlayer );
+				TFPaint_PaintSphere( pObj->GetAbsOrigin(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 48.f, TF_PROPULSION_PUDDLE_TIME, team, true, pPlayer );
+				TFPaint_PaintSphere( pObj->WorldSpaceCenter(), Vector( 0.f, 0.f, 1.f ), SPEED_POWER, 48.f, TF_PROPULSION_PUDDLE_TIME, team, true, pPlayer );
 			}
 			if ( pObj->GetTeamNumber() == team )
 				continue;

@@ -148,7 +148,7 @@ public:
 	void		UpdateMadcapPMeter( void );
 	void		UpdatePaintContact( void );
 	void		ApplyPaintBounce( float flMin, float flImpactOverride = -1.f );
-	void		PaintWallBounce( void );
+	void		PaintWallBounce( const Vector &vecIncoming );
 	void		PaintStickMove( void );
 	bool		PaintStickTrace( void );
 protected:
@@ -2471,11 +2471,14 @@ void CTFGameMovement::WalkMove( void )
 	}
 
 	// Now try and do a step move.
+	const Vector vecHitVel = mv->m_vecVelocity;
 	StepMove( vecDestination, trace );
 
 	// Remove base velocity.
 	Vector baseVelocity = player->GetBaseVelocity();
 	VectorSubtract( mv->m_vecVelocity, baseVelocity, mv->m_vecVelocity );
+
+	PaintWallBounce( vecHitVel - baseVelocity );
 
 	CheckKartWallBumping();
 
@@ -2651,7 +2654,9 @@ void CTFGameMovement::AirMove( void )
 		TracePlayerBBox( mv->GetAbsOrigin(), vecDestination, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trace );
 		if ( trace.fraction != 1.f )
 		{
+			const Vector vecHitVel = mv->m_vecVelocity;
 			StepMove( vecDestination, trace );
+			PaintWallBounce( vecHitVel );
 			return;
 		}
 	}
@@ -2725,6 +2730,7 @@ void CTFGameMovement::AirMove( void )
 	}
 
 	// Add in any base velocity to the current velocity.
+	const Vector vecHitVel = mv->m_vecVelocity;
 	VectorAdd( mv->m_vecVelocity, player->GetBaseVelocity(), mv->m_vecVelocity );
 
 	int iBlocked = TryPlayerMove( NULL, NULL, flWallSlideCoeff );
@@ -2738,7 +2744,9 @@ void CTFGameMovement::AirMove( void )
 	// Now pull the base velocity back out.   Base velocity is set if you are on a moving object, like a conveyor (or maybe another monster?)
 	VectorSubtract( mv->m_vecVelocity, player->GetBaseVelocity(), mv->m_vecVelocity );
 
-	PaintWallBounce();
+	// TryPlayerMove already removed the speed into the wall. Bounce from the
+	// velocity we hit with, not what is left after the clip.
+	PaintWallBounce( vecHitVel );
 }
 
 extern void TracePlayerBBoxForGround( const Vector& start, const Vector& end, const Vector& minsSrc,
@@ -2908,6 +2916,14 @@ void CTFGameMovement::CategorizePosition( void )
 		}
 #endif
 
+		SetGroundEntity( NULL );
+		return;
+	}
+
+	// Rising off repulsion gel. Under 250 the ground snap eats the bounce,
+	// so a short fall would stick and then take the landing as fall damage.
+	if ( mv->m_vecVelocity.z > 50.f && tf_paint_enabled.GetBool() && m_nPaintPower == BOUNCE_POWER )
+	{
 		SetGroundEntity( NULL );
 		return;
 	}
@@ -3280,6 +3296,12 @@ void CTFGameMovement::FullWalkMove()
 	CheckVelocity();
 
 	const bool bGuardDogJet = GuardDogJetCharge();
+	const bool bWasOnGround = ( player->GetGroundEntity() != NULL );
+	// Downward speed at the moment of the move. CheckFalling spends it if we
+	// wait until the next tick, which is why a fall onto gel never bounced.
+	float flLandSpeed = 0.f;
+	if ( !bWasOnGround )
+		flLandSpeed = Max( (float)player->m_Local.m_flFallVelocity, -mv->m_vecVelocity.z );
 	if ( !bGuardDogJet && player->GetGroundEntity() != NULL )
 	{
 		bool bGelBounce = tf_paint_enabled.GetBool() && m_nPaintPower == BOUNCE_POWER
@@ -3308,6 +3330,19 @@ void CTFGameMovement::FullWalkMove()
 
 	// Set final flags.
 	CategorizePosition();
+
+	// Landed on repulsion this tick. Send them back up at the speed they hit,
+	// and do not treat it as a fall. Duck stays down.
+	if ( !bWasOnGround && !m_bPaintBounced && !bGuardDogJet && !InWater()
+		&& player->GetGroundEntity() != NULL
+		&& tf_paint_enabled.GetBool()
+		&& !( mv->m_nButtons & IN_DUCK )
+		&& flLandSpeed > 80.f )
+	{
+		UpdatePaintContact();
+		if ( m_nPaintPower == BOUNCE_POWER )
+			ApplyPaintBounce( flLandSpeed, flLandSpeed );
+	}
 
 	// Add any remaining gravitational component if we are not in water.
 	if ( !InWater() && !bGuardDogJet )
@@ -4258,7 +4293,7 @@ void CTFGameMovement::ApplyPaintBounce( float flMin, float flImpactOverride )
 	TFPaint_PlaySound( m_pTFPlayer, "Player.JumpPowerUse" );
 }
 
-void CTFGameMovement::PaintWallBounce( void )
+void CTFGameMovement::PaintWallBounce( const Vector &vecIncoming )
 {
 	if ( !tf_paint_enabled.GetBool() )
 		return;
@@ -4267,38 +4302,51 @@ void CTFGameMovement::PaintWallBounce( void )
 	if ( mv->m_nButtons & IN_DUCK )
 		return;
 
-	Vector vel = mv->m_vecVelocity;
-	if ( vel.LengthSqr() < 150.f * 150.f )
+	Vector dir = vecIncoming;
+	dir.z = 0.f;
+	if ( dir.LengthSqr() < 40.f * 40.f )
 		return;
-
-	Vector dir = vel;
 	VectorNormalize( dir );
+
 	trace_t tr;
-	TracePlayerBBox( mv->GetAbsOrigin(), mv->GetAbsOrigin() + dir * 12.f, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, tr );
-	if ( tr.fraction >= 1.f || tr.startsolid )
+	TracePlayerBBox( mv->GetAbsOrigin(), mv->GetAbsOrigin() + dir * 8.f, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, tr );
+	// In contact with the wall we just hit, not a wall still a step ahead.
+	if ( tr.fraction > 0.35f || tr.startsolid )
 		return;
-	if ( tr.plane.normal.z > 0.7f )
+	if ( fabsf( tr.plane.normal.z ) > 0.7f )
 		return;
 
 	TFPaintStampInfo_t hit = TFPaint_QueryStampInfo( tr.endpos, BOUNCE_POWER );
 	if ( !hit.found )
+		hit = TFPaint_QueryStampInfo( tr.endpos - tr.plane.normal * 8.f, BOUNCE_POWER );
+	if ( !hit.found )
 		return;
 
-	float into = -DotProduct( vel, tr.plane.normal );
-	if ( into < 80.f )
+	const float into = -DotProduct( vecIncoming, tr.plane.normal );
+	if ( into < 40.f )
 		return;
 
-	float bounce = Max( into, tf_paint_bounce_wall.GetFloat() );
-	Vector out = vel - tr.plane.normal * DotProduct( vel, tr.plane.normal );
+	Vector forward, right;
+	AngleVectors( mv->m_vecViewAngles, &forward, &right, NULL );
+	forward.z = 0.f;
+	right.z = 0.f;
+	VectorNormalize( forward );
+	VectorNormalize( right );
+	const Vector wish = forward * mv->m_flForwardMove + right * mv->m_flSideMove;
+	// Still pushing into the wall: come off at twice the impact.
+	const bool bPushing = ( -DotProduct( wish, tr.plane.normal ) ) > 10.f;
+	const float bounce = into * ( bPushing ? 2.f : 1.f );
+
+	Vector out = vecIncoming;
+	out -= tr.plane.normal * DotProduct( out, tr.plane.normal );
 	out += tr.plane.normal * bounce;
 	mv->m_vecVelocity = out;
+
 	m_flNextPaintBounce = gpGlobals->curtime + 0.12f;
-	m_bPaintBounced = true;
 	m_flSuppressPaintExit = gpGlobals->curtime + 0.25f;
 #ifdef GAME_DLL
 	NotePaintSmashWindow( player );
 #endif
-	player->m_Local.m_flFallVelocity = 0.f;
 	TFPaint_PlaySound( m_pTFPlayer, "Player.JumpPowerUse" );
 }
 
