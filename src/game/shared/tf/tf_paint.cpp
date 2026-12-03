@@ -804,6 +804,26 @@ void TFPaint_SetFlameDie( CBaseEntity *pFlame, float flDie )
 
 #ifdef CLIENT_DLL
 
+IMaterial *TFPaint_NitricSheenMaterial( int team )
+{
+	static IMaterial *s_pRed = NULL;
+	static IMaterial *s_pBlu = NULL;
+	if ( !s_pRed )
+	{
+		s_pRed = materials->FindMaterial( "paint/nitric_pbr_red", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		s_pBlu = materials->FindMaterial( "paint/nitric_pbr_blue", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		if ( s_pRed && !s_pRed->IsErrorMaterial() )
+			s_pRed->IncrementReferenceCount();
+		if ( s_pBlu && !s_pBlu->IsErrorMaterial() )
+			s_pBlu->IncrementReferenceCount();
+	}
+
+	IMaterial *pMat = ( team == TF_TEAM_BLUE ) ? s_pBlu : s_pRed;
+	if ( !pMat || pMat->IsErrorMaterial() )
+		return NULL;
+	return pMat;
+}
+
 // Draw_DecalIndexFromName falls back to some other decal when the name is missing.
 static bool TFPaint_IsPropPaintDecal( const char *pszName )
 {
@@ -1179,6 +1199,11 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 			s_pBlob->IncrementReferenceCount();
 	}
 	IMaterial *pMat = additive ? s_pBlob : s_pSplat;
+	IMaterial *pSheen = NULL;
+	if ( !additive && ( type & 0x0F ) == FIFTH_POWER )
+		pSheen = TFPaint_NitricSheenMaterial( ( type >> 4 ) & 0x0F );
+	if ( pSheen )
+		pMat = pSheen;
 	if ( !pMat || pMat->IsErrorMaterial() )
 		return;
 
@@ -1195,8 +1220,9 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	VectorNormalize( tangent );
 	Vector bitangent = CrossProduct( n, tangent );
 
-	int r, g, b;
-	TFPaint_GetColor( type, r, g, b );
+	int r = 255, g = 255, b = 255;
+	if ( !pSheen )
+		TFPaint_GetColor( type, r, g, b );
 
 	const int segs = 8;
 	const float kTau = 6.2831853f;
@@ -1205,7 +1231,9 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	CMatRenderContextPtr pRenderContext( materials );
 	// Shared material. The proxy tints $color; vertex color stays white so it
 	// is not applied twice. Vertex alpha is only the soft edge.
-	TFPaint_SetProxyColor( r, g, b );
+	// Nitric skips the proxy. The PBR sheen is the team color.
+	if ( !pSheen )
+		TFPaint_SetProxyColor( r, g, b );
 	pRenderContext->Bind( pMat );
 	const VertexFormat_t fmt = pMat->GetVertexFormat();
 	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
@@ -1252,7 +1280,8 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 
 	mb.End();
 	pMesh->Draw();
-	TFPaint_ClearProxyColor();
+	if ( !pSheen )
+		TFPaint_ClearProxyColor();
 }
 
 // One soft disc per stamp, pushed out of the surface toward the camera.

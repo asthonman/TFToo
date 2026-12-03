@@ -1,0 +1,21 @@
+// Nitric fluid, RED. Gasoline thin-film over a dark gas-green body.
+// Colors are the gas passer cloud: body green, then the two Color Fade targets.
+"PBR"
+{
+	"$model"			"1"
+	"$basetexture"		"paint/prop_paint"
+	"$color"			"[0.098 0.471 0.098]"
+	"$bumpmap"			"paint/prop_paint_normal"
+	"$mraotexture"		"paint/prop_paint"
+	"$envmap"			"env_cubemap"
+	"$metalnessfactor"	"0.92"
+	"$roughnessfactor"	"0.18"
+	"$sheen"			"1"
+	"$sheencolor"		"[0.216 0.780 0.086]"
+	"$sheencolor2"		"[1 0.447 0.255]"
+	"$sheencolor3"		"[1 0.188 0]"
+	"$translucent"		"1"
+	"$nocull"			"1"
+	"$nofog"			"1"
+	"$decal"			"1"
+}

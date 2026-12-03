@@ -1085,6 +1085,7 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 	static GelVert_t s_verts[kGelBatchQuads * 6];
 	int quads = 0;
 	int budget = 2800;
+	IMaterial *pBatch = s_pGel;
 
 	for ( int oi = 0; oi < nOrder && budget > 0; ++oi )
 	{
@@ -1149,6 +1150,29 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 				if ( !any )
 					continue;
 
+				const int gel = type & 0x0F;
+				IMaterial *pMat = s_pGel;
+				if ( gel == FIFTH_POWER )
+				{
+					IMaterial *pSheen = TFPaint_NitricSheenMaterial( ( type >> 4 ) & 0x0F );
+					if ( pSheen )
+					{
+						pMat = pSheen;
+						// Coverage stays in the alpha. The film color is the shader.
+						for ( int k = 0; k < 4; ++k )
+						{
+							rgba[k][0] = 255;
+							rgba[k][1] = 255;
+							rgba[k][2] = 255;
+						}
+					}
+				}
+				if ( pMat != pBatch )
+				{
+					GelFlush( ctx, pBatch, s_verts, quads );
+					pBatch = pMat;
+				}
+
 				// Tile the puddle texture in tangent space. 0-1 per luxel would stamp
 				// the whole texture onto every cell.
 				const float flTile = 128.f;
@@ -1167,13 +1191,13 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 					{ u0, v1 },
 				};
 				float tangentW = ( DotProduct( CrossProduct( liftN, page.tangent ), page.bitangent ) >= 0.f ) ? 1.f : -1.f;
-				GelQuad( ctx, s_pGel, s_verts, quads, c, rgba, uv, liftN, page.tangent, tangentW );
+				GelQuad( ctx, pMat, s_verts, quads, c, rgba, uv, liftN, page.tangent, tangentW );
 				--budget;
 			}
 		}
 	}
 
-	GelFlush( ctx, s_pGel, s_verts, quads );
+	GelFlush( ctx, pBatch, s_verts, quads );
 }
 
 #endif // CLIENT_DLL

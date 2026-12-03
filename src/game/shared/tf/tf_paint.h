@@ -152,6 +152,9 @@ bool TFPaint_IsRepulsionCoated( CBaseEntity *pEnt );
 bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team );
 
 #ifdef CLIENT_DLL
+class IMaterial;
+// Nitric coats. NULL if the PBR material failed to load.
+IMaterial *TFPaint_NitricSheenMaterial( int team );
 // One disc at a time. The puddle material's PaintColor proxy reads this
 // because every puddle shares one material.
 void TFPaint_SetProxyColor( int r, int g, int b );
