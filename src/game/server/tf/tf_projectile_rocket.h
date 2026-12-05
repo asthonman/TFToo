@@ -50,6 +50,9 @@ public:
 	void SetEyeBallRocket( bool state ){ m_bEyeBallRocket = state; }
 	void SetSpell( bool bSpell ) { m_bSpell = bSpell; }
 
+	// Direct Hit skins are 1 = red, 2 = blue. Other rockets use 0 = red, 1 = blue.
+	void ApplyTeamSkin( int iTeam, bool bApplyDefault );
+
 private:
 	CBaseHandle m_Scorer;
 	CNetworkVar( bool,	m_bCritical );

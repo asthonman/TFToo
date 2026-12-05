@@ -5,6 +5,7 @@
 //=============================================================================//
 #include "cbase.h"
 #include "tf_weaponbase_rocket.h"
+#include "tf_weaponbase.h"
 #include "tf_paint.h"
 
 // Server specific.
@@ -28,6 +29,57 @@ extern void SendProxy_Angles( const SendProp *pProp, const void *pStruct, const 
 
 //w_rocket_airstrike\w_rocket_airstrike.mdl
 #define MINI_ROCKETS_MODEL					"models/weapons/w_models/w_rocket_airstrike/w_rocket_airstrike.mdl"
+#define ROCKET_MODEL_BLACKBOX				"models/weapons/w_models/enhancedrockets/w_rocket_blackbox.mdl"
+#define ROCKET_MODEL_DIRECTHIT				"models/weapons/w_models/enhancedrockets/w_rocket_directhit.mdl"
+#define ROCKET_MODEL_LIBERTYLAUNCHER		"models/weapons/w_models/enhancedrockets/w_rocket_libertylauncher.mdl"
+#define ROCKET_MODEL_ORIGINAL				"models/weapons/w_models/enhancedrockets/w_rocket_original.mdl"
+#define ROCKET_MODEL_JUMPER					"models/weapons/w_models/enhancedrockets/w_rocket_rocketjumper.mdl"
+
+// Same idea as the Air Strike's mini_rockets attribute: pick the world model from
+// the launcher, before the stock collision size is applied below.
+static const char *GetUnlockRocketModel( CBaseEntity *pLauncher )
+{
+	if ( !pLauncher )
+		return NULL;
+
+	int iMiniRocket = 0;
+	CALL_ATTRIB_HOOK_INT_ON_OTHER( pLauncher, iMiniRocket, mini_rockets );
+	if ( iMiniRocket )
+		return MINI_ROCKETS_MODEL;
+
+	CTFWeaponBase *pWeapon = dynamic_cast< CTFWeaponBase * >( pLauncher );
+	if ( !pWeapon )
+		return NULL;
+
+	if ( pWeapon->GetWeaponID() == TF_WEAPON_ROCKETLAUNCHER_DIRECTHIT )
+		return ROCKET_MODEL_DIRECTHIT;
+
+	int iHealOnRadius = 0;
+	CALL_ATTRIB_HOOK_INT_ON_OTHER( pWeapon, iHealOnRadius, add_health_on_radius_damage );
+	if ( iHealOnRadius )
+		return ROCKET_MODEL_BLACKBOX;
+
+	int iNoSelfBlastDamage = 0;
+	CALL_ATTRIB_HOOK_INT_ON_OTHER( pWeapon, iNoSelfBlastDamage, no_self_blast_dmg );
+	if ( iNoSelfBlastDamage )
+		return ROCKET_MODEL_JUMPER;
+
+	int iCenterFire = 0;
+	CALL_ATTRIB_HOOK_INT_ON_OTHER( pWeapon, iCenterFire, centerfire_projectile );
+	if ( iCenterFire )
+		return ROCKET_MODEL_ORIGINAL;
+
+	// Liberty Launcher: faster projectile, less damage. Direct Hit is faster but hits harder,
+	// and the Rocket Jumper deals no self-blast damage, so both are already handled above.
+	float flSpeed = 1.0f;
+	CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pWeapon, flSpeed, mult_projectile_speed );
+	float flDamage = 1.0f;
+	CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pWeapon, flDamage, mult_dmg );
+	if ( flSpeed > 1.0f && flDamage < 1.0f )
+		return ROCKET_MODEL_LIBERTYLAUNCHER;
+
+	return NULL;
+}
 
 //=============================================================================
 //
@@ -117,6 +169,11 @@ void CTFBaseRocket::Precache( void )
 	PrecacheParticleSystem( "Explosion_ShockWave_01" );
 	PrecacheParticleSystem( "ExplosionCore_Wall_Jumper" );
 	PrecacheModel( MINI_ROCKETS_MODEL );
+	PrecacheModel( ROCKET_MODEL_BLACKBOX );
+	PrecacheModel( ROCKET_MODEL_DIRECTHIT );
+	PrecacheModel( ROCKET_MODEL_LIBERTYLAUNCHER );
+	PrecacheModel( ROCKET_MODEL_ORIGINAL );
+	PrecacheModel( ROCKET_MODEL_JUMPER );
 }
 
 //-----------------------------------------------------------------------------
@@ -132,11 +189,12 @@ void CTFBaseRocket::Spawn( void )
 	
 	if ( GetLauncher() )
 	{
-		int iMiniRocket = 0;
-		CALL_ATTRIB_HOOK_INT_ON_OTHER( GetLauncher(), iMiniRocket, mini_rockets );
-		if ( iMiniRocket )
+		const char *pszModel = GetUnlockRocketModel( GetLauncher() );
+		if ( pszModel )
 		{
-			SetModel( MINI_ROCKETS_MODEL );
+			// Swap the visible model only. The stock bbox is applied just below,
+			// so a different mdl hull cannot change the collision size.
+			SetModel( pszModel );
 		}
 	}
 

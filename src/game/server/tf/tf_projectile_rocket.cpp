@@ -40,6 +40,7 @@ CTFProjectile_Rocket *CTFProjectile_Rocket::Create( CBaseEntity *pLauncher, cons
 		CTFWeaponBase *pWeapon = dynamic_cast< CTFWeaponBase * >( pLauncher );
 		bool bDirectHit = pWeapon ? ( pWeapon->GetWeaponID() == TF_WEAPON_ROCKETLAUNCHER_DIRECTHIT ) : false;
 		pRocket->SetDirectHit( bDirectHit );
+		pRocket->ApplyTeamSkin( pRocket->GetTeamNumber(), false );
 	}
 
 	return pRocket;
@@ -177,7 +178,7 @@ void CTFProjectile_Rocket::Deflected( CBaseEntity *pDeflectedBy, Vector &vecDir 
 	CTFWeaponBase::SendObjectDeflectedEvent( pTFDeflector, pOldOwner, GetWeaponID(), this );
 
 	IncrementDeflected();
-	m_nSkin = ( GetTeamNumber() == TF_TEAM_BLUE ) ? 1 : 0;
+	ApplyTeamSkin( GetTeamNumber(), true );
 }
 
 void CTFProjectile_Rocket::OnRepulseClaim( CTFPlayer *pNew )
@@ -185,5 +186,26 @@ void CTFProjectile_Rocket::OnRepulseClaim( CTFPlayer *pNew )
 	if ( !pNew )
 		return;
 	SetScorer( pNew );
-	m_nSkin = ( pNew->GetTeamNumber() == TF_TEAM_BLUE ) ? 1 : 0;
+	ApplyTeamSkin( pNew->GetTeamNumber(), true );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Team skin. Direct Hit's mdl is skin 1 red / skin 2 blue.
+//          Rocket Jumper (and stock, when a caller asks) is skin 0 red / skin 1 blue.
+//-----------------------------------------------------------------------------
+void CTFProjectile_Rocket::ApplyTeamSkin( int iTeam, bool bApplyDefault )
+{
+	const char *pszModel = STRING( GetModelName() );
+	bool bBlue = ( iTeam == TF_TEAM_BLUE );
+
+	if ( pszModel && V_stristr( pszModel, "w_rocket_directhit" ) )
+	{
+		m_nSkin = bBlue ? 2 : 1;
+		return;
+	}
+
+	if ( bApplyDefault || ( pszModel && V_stristr( pszModel, "w_rocket_rocketjumper" ) ) )
+	{
+		m_nSkin = bBlue ? 1 : 0;
+	}
 }
