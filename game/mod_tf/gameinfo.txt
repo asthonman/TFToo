@@ -32,7 +32,7 @@
 			// folder.
 			//
 			// Note that this folder is scanned only when the game is booted.
-			game+mod+custom_mod	mod_tf/custom/*
+			game+mod+custom_mod+platform	mod_tf/custom/*
 			// Enable this if you want to load your TF custom content.
 			//game+mod+custom_mod	|appid_440|tf/custom/*
 
@@ -58,6 +58,11 @@
 			game				|appid_243750|hl2/hl2_sound_vo_english.vpk
 			game				|appid_243750|hl2/hl2_sound_misc.vpk
 			game+vgui			|appid_243750|hl2/hl2_misc.vpk
+			// shaderapidx9 loads shaders/fxc from PLATFORM only. buildsdkshaders
+			// writes into this mod, so it has to be on PLATFORM before the SDK's
+			// platform folder or those .vcs files never bind and the material
+			// draws invisible. Same idea as ficool2's SFM shader loader.
+			platform			|gameinfo_path|.
 			platform+vgui		|appid_243750|platform/platform_misc.vpk
 
 			// Last, mount in shared HL2 and TF2 loose files

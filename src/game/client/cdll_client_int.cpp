@@ -894,6 +894,14 @@ int CHLClient::Init( CreateInterfaceFn appSystemFactory, CreateInterfaceFn physi
 		g_pFullFileSystem->SetWriteProtectionEnable( true );
 	}
 
+#ifdef TF_CLIENT_DLL
+	{
+		// ficool2 shader loader: .vcs from the mod must be visible to shaderapidx9.
+		extern void TF_InstallShaderLoader( void );
+		TF_InstallShaderLoader();
+	}
+#endif
+
 #ifndef NO_STEAM
 	ClientSteamContext().Activate();
 #endif
