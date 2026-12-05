@@ -69,7 +69,7 @@ VS_OUTPUT main( const VS_INPUT v )
 	o.worldNormal = normalize( worldNormal );
 
 	// Scalar attenuations for four lights
-	o.lightAtten.xyz = float4(0,0,0,0);
+	o.lightAtten.xyz = float3( 0, 0, 0 );
 	#if ( NUM_LIGHTS > 0 )
 		o.lightAtten.x = GetVertexAttenForLight( worldPos, 0, false );
 	#endif
@@ -84,8 +84,8 @@ VS_OUTPUT main( const VS_INPUT v )
 	#endif
 
 	// Base texture coordinate transform
-	o.baseTexCoord.x = dot( v.vTexCoord0, cBaseTexCoordTransform[0] );
-	o.baseTexCoord.y = dot( v.vTexCoord0, cBaseTexCoordTransform[1] );
+	o.baseTexCoord.x = dot( v.vTexCoord0, cBaseTexCoordTransform[0].xy );
+	o.baseTexCoord.y = dot( v.vTexCoord0, cBaseTexCoordTransform[1].xy );
 
 	return o;
 }
