@@ -170,7 +170,6 @@ public:
 #endif	// _DEBUG
 	}
 
-	
 	void SetDETAILTEXTURE2( int i )
 	{
 		Assert( i >= 0 && i <= 1 );
