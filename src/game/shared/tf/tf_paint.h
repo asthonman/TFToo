@@ -155,6 +155,8 @@ bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team );
 class IMaterial;
 // Nitric coats. NULL if the PBR material failed to load.
 IMaterial *TFPaint_NitricSheenMaterial( int team );
+// Portal 2 lightmappedpaint, as PaintGel. NULL until that shader is built.
+IMaterial *TFPaint_PaintGelMaterial( void );
 // One disc at a time. The puddle material's PaintColor proxy reads this
 // because every puddle shares one material.
 void TFPaint_SetProxyColor( int r, int g, int b );

@@ -148,7 +148,7 @@ public:
 	virtual void HandleDuckingSpeedCrop( void );
 	void		UpdateMadcapPMeter( void );
 	void		UpdatePaintContact( void );
-	void		ApplyPaintBounce( float flMin, float flImpactOverride = -1.f );
+	void		ApplyPaintBounce( float flMin, float flImpactOverride = -1.f, bool bFromGroundJump = false );
 	void		PaintWallBounce( void );
 	void		PaintStickMove( void );
 	bool		PaintStickTrace( void );
@@ -1778,7 +1778,7 @@ bool CTFGameMovement::CheckJumpButton()
 	if ( bOnGround && m_nPaintPower == BOUNCE_POWER && !( mv->m_nButtons & IN_DUCK ) && tf_paint_enabled.GetBool() )
 	{
 		m_bPaintLaunch = false;
-		ApplyPaintBounce( tf_paint_bounce_min.GetFloat() );
+		ApplyPaintBounce( tf_paint_bounce_min.GetFloat(), -1.f, true );
 		m_pTFPlayer->DoAnimationEvent( PLAYERANIMEVENT_JUMP );
 		m_pTFPlayer->m_Shared.SetJumping( true );
 		mv->m_nOldButtons |= IN_JUMP;
@@ -2292,6 +2292,20 @@ void CTFGameMovement::WalkMove( void )
 	float flForwardMove = mv->m_flForwardMove;
 	float flSideMove = mv->m_flSideMove;
 
+	// Portal 2 CheckParameters. On propulsion gel, damp the axis you are not
+	// mostly traveling so a diagonal press does not bleed the run. 0.5 is
+	// sv_speed_paint_side_move_factor. Grease and the 600 cap stay as they are.
+	if ( m_nPaintPower == SPEED_POWER && PaintGivesSpeed( m_nPaintPower, mv->GetAbsOrigin(), player )
+		&& flForwardMove != 0.f && flSideMove != 0.f )
+	{
+		const float flForwardSpeed = fabsf( DotProduct( vecForward, mv->m_vecVelocity ) );
+		const float flSideSpeed = fabsf( DotProduct( vecRight, mv->m_vecVelocity ) );
+		if ( flForwardSpeed > flSideSpeed )
+			flSideMove *= 0.5f;
+		else
+			flForwardMove *= 0.5f;
+	}
+
 	// Find the direction,velocity in the x,y plane.
 	Vector vecWishDirection( ( ( vecForward.x * flForwardMove ) + ( vecRight.x * flSideMove ) ),
 		                     ( ( vecForward.y * flForwardMove ) + ( vecRight.y * flSideMove ) ),
@@ -2316,6 +2330,19 @@ void CTFGameMovement::WalkMove( void )
 		const float flFull = cl_forwardspeed.GetFloat();
 		if ( flFull > 0.f && flInput + 1.f >= flFull && flWishSpeed < mv->m_flMaxSpeed )
 			flWishSpeed = mv->m_flMaxSpeed;
+		// Portal 2 multiplies stick input by paintSpeed / sv_speed_normal so a
+		// half-press still rides the gel. Class run speed is that normal speed.
+		// tf_paint_speed stays the cap.
+		if ( bOnSpeedGel && m_nPaintPower == SPEED_POWER && flWishSpeed > 0.f && flWishSpeed < mv->m_flMaxSpeed )
+		{
+			const float flRun = player->MaxSpeed();
+			if ( flRun > 1.f )
+			{
+				flWishSpeed *= mv->m_flMaxSpeed / flRun;
+				if ( flWishSpeed > mv->m_flMaxSpeed )
+					flWishSpeed = mv->m_flMaxSpeed;
+			}
+		}
 	}
 	float flFriction = sv_friction.GetFloat() * player->m_surfaceFriction;
 
@@ -4448,7 +4475,7 @@ void CTFGameMovement::UpdatePaintContact( void )
 	m_nPrevPaintPower = m_nPaintPower;
 }
 
-void CTFGameMovement::ApplyPaintBounce( float flMin, float flImpactOverride )
+void CTFGameMovement::ApplyPaintBounce( float flMin, float flImpactOverride, bool bFromGroundJump )
 {
 	Vector n = m_vecPaintNormal;
 	if ( n.z < 0.15f )
@@ -4461,6 +4488,36 @@ void CTFGameMovement::ApplyPaintBounce( float flMin, float flImpactOverride )
 	Vector vel = mv->m_vecVelocity;
 	vel -= n * DotProduct( vel, n );
 	vel += n * bounce;
+
+	// Portal 2 CheckToUseBouncePower, ground only. 37.5% of the lateral
+	// velocity, clipped to class run speed * 1.375. 175 would crush TF2.
+	// A fall keeps the impact speed. Walls stay on the lifted collision.
+	if ( bFromGroundJump && n.z > 0.7f )
+	{
+		const float flBonus = 0.375f;
+		Vector lat( vel.x, vel.y, 0.f );
+		const float flLat2 = lat.LengthSqr();
+		if ( flLat2 > 1.f )
+		{
+			const float flCap = player->MaxSpeed() * ( 1.f + flBonus );
+			const float flCap2 = flCap * flCap;
+			if ( flLat2 < flCap2 )
+			{
+				Vector bonus = lat * flBonus;
+				Vector sum = lat + bonus;
+				if ( sum.LengthSqr() > flCap2 )
+				{
+					const float flSum = sqrtf( sum.LengthSqr() );
+					if ( flSum > 1.f )
+						sum *= flCap / flSum;
+					bonus = sum - lat;
+				}
+				vel.x += bonus.x;
+				vel.y += bonus.y;
+			}
+		}
+	}
+
 	mv->m_vecVelocity = vel;
 
 	SetGroundEntity( NULL );

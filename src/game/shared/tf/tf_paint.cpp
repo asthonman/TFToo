@@ -2,10 +2,11 @@
 //
 // Game-side replacement for Emulsion's engine paintmap and blob stream.
 // Stamps are a networked log (80 events). The coat itself is a luxel atlas,
-// one chart per plane, shaded with the Grimes GDC 2011 surface shader into
-// vertex colors on paint/prop_paint_puddle (prop_paint + prop_paint_normal).
-// Portal 2's lightmappedpaint shader is not used; TF2 cannot link it.
-// Flying blobs still use the soft discs.
+// one chart per plane. Non-nitric luxels and stamp discs draw with PaintGel,
+// the Portal 2 lightmappedpaint algorithm (bubbles, thickness, envmap fresnel).
+// Nitric stays on the PBR sheen. If PaintGel failed to load, the atlas falls
+// back to the CPU gel shader on paint/prop_paint_puddle.
+// Flying blobs stay soft discs. The blobulator is not in this SDK.
 //
 //=============================================================================
 #include "cbase.h"
@@ -824,6 +825,22 @@ IMaterial *TFPaint_NitricSheenMaterial( int team )
 	return pMat;
 }
 
+IMaterial *TFPaint_PaintGelMaterial( void )
+{
+	static IMaterial *s_pGel = NULL;
+	static bool s_bLooked = false;
+	if ( !s_bLooked )
+	{
+		s_bLooked = true;
+		s_pGel = materials->FindMaterial( "paint/paintgel", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		if ( s_pGel && !s_pGel->IsErrorMaterial() )
+			s_pGel->IncrementReferenceCount();
+		else
+			s_pGel = NULL;
+	}
+	return s_pGel;
+}
+
 // Draw_DecalIndexFromName falls back to some other decal when the name is missing.
 static bool TFPaint_IsPropPaintDecal( const char *pszName )
 {
@@ -1200,10 +1217,17 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	}
 	IMaterial *pMat = additive ? s_pBlob : s_pSplat;
 	IMaterial *pSheen = NULL;
+	IMaterial *pPaintGel = NULL;
 	if ( !additive && ( type & 0x0F ) == FIFTH_POWER )
 		pSheen = TFPaint_NitricSheenMaterial( ( type >> 4 ) & 0x0F );
 	if ( pSheen )
 		pMat = pSheen;
+	else if ( !additive )
+	{
+		pPaintGel = TFPaint_PaintGelMaterial();
+		if ( pPaintGel )
+			pMat = pPaintGel;
+	}
 	if ( !pMat || pMat->IsErrorMaterial() )
 		return;
 
@@ -1229,16 +1253,19 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	Vector center = pos + n * 0.6f;
 
 	CMatRenderContextPtr pRenderContext( materials );
-	// Shared material. The proxy tints $color; vertex color stays white so it
-	// is not applied twice. Vertex alpha is only the soft edge.
-	// Nitric skips the proxy. The PBR sheen is the team color.
-	if ( !pSheen )
+	// Shared puddle material. The proxy tints $color; vertex color stays white
+	// so it is not applied twice. PaintGel reads the gel from the vertex color.
+	// Nitric skips both. The PBR sheen is the team color.
+	if ( !pSheen && !pPaintGel )
 		TFPaint_SetProxyColor( r, g, b );
 	pRenderContext->Bind( pMat );
 	const VertexFormat_t fmt = pMat->GetVertexFormat();
 	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
 	const bool bTangent = ( ( fmt & USER_DATA_SIZE_MASK ) >> USER_DATA_SIZE_BIT ) >= 4;
 	float tangentUser[4] = { tangent.x, tangent.y, tangent.z, 1.f };
+	const int cr = pPaintGel ? r : 255;
+	const int cg = pPaintGel ? g : 255;
+	const int cb = pPaintGel ? b : 255;
 	IMesh *pMesh = pRenderContext->GetDynamicMesh( true, NULL, NULL, pMat );
 	CMeshBuilder mb;
 	mb.Begin( pMesh, MATERIAL_TRIANGLES, segs );
@@ -1253,7 +1280,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( center.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( 255, 255, 255, alpha );
+		mb.Color4ub( cr, cg, cb, alpha );
 		mb.TexCoord2f( 0, 0.5f, 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1262,7 +1289,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( p0.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( 255, 255, 255, 0 );
+		mb.Color4ub( cr, cg, cb, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a0 ) * 0.5f, 0.5f + sinf( a0 ) * 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1271,7 +1298,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( p1.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( 255, 255, 255, 0 );
+		mb.Color4ub( cr, cg, cb, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a1 ) * 0.5f, 0.5f + sinf( a1 ) * 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1280,7 +1307,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 
 	mb.End();
 	pMesh->Draw();
-	if ( !pSheen )
+	if ( !pSheen && !pPaintGel )
 		TFPaint_ClearProxyColor();
 }
 

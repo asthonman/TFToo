@@ -9,3 +9,5 @@
 
 pbr_vs30.fxc
 pbr_ps30.fxc
+paintgel_vs30.fxc
+paintgel_ps30.fxc

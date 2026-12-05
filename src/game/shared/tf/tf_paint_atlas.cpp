@@ -8,19 +8,13 @@
 // Alpha is solid in the interior and falls off across one luxel, which is
 // the splatter threshold from the talk.
 //
-// The shader (TFPaintShader_Eval) is the surface-embedded sprite from
-// Bronwen Grimes, GDC 2011:
-//   1. Tile a layout of UV islands over the surface.
-//   2. Build a 2x2 matrix in tangent space from the camera side and the
-//      in-plane view forward. Orthonormal, truncated so it stays a 2x2.
-//   3. Islands are centered at 0, then the matrix spins the interior so
-//      the bubble faces the camera. A porthole clip keeps the island edge.
-//   4. Two bubble layers (the talk doubled that cost on purpose).
-//   5. Fade the coat at grazing angles.
-//   6. Clip before the bubble work when coverage is under the threshold.
-// Reflections are a fresnel added in the same function. TF2 cannot bind
-// this as a real paintmap sampler, so the result is vertex color on
-// paint/prop_paint_puddle.
+// The shader on the quads is PaintGel: Portal 2's lightmappedpaint pixel
+// shader (camera-facing bubbles, thick edges, envmap fresnel). Vertex color
+// is the gel and vertex alpha is coverage. TFPaintShader_Eval is only the
+// fallback when that material failed to load, and it is still what nitric
+// coverage is measured with before the PBR sheen replaces the color.
+// TF2 cannot bind the engine paintmap, so the bubbles are generated in
+// the pixel shader instead of sampled from the Portal 2 layout textures.
 //
 //=============================================================================
 #include "cbase.h"
@@ -928,6 +922,18 @@ static void TFPaintShader_Eval( const Vector &world, const Vector &normal, const
 		a = 0;
 }
 
+// PaintGel does the bubbles. The vertex is just the gel color and the coverage.
+static void TFPaintShader_Coat( int type, int coverage, int &r, int &g, int &b, int &a )
+{
+	r = g = b = a = 0;
+	if ( coverage < 28 )
+		return;
+	TFPaint_GetColor( type, r, g, b );
+	a = coverage;
+	if ( a > 255 )
+		a = 255;
+}
+
 static Vector PageCenter( const TFPaintPage_t &page, int x, int y )
 {
 	float cu = ( page.u0 + x ) + 0.5f;
@@ -1030,13 +1036,15 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 		return;
 
 	static IMaterial *s_pGel = NULL;
+	static IMaterial *s_pPaintGel = NULL;
 	if ( !s_pGel )
 	{
 		s_pGel = materials->FindMaterial( "paint/prop_paint_puddle", TEXTURE_GROUP_CLIENT_EFFECTS, false );
 		if ( !s_pGel || s_pGel->IsErrorMaterial() )
 			s_pGel = materials->FindMaterial( "tftoo/paint/gel", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+		s_pPaintGel = TFPaint_PaintGelMaterial();
 	}
-	if ( !s_pGel || s_pGel->IsErrorMaterial() )
+	if ( ( !s_pGel || s_pGel->IsErrorMaterial() ) && !s_pPaintGel )
 		return;
 
 	float maxDist = tf_paint_draw_dist.GetFloat();
@@ -1135,11 +1143,28 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 				c[3] = center - halfU + halfV + lift;
 
 				int rgba[4][4];
+				const int gel = type & 0x0F;
+				IMaterial *pMat = s_pPaintGel ? s_pPaintGel : s_pGel;
+				bool bSheen = false;
+				if ( gel == FIFTH_POWER )
+				{
+					IMaterial *pSheen = TFPaint_NitricSheenMaterial( ( type >> 4 ) & 0x0F );
+					if ( pSheen )
+					{
+						pMat = pSheen;
+						bSheen = true;
+					}
+				}
+				const bool bPaintGel = ( s_pPaintGel && pMat == s_pPaintGel );
+
 				bool any = false;
 				for ( int k = 0; k < 4; ++k )
 				{
 					int rr, gg, bb, aa;
-					TFPaintShader_Eval( c[k], page.normal, page.tangent, page.bitangent, eye, type, coverage, rr, gg, bb, aa );
+					if ( bPaintGel )
+						TFPaintShader_Coat( type, coverage, rr, gg, bb, aa );
+					else
+						TFPaintShader_Eval( c[k], page.normal, page.tangent, page.bitangent, eye, type, coverage, rr, gg, bb, aa );
 					rgba[k][0] = rr;
 					rgba[k][1] = gg;
 					rgba[k][2] = bb;
@@ -1150,21 +1175,14 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 				if ( !any )
 					continue;
 
-				const int gel = type & 0x0F;
-				IMaterial *pMat = s_pGel;
-				if ( gel == FIFTH_POWER )
+				if ( bSheen )
 				{
-					IMaterial *pSheen = TFPaint_NitricSheenMaterial( ( type >> 4 ) & 0x0F );
-					if ( pSheen )
+					// Coverage stays in the alpha. The film color is the shader.
+					for ( int k = 0; k < 4; ++k )
 					{
-						pMat = pSheen;
-						// Coverage stays in the alpha. The film color is the shader.
-						for ( int k = 0; k < 4; ++k )
-						{
-							rgba[k][0] = 255;
-							rgba[k][1] = 255;
-							rgba[k][2] = 255;
-						}
+						rgba[k][0] = 255;
+						rgba[k][1] = 255;
+						rgba[k][2] = 255;
 					}
 				}
 				if ( pMat != pBatch )
