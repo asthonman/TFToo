@@ -304,7 +304,6 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 		// look at color and alphamod stuff.
 		// Unlit generic never uses the flashlight
 		bool bHasEnvmap = !bHasFlashlight && params[info.m_nEnvmap]->IsTexture();
-		bool bHasNormal = params[info.m_nBumpmap]->IsTexture();
 		bool bCanUseBaseAlphaPhongMaskFastPath = (info.m_nBaseMapAlphaPhongMask != -1) && ( params[info.m_nBaseMapAlphaPhongMask]->GetIntValue() != 0 );
 
 		if ( ! ( params[info.m_nBaseTexture]->GetTextureValue()->IsTranslucent() ) )
@@ -370,11 +369,10 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			}
 		}
 		
-		unsigned int flags = VERTEX_POSITION;
-		if( bHasNormal )
-		{
-			flags |= VERTEX_NORMAL;
-		}
+		// Studio meshes always have a normal. Compressed model verts pack it into
+		// that element, so a phong material with no bump map still has to ask
+		// for VERTEX_NORMAL or the mesh is skipped.
+		unsigned int flags = VERTEX_POSITION | VERTEX_NORMAL;
 
 		int userDataSize = 0;
 
