@@ -7124,17 +7124,24 @@ void C_TFPlayer::ClientThink()
 		}
 
 		IMaterial *pOverlay = view ? view->GetScreenOverlayMaterial() : NULL;
-		const bool bPoisonOverlay = pOverlay && FStrEq( pOverlay->GetName(), "tftoo/paint/poison_haze" );
-		if ( pView && pView->IsAlive() && pView->m_Shared.IsPoisoned() )
+		// Compare the material, not its name. GetName() often differs
+		// (slashes, .vmt) and a failed compare set the overlay every think.
+		static IMaterial *s_pPoisonHaze = NULL;
+		if ( !s_pPoisonHaze && materials )
 		{
-			if ( !bPoisonOverlay )
-			{
-				IMaterial *pHaze = materials->FindMaterial( "tftoo/paint/poison_haze", TEXTURE_GROUP_CLIENT_EFFECTS, false );
-				if ( pHaze && !pHaze->IsErrorMaterial() )
-					view->SetScreenOverlayMaterial( pHaze );
-			}
+			s_pPoisonHaze = materials->FindMaterial( "tftoo/paint/poison_haze", TEXTURE_GROUP_CLIENT_EFFECTS, false );
+			if ( s_pPoisonHaze && !s_pPoisonHaze->IsErrorMaterial() )
+				s_pPoisonHaze->IncrementReferenceCount();
+			else
+				s_pPoisonHaze = NULL;
 		}
-		else if ( bPoisonOverlay )
+		const bool bPoisoned = pView && pView->IsAlive() && pView->m_Shared.IsPoisoned();
+		if ( bPoisoned )
+		{
+			if ( view && s_pPoisonHaze && pOverlay != s_pPoisonHaze )
+				view->SetScreenOverlayMaterial( s_pPoisonHaze );
+		}
+		else if ( view && s_pPoisonHaze && pOverlay == s_pPoisonHaze )
 		{
 			view->SetScreenOverlayMaterial( NULL );
 		}
@@ -10973,12 +10980,11 @@ void C_TFPlayer::CalcView( Vector &eyeOrigin, QAngle &eyeAngles, float &zNear, f
 	if ( !pView || !pView->IsAlive() || !pView->m_Shared.IsPoisoned() )
 		return;
 
-	// Minecraft nausea: a slow roll, a little yaw, and a small fov pulse.
+	// Slow sway only. The old roll, yaw, pitch, and fov sines together
+	// read as a flashing smear once motion blur picks them up.
 	const float t = gpGlobals->curtime;
-	eyeAngles.z += sinf( t * 1.05f ) * 7.f + sinf( t * 0.42f ) * 4.f;
-	eyeAngles.y += sinf( t * 0.62f ) * 3.2f;
-	eyeAngles.x += cosf( t * 0.48f ) * 1.6f;
-	fov += sinf( t * 0.7f ) * 2.2f;
+	eyeAngles.z += sinf( t * 0.45f ) * 2.5f;
+	eyeAngles.y += sinf( t * 0.30f ) * 1.2f;
 }
 
 void SelectDisguise( int iClass, int iTeam );

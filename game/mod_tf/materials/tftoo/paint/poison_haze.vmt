@@ -1,12 +1,12 @@
 "UnlitGeneric"
 {
+	// Constant tint. Vertex color and vertex alpha made ViewDrawFade
+	// sample leftover dynamic-mesh colors, which strobes the whole screen.
 	"$basetexture"	"vgui/white"
 	"$translucent"	"1"
-	"$color"		"[0.20 0.72 0.18]"
-	"$alpha"		"0.32"
+	"$color"		"{51 184 46}"
+	"$alpha"		"0.22"
 	"$ignorez"		"1"
 	"$nofog"		"1"
-	"$vertexcolor"	"1"
-	"$vertexalpha"	"1"
 	"$no_fullbright" "1"
 }
