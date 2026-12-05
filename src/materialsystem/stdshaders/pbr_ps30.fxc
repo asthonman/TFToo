@@ -53,10 +53,15 @@ const float4 g_ShadowTweaks                     : register(PSREG_ENVMAP_TINT__SH
 const float3 cAmbientCube[6]                    : register(PSREG_AMBIENT_CUBE);
 const float4 g_EyePos                           : register(PSREG_EYEPOS_SPEC_EXPONENT);
 const float4 g_FogParams                        : register(PSREG_FOG_PARAMS);
+#if FLASHLIGHT
 const float4 g_FlashlightAttenuationFactors     : register(PSREG_FLASHLIGHT_ATTENUATION);
 const float4 g_FlashlightPos                    : register(PSREG_FLASHLIGHT_POSITION_RIM_BOOST);
 const float4x4 g_FlashlightWorldToTexture       : register(PSREG_FLASHLIGHT_TO_WORLD_TEXTURE);
+#endif
+// Only the non-flashlight combos index this. Flashlight combos reuse c22 for sheen.
+#if !FLASHLIGHT
 PixelShaderLightInfo cLightInfo[3]              : register(PSREG_LIGHT_INFO_ARRAY);         // 2 registers each - 6 registers total (4th light spread across w's)
+#endif
 const float4 g_BaseColor                        : register(PSREG_SELFILLUMTINT);
 
 #if PARALLAXOCCLUSION && !defined( SHADER_MODEL_PS_2_B )
@@ -75,13 +80,18 @@ const float4x4 g_FlashlightWorldToLight			: register(PSREG_UBERLIGHT_WORLD_TO_LI
 #endif
 
 // ps_2_b has no c32+, and no register left for an SSS tint. Intensity still scales white.
+// c27 stays unclaimed so literals fit. Sheen 2 uses a hole from the other path.
 #if defined( SHADER_MODEL_PS_2_B )
 const float4 g_MRAOFactors						: register(PSREG_PBR_MRAO_FACTORS_PS20B);
 const float4 g_EmissiveSpecularSSSFactors		: register(PSREG_PBR_EXTRA_FACTORS_PS20B);
 #define PBR_SSS_RGB float3( 1.0f, 1.0f, 1.0f )
 const float4 g_Sheen0							: register(PSREG_PBR_SHEEN_0_PS20B);
 const float4 g_Sheen1							: register(PSREG_PBR_SHEEN_1_PS20B);
-const float4 g_Sheen2							: register(PSREG_PBR_SHEEN_2_PS20B);
+#if FLASHLIGHT
+const float4 g_Sheen2							: register(PSREG_PBR_SHEEN_2_PS20B_FLASH);
+#else
+const float4 g_Sheen2							: register(PSREG_PBR_SHEEN_2_PS20B_LIGHT);
+#endif
 #else
 const float4 g_MRAOFactors						: register(PSREG_PBR_MRAO_FACTORS); // Metalness, roughness, AO, SSAO factor
 const float4 g_EmissiveSpecularSSSFactors		: register(PSREG_PBR_EXTRA_FACTORS); // Emissive, specular factor, SSS intensity, SSS power scale
@@ -254,7 +264,7 @@ float4 main(PS_INPUT i) : COLOR
 
     // Start ambient
     float3 ambientLighting = 0.0;
-    if (!FLASHLIGHT)
+#if !FLASHLIGHT
     {
         float3 diffuseIrradiance = ambientLookup(normal, EnvAmbientCube, textureNormal, i.lightmapTexCoord1And2, i.lightmapTexCoord3, LightmapSampler, g_DiffuseModulation);
         // return float4(diffuseIrradiance, 1); // testing diffuse irraciance
@@ -274,11 +284,13 @@ float4 main(PS_INPUT i) : COLOR
 
         ambientLighting = (diffuseIBL + specularIBL) * ambientOcclusion;
     }
+#endif
     // End ambient
 
     // Start direct
     float3 directLighting = 0.0;
-    if (!FLASHLIGHT) {
+#if !FLASHLIGHT
+    {
         for (int n = 0; n < NUM_LIGHTS; ++n)
         {
             float3 LightIn = normalize(PixelShaderGetLightVector(i.worldPos, cLightInfo, n));
@@ -294,10 +306,11 @@ float4 main(PS_INPUT i) : COLOR
 #endif	
         }
     }
+#endif
     // End direct
 
     // Start flashlight
-    if (FLASHLIGHT)
+#if FLASHLIGHT
     {
         float4 flashlightSpacePosition = mul(float4(i.worldPos, 1.0), g_FlashlightWorldToTexture);
         clip( flashlightSpacePosition.w ); // stop projected textures from projecting backwards (only really happens if they have a big FOV because they get frustum culled.)
@@ -344,6 +357,7 @@ float4 main(PS_INPUT i) : COLOR
         directLighting += sssContribution * flashLightIntensity;
 #endif
     }
+#endif
     // End flashlight
 
 float fogFactor = 0.0f;

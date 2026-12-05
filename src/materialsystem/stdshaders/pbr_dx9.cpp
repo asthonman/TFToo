@@ -510,21 +510,6 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
 
             // HACK HACK HACK - enable alpha writes all the time so that we have them for underwater stuff
             pShaderShadow->EnableAlphaWrites(bFullyOpaque);
-
-            float flLScale = pShaderShadow->GetLightMapScaleFactor();
-
-            PI_BeginCommandBuffer();
-
-            // Send ambient cube to the pixel sh
-            PI_SetPixelShaderAmbientLightCube( PSREG_AMBIENT_CUBE );
-
-            // Send lighting array to the pixel shader
-            PI_SetPixelShaderLocalLighting( PSREG_LIGHT_INFO_ARRAY );
-
-            // Set up shader modulation color
-            PI_SetModulationPixelShaderDynamicState_LinearScale_ScaleInW( PSREG_DIFFUSE_MODULATION, flLScale );
-
-            PI_EndCommandBuffer();
         }
         else // Not snapshotting -- begin dynamic state
         {
@@ -808,9 +793,21 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
             vSheen2[1] = GammaToLinear( vSheen2[1] );
             vSheen2[2] = GammaToLinear( vSheen2[2] );
             vSheen0[3] = GetFloatParam( info.sheen, params, 0.0f );
+
+            // This SDK's shaderlib has no per-snapshot PI_ command buffer. Upload here,
+            // before sheen. ps20b flashlight sheen lives in c22, and CommitPixelShaderLighting
+            // writes c20-c25. The flashlight combo does not read the light array.
+            pShaderAPI->SetPixelShaderStateAmbientLightCube( PSREG_AMBIENT_CUBE );
+            if ( !bHasFlashlight )
+                pShaderAPI->CommitPixelShaderLighting( PSREG_LIGHT_INFO_ARRAY );
+            SetModulationPixelShaderDynamicState_LinearColorSpace_LinearScale( PSREG_DIFFUSE_MODULATION, pShaderAPI->GetLightMapScaleFactor() );
+
             pShaderAPI->SetPixelShaderConstant( bSM30 ? PSREG_PBR_SHEEN_0 : PSREG_PBR_SHEEN_0_PS20B, vSheen0, 1 );
             pShaderAPI->SetPixelShaderConstant( bSM30 ? PSREG_PBR_SHEEN_1 : PSREG_PBR_SHEEN_1_PS20B, vSheen1, 1 );
-            pShaderAPI->SetPixelShaderConstant( bSM30 ? PSREG_PBR_SHEEN_2 : PSREG_PBR_SHEEN_2_PS20B, vSheen2, 1 );
+            int nSheen2Reg = PSREG_PBR_SHEEN_2;
+            if ( !bSM30 )
+                nSheen2Reg = bHasFlashlight ? PSREG_PBR_SHEEN_2_PS20B_FLASH : PSREG_PBR_SHEEN_2_PS20B_LIGHT;
+            pShaderAPI->SetPixelShaderConstant( nSheen2Reg, vSheen2, 1 );
 
             // More flashlight related stuff
             if (bHasFlashlight)
@@ -842,7 +839,7 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
                 pShaderAPI->SetPixelShaderConstant(PSREG_ENVMAP_TINT__SHADOW_TWEAKS, tweaks, 1);
             }
 
-            // c27 is sheen on ps20b. Parallax is SM3 only.
+            // c27 stays empty on ps20b so FXC can park literals. Parallax is SM3 only.
             if ( bSM30 )
             {
                 float flParams[4] = { 0.0f, 0.0f, 0.0f, 0.0f };

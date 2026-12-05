@@ -64,13 +64,16 @@
 #define	PSREG_PBR_SHEEN_0						PSREG_CONSTANT_49
 #define	PSREG_PBR_SHEEN_1						PSREG_CONSTANT_50
 #define	PSREG_PBR_SHEEN_2						PSREG_CONSTANT_51
-// ps_2_b stops at c31. c31 is the flashlight screen scale, so these use the
-// registers PBR does not otherwise declare. c27 is sheen here and parallax on ps30.
+// ps_2_b stops at c31. These sit in registers PBR does not otherwise use.
+// c27 is left empty on purpose: FXC parks literals there, and claiming it
+// makes the compiler ask for c32.
 #define PSREG_PBR_MRAO_FACTORS_PS20B			PSREG_CONSTANT_03
 #define PSREG_PBR_EXTRA_FACTORS_PS20B			PSREG_CONSTANT_10
 #define	PSREG_PBR_SHEEN_0_PS20B					PSREG_CONSTANT_19
 #define	PSREG_PBR_SHEEN_1_PS20B					PSREG_CONSTANT_26
-#define	PSREG_PBR_SHEEN_2_PS20B					PSREG_CONSTANT_27
+// Sheen 2: flashlight matrix is dead without a flashlight, the light array is dead with one.
+#define	PSREG_PBR_SHEEN_2_PS20B_LIGHT			PSREG_CONSTANT_18
+#define	PSREG_PBR_SHEEN_2_PS20B_FLASH			PSREG_CONSTANT_22
 #define PSREG_SHADER_CONTROLS					PSREG_CONSTANT_27
 
 

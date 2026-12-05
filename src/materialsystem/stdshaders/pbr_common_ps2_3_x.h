@@ -50,9 +50,11 @@ float gaSchlickGGX(float cosLi, float cosLo, float roughness)
 // https://www.unrealengine.com/en-US/blog/physically-based-shading-on-mobile
 float3 EnvBRDFApprox(float3 SpecularColor, float Roughness, float NoV)
 {
-    const float4 c0 = { -1, -0.0275, -0.572, 0.022 };
-    const float4 c1 = { 1, 0.0425, 1.04, -0.04 };
-    float4 r = Roughness * c0 + c1;
+    // Not named c0/c1. Those are constant-register names, and ps_2_b then
+    // tries to spill a literal into c32.
+    const float4 brdf0 = { -1, -0.0275, -0.572, 0.022 };
+    const float4 brdf1 = { 1, 0.0425, 1.04, -0.04 };
+    float4 r = Roughness * brdf0 + brdf1;
     float a004 = min(r.x * r.x, exp2(-9.28 * NoV)) * r.x + r.y;
     float2 AB = float2(-1.04, 1.04) * a004 + r.zw;
     return SpecularColor * AB.x + AB.y;
@@ -62,6 +64,15 @@ float3 EnvBRDFApprox(float3 SpecularColor, float Roughness, float NoV)
 // This expects DirectX normal maps in Mikk Tangent Space http://www.mikktspace.com
 float3x3 compute_tangent_frame(float3 N, float3 P, float2 uv, out float3 T, out float3 B, out float sign_det)
 {
+#if defined( SHADER_MODEL_PS_2_B )
+    // ps_2_b cannot map ddx/ddy of these interpolators (X4532). A geometric
+    // basis still feeds the normal map. UV-aligned tangents stay on ps_3_0.
+    float3 upVec = lerp( float3( 0.0f, 0.0f, 1.0f ), float3( 1.0f, 0.0f, 0.0f ), step( 0.999f, abs( N.z ) ) );
+    T = normalize( cross( upVec, N ) );
+    B = cross( N, T );
+    sign_det = 1.0f;
+    return float3x3( T, B, N );
+#else
     float3 dp1 = ddx(P);
     float3 dp2 = ddy(P);
     float2 duv1 = ddx(uv);
@@ -74,6 +85,7 @@ float3x3 compute_tangent_frame(float3 N, float3 P, float2 uv, out float3 T, out 
     T = normalize(mul(float2(duv1.x, duv2.x), inverseM));
     B = normalize(mul(float2(duv1.y, duv2.y), inverseM));
     return float3x3(T, B, N);
+#endif
 }
 
 float GetAttenForLight(float4 lightAtten, int lightNum)
@@ -135,7 +147,12 @@ float3 calculateLight(float3 lightIn, float3 lightIntensity, float3 lightOut, fl
 #if LIGHTWARPTEXTURE
 	// Lightwarp. Diffuse term computed as half lambertian (looks better)
     float fHalfLambert = saturate(NDotL * 0.5 + 0.5);
+#if defined( SHADER_MODEL_PS_2_B )
+    // ps_2_b has no 1D texld. The warp texture is a horizontal ramp.
+    float3 warp = tex2D(lightWarpSampler, float2( fHalfLambert, 0.5f )).rgb;
+#else
     float3 warp = tex1D(lightWarpSampler, fHalfLambert).rgb;
+#endif
 	
     result = (diffuseBRDF * warp + specularBRDF) * lightIntensity;
 #endif
