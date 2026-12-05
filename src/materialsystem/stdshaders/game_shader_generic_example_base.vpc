@@ -55,6 +55,7 @@ $Project
 		$File	"sdk_screenspace_general.cpp"
 
 		$File	"pbr_dx9.cpp"
+		$File	"paintgel_dx9.cpp"
 	}
 
 	$Folder	"Header Files"

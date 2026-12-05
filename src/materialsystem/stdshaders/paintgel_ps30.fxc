@@ -1,0 +1,161 @@
+// Portal 2 lightmappedpaint_ps2x.fxc, after the paintmap fetch.
+// TF2 will not bind CMatPaintmaps, and the bubble / splat textures are not in this mod.
+// Vertex color is PaintSampler. The layout, bubbles, and splat normal are the same
+// camera-face matrix and thickness math, generated in the shader instead of sampled.
+// No combos, so the checked-in .inc stays index 0 when shadercompile regenerates it.
+
+#include "common_fxc.h"
+
+// PSREG_EYEPOS_SPEC_EXPONENT
+const float3 g_EyePos : register( c11 );
+samplerCUBE EnvmapSampler : register( s0 );
+
+struct PS_INPUT
+{
+	float2 uv			: TEXCOORD0;
+	float3 worldNormal	: TEXCOORD1;
+	float3 worldPos		: TEXCOORD2;
+	float4 tangent		: TEXCOORD3;
+	float4 vColor		: TEXCOORD4;
+};
+
+float Hash21( float2 p )
+{
+	float3 p3 = frac( float3( p.xyx ) * 0.1031 );
+	p3 += dot( p3, p3.yzx + 33.33 );
+	return frac( ( p3.x + p3.y ) * p3.z );
+}
+
+float3 Srgb3( float3 c )
+{
+	return float3( SrgbGammaToLinear( c.r ), SrgbGammaToLinear( c.g ), SrgbGammaToLinear( c.b ) );
+}
+
+float4 main( const PS_INPUT i ) : COLOR
+{
+	float3 n = i.worldNormal;
+	float nLen2 = dot( n, n );
+	n = ( nLen2 > 1e-6f ) ? n * rsqrt( nLen2 ) : float3( 0.0f, 0.0f, 1.0f );
+
+	float3 t = i.tangent.xyz;
+	float tLen2 = dot( t, t );
+	t = ( tLen2 > 1e-6f ) ? t * rsqrt( tLen2 ) : float3( 1.0f, 0.0f, 0.0f );
+	float3 b = cross( n, t ) * i.tangent.w;
+
+	float3 worldPos = i.worldPos;
+	float3 toEye = g_EyePos - worldPos;
+	float eyeLen2 = dot( toEye, toEye );
+	float3 eyeDir = ( eyeLen2 > 1e-6f ) ? toEye * rsqrt( eyeLen2 ) : float3( 0.0f, 0.0f, 1.0f );
+	float3 viewTS = Vec3WorldToTangentNormalized( eyeDir, n, t, b );
+
+	// Vertex alpha is the coat. Portal's paintmap is nearly binary; our discs feather,
+	// so the hard 0.40 smoothstep would eat the rim. Thickness still uses that curve.
+	float coat = saturate( i.vColor.a );
+	clip( coat - 0.02f );
+
+	// paintCoord * 40, then .y *= 0.5, in world units. One cycle is about 4 units.
+	float2 surf = float2( dot( worldPos, t ), dot( worldPos, b ) );
+	float2 coords = surf * 0.25f + i.uv * 0.05f;
+	coords.y *= 0.5f;
+
+	float w1 = sin( coords.x * 6.28318f + coords.y * 1.7f );
+	float w2 = sin( coords.y * 6.28318f * 1.3f + 1.3f );
+	float splatA = saturate( 0.5f + 0.5f * w1 );
+	float3 fvNormalTs = normalize( float3( w1 * 0.35f, w2 * 0.35f, 1.0f ) );
+
+	float alpha = ( coat + splatA ) * 0.5f;
+	float fPaintThickness = smoothstep( 0.34f, 0.63f, coat );
+
+	// Thick-paint edge. lightmappedpaint pushes the normal at the rim.
+	float bumpedPaintArea = smoothstep( 0.6f, 0.3f, coat ) * fPaintThickness;
+	fvNormalTs.xy *= lerp( 0.1f, 4.0f, bumpedPaintArea );
+
+	// Bubble layout. Portal samples BubbleLayoutSampler at coords * 6.5, plus a
+	// view shift so the bubbles sit up off the surface. Cell size is about 7 units.
+	float2 fvLayoutCoords = surf * ( 1.0f / 7.0f ) + viewTS.xy * 0.03f;
+	float2 fvDeepLayoutCoords = fvLayoutCoords * 1.76f + viewTS.xy * 0.015f;
+
+	float2 cell = floor( fvLayoutCoords );
+	float2 local = frac( fvLayoutCoords ) - 0.5f;
+	local -= ( float2( Hash21( cell ), Hash21( cell + 17.13f ) ) - 0.5f ) * 0.28f;
+	float presence = smoothstep( 0.46f, 0.14f, length( local ) );
+	presence *= smoothstep( 0.75f, 0.80f, coat );
+
+	float2 deepCell = floor( fvDeepLayoutCoords );
+	float2 deepLocal = frac( fvDeepLayoutCoords ) - 0.5f;
+	deepLocal -= ( float2( Hash21( deepCell + 3.1f ), Hash21( deepCell + 9.7f ) ) - 0.5f ) * 0.28f;
+	float deepPresence = smoothstep( 0.46f, 0.14f, length( deepLocal ) );
+	deepPresence *= smoothstep( 0.40f, 0.75f, coat );
+
+	// Camera-facing UV so a bubble stays round. lightmappedpaint builds this
+	// matrix in the pixel shader because the coat is not tessellated.
+	float3 faceUp = ( abs( viewTS.y ) < 0.9f ) ? float3( 0.0f, 1.0f, 0.0f ) : float3( 1.0f, 0.0f, 0.0f );
+	float3 faceX = normalize( cross( faceUp, viewTS ) );
+	float3 faceY = normalize( cross( viewTS, faceX ) );
+
+	float2 faced;
+	faced.x = dot( local, faceX.xy );
+	faced.y = dot( local, faceY.xy );
+	float2 deepFaced;
+	deepFaced.x = dot( deepLocal, faceX.xy );
+	deepFaced.y = dot( deepLocal, faceY.xy );
+
+	float faceR = length( faced );
+	float bubbleA = saturate( 1.0f - faceR * 2.2f );
+	bubbleA *= bubbleA;
+	float3 bubbleN = normalize( float3( faced * 2.0f, sqrt( saturate( 0.22f - dot( faced, faced ) ) ) + 0.2f ) );
+	float4 fvBubbles = float4( bubbleN * 0.5f + 0.5f, bubbleA );
+	fvBubbles = lerp( float4( 0.5f, 0.5f, 1.0f, 0.0f ), fvBubbles, presence );
+
+	float deepR = length( deepFaced );
+	float deepA = saturate( 1.0f - deepR * 2.2f );
+	deepA *= deepA;
+	float3 deepN = normalize( float3( deepFaced * 2.0f, sqrt( saturate( 0.22f - dot( deepFaced, deepFaced ) ) ) + 0.2f ) );
+	float4 fvDeepBubbles = float4( deepN * 0.5f + 0.5f, deepA );
+	fvDeepBubbles = lerp( float4( 0.5f, 0.5f, 1.0f, 0.0f ), fvDeepBubbles, deepPresence );
+
+	float3 fvSurfaceBubbles = ( bubbleN * 2.0f ) - 1.0f;
+	fvSurfaceBubbles.xy *= -2.0f;
+	fvNormalTs.xyz += fvSurfaceBubbles.xyz * pow( saturate( presence ), 3.5f ) * 0.4f;
+	fvNormalTs = normalize( fvNormalTs );
+
+	float3 unpacked = lerp( fvDeepBubbles.xyz, fvBubbles.xyz, fvBubbles.a ) * 2.0f - 1.0f;
+	float3 bubbleWs = t * unpacked.x + b * unpacked.y + n * unpacked.z;
+	float bLen2 = dot( bubbleWs, bubbleWs );
+	bubbleWs = ( bLen2 > 1e-6f ) ? bubbleWs * rsqrt( bLen2 ) : n;
+	float bubbleSpecA = lerp( fvDeepBubbles.a * 0.4f, fvBubbles.a, fvBubbles.a );
+
+	float3 vNormalWs = t * fvNormalTs.x + b * fvNormalTs.y + n * fvNormalTs.z;
+	float vn2 = dot( vNormalWs, vNormalWs );
+	vNormalWs = ( vn2 > 1e-6f ) ? vNormalWs * rsqrt( vn2 ) : n;
+
+	// No lightmap page. A little up-light plus the emissive term below keeps
+	// the gel readable, which is what the paint shader's +0.04 was for.
+	float upLight = saturate( vNormalWs.z ) * 0.65f + 0.35f;
+	float3 diffuseComponent = upLight;
+
+	float3 cMixedPaint = Srgb3( saturate( i.vColor.rgb ) );
+	float fLum = dot( cMixedPaint, float3( 0.299f, 0.587f, 0.114f ) ) * 0.5f;
+	float3 cPaint = lerp( float3( fLum, fLum, fLum ), cMixedPaint, fPaintThickness );
+
+	float fresnel = saturate( dot( vNormalWs, eyeDir ) );
+	float3 reflectVect = CalcReflectionVectorUnnormalized( vNormalWs, toEye );
+	float3 reflectBubbles = CalcReflectionVectorUnnormalized( bubbleWs, toEye );
+
+	// ENV_MAP_SCALE / 16 is 1 on PC, where the paint shader was written.
+	float3 env = texCUBE( EnvmapSampler, reflectVect ).rgb;
+	float3 envB = texCUBE( EnvmapSampler, reflectBubbles ).rgb;
+	float3 specularLighting = env * ( 1.5f - fresnel ) * 0.67f;
+	specularLighting += envB * cPaint * bubbleSpecA * fresnel * 2.0f;
+	specularLighting *= ( 1.0f + diffuseComponent );
+
+	float3 fvTotalDiffuse = ( ( diffuseComponent * 0.82f ) + 0.04f ) * cPaint;
+	fvTotalDiffuse *= float3( 0.8f, 0.85f, 1.0f );
+	float3 result = fvTotalDiffuse + specularLighting;
+
+	float alphaBubbles = fvBubbles.a * 0.3f + fvDeepBubbles.a * 0.2f;
+	float outA = coat - alphaBubbles * smoothstep( 0.45f, 0.85f, coat );
+	outA = saturate( outA ) * 0.85f;
+
+	return float4( result, outA );
+}
