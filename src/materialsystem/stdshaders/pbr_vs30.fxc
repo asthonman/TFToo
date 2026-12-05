@@ -64,8 +64,8 @@ VS_OUTPUT main( const VS_INPUT v )
 
 #if LIGHTMAPPED
 	{
-		o.lightmapTexCoord3.z = dot(v.vTexCoord0, cBaseTexCoordTransform[0]) + cBaseTexCoordTransform[0].w;
-		o.lightmapTexCoord3.w = dot(v.vTexCoord0, cBaseTexCoordTransform[1]) + cBaseTexCoordTransform[1].w;
+		o.lightmapTexCoord3.z = dot(v.vTexCoord0, cBaseTexCoordTransform[0].xy) + cBaseTexCoordTransform[0].w;
+		o.lightmapTexCoord3.w = dot(v.vTexCoord0, cBaseTexCoordTransform[1].xy) + cBaseTexCoordTransform[1].w;
 		o.lightmapTexCoord1And2.xy = v.vLightmapTexCoord + v.vLightmapTexCoordOffset;
 	
 		float2 lightmapTexCoord2 = o.lightmapTexCoord1And2.xy + v.vLightmapTexCoordOffset;
@@ -125,13 +125,13 @@ VS_OUTPUT main( const VS_INPUT v )
 	#if (WORLD_NORMAL)
 	{
 		// Linear depth
-		o.lightmapTexCoord3.w = dot( g_vEyeVector, worldPos.xyz - cEyePos.xyz );
+		o.lightmapTexCoord3.w = dot( g_vEyeVector.xyz, worldPos.xyz - cEyePos.xyz );
 	}
 	#endif
 
     // Base texture coordinate transform
-    o.baseTexCoord.x = dot(v.vTexCoord0, cBaseTexCoordTransform[0]);
-    o.baseTexCoord.y = dot(v.vTexCoord0, cBaseTexCoordTransform[1]);
+    o.baseTexCoord.x = dot(v.vTexCoord0, cBaseTexCoordTransform[0].xy);
+    o.baseTexCoord.y = dot(v.vTexCoord0, cBaseTexCoordTransform[1].xy);
     o.vertexColor = v.vColor;
 
     return o;

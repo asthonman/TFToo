@@ -12,13 +12,13 @@ static const float EPSILON = 0.00001;
 // Shlick's approximation of the Fresnel factor
 float3 fresnelSchlick(float3 F0, float cosTheta)
 {
-    return F0 + (1.0 - F0) * pow(1.0 - cosTheta, 5.0);
+    return F0 + (1.0 - F0) * pow(abs(1.0 - cosTheta), 5.0);
 }
 
 // Shlick's approximation of the Fresnel factor with account for roughness
 float3 fresnelSchlickRoughness(float3 F0, float cosTheta, float roughness)
 {
-    return F0 + max(0.0, (1.0 - roughness) - F0) * pow(1.0 - cosTheta, 5.0);
+    return F0 + max(0.0, (1.0 - roughness) - F0) * pow(abs(1.0 - cosTheta), 5.0);
 }
 
 // GGX/Towbridge-Reitz normal distribution function
@@ -279,9 +279,9 @@ float3 ComputeSubsurfaceScattering(float3 surfaceNormal, float3 lightDir, float3
 {
     float backlit = max(0.0, -dot(surfaceNormal, lightDir));
 
-    backlit = pow(backlit, 0.3);
+    backlit = pow(abs(backlit), 0.3);
 
-    float transmittance = pow(1.0 - thickness, powerScale);
+    float transmittance = pow(abs(1.0 - thickness), powerScale);
 
     float sssStrength = backlit * transmittance;
 

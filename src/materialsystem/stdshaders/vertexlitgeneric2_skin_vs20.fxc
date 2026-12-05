@@ -93,10 +93,10 @@ VS_OUTPUT main( const VS_INPUT v )
 	DecompressVertex_NormalTangent( v.vNormal, v.vUserData, vNormal, vTangent );
 
 #if !defined( SHADER_MODEL_VS_3_0 ) || !MORPHING
-	ApplyMorph( v.vPosFlex, v.vNormalFlex, 
+	ApplyMorph( v.vPosFlex, v.vNormalFlex.xyz, 
 		vPosition.xyz, vNormal, vTangent.xyz, o.projPos_fWrinkleWeight.w );
 #else
-	ApplyMorph( morphSampler, cMorphTargetTextureDim, cMorphSubrect, v.vVertexID, v.vTexCoord2,
+	ApplyMorph( morphSampler, cMorphTargetTextureDim, cMorphSubrect, v.vVertexID, v.vTexCoord2.xyz,
 		vPosition.xyz, vNormal, vTangent.xyz, o.projPos_fWrinkleWeight.w );
 #endif
 

@@ -171,13 +171,13 @@ float4 main(PS_INPUT i) : COLOR
 		float4 stretchColor = tex2D(StretchSampler, correctedTexCoord);
 
 		// Apply wrinkle blend to only RGB
-		albedo.rgb =  (textureAmount * albedo) 
-					+ (wrinkleAmount * wrinkleColor) 
-					+ (stretchAmount * stretchColor);
+		albedo.rgb =  (textureAmount * albedo.rgb) 
+					+ (wrinkleAmount * wrinkleColor.rgb) 
+					+ (stretchAmount * stretchColor.rgb);
 	}
 #endif
 	
-    albedo.xyz *= g_BaseColor;
+    albedo.xyz *= g_BaseColor.xyz;
 	
 	float3 normalTexel = tex2D(NormalTextureSampler, correctedTexCoord).xyz;
 #if WRINKLEMAP
@@ -294,7 +294,7 @@ float4 main(PS_INPUT i) : COLOR
         float distSquared = dot(delta, delta);
         float dist = sqrt(distSquared);
 
-        float3 flashlightColor = tex2D(FlashlightSampler, vProjCoords.xy);
+        float3 flashlightColor = tex2D(FlashlightSampler, vProjCoords.xy).xyz;
         flashlightColor *= cFlashlightColor.xyz;
 		
 		float fAtten = saturate(dot(g_FlashlightAttenuationFactors.xyz, float3(1.0, 1.0 / dist, 1.0 / distSquared)));

@@ -111,7 +111,7 @@ VS_OUTPUT main( const VS_INPUT v )
 	ApplyMorph( v.vPosFlex, v.vNormalFlex, vPosition.xyz, vNormal, vTangent.xyz );
 #else
 	ApplyMorph( morphSampler, cMorphTargetTextureDim, cMorphSubrect, 
-		v.vVertexID, v.vTexCoord2, vPosition.xyz, vNormal, vTangent.xyz );
+		v.vVertexID, v.vTexCoord2.xyz, vPosition.xyz, vNormal, vTangent.xyz );
 #endif
 
 	// Perform skinning

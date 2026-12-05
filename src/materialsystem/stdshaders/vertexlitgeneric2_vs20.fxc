@@ -182,7 +182,7 @@ VS_OUTPUT main( const VS_INPUT v )
 	ApplyMorph( v.vPosFlex, v.vNormalFlex, vPosition.xyz, vNormal );
 #else
 	ApplyMorph( morphSampler, cMorphTargetTextureDim, cMorphSubrect, 
-		v.vVertexID, v.vTexCoord2, vPosition.xyz, vNormal );
+		v.vVertexID, v.vTexCoord2.xyz, vPosition.xyz, vNormal );
 #endif
 	  
 	#if ( TREESWAY )

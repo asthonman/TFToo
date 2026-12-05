@@ -205,7 +205,7 @@ float GammaToLinear( const float gamma )
 float SrgbGammaToLinear( float flSrgbGammaValue )
 {
 	float x = saturate( flSrgbGammaValue );
-	return ( x <= 0.04045f ) ? ( x / 12.92f ) : ( pow( ( x + 0.055f ) / 1.055f, 2.4f ) );
+	return ( x <= 0.04045f ) ? ( x / 12.92f ) : ( pow( abs( ( x + 0.055f ) / 1.055f ), 2.4f ) );
 }
 
 float SrgbLinearToGamma( float flLinearValue )

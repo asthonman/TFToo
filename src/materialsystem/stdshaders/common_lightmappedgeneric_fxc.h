@@ -224,7 +224,7 @@ float3 LightMapSample( sampler LightmapSampler, float2 vTexCoord )
 			( g0( fuv.y ) * ( g0x * tex2D( LightmapSampler, p0 ) + g1x * tex2D( LightmapSampler, p1 ) ) ) +
 			( g1( fuv.y ) * ( g0x * tex2D( LightmapSampler, p2 ) + g1x * tex2D( LightmapSampler, p3 ) ) );
 #else
-		float3 sample = tex2D( LightmapSampler, vTexCoord );
+		float3 sample = tex2D( LightmapSampler, vTexCoord ).xyz;
 #endif
 
 		return sample;
