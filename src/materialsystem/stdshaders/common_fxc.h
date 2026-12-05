@@ -188,7 +188,7 @@ float LinearToGamma( const float f1linear )
 
 float3 GammaToLinear( const float3 gamma )
 {
-	return pow( gamma, 2.2f );
+	return pow( abs( gamma ), 2.2f );
 }
 
 float4 GammaToLinear( const float4 gamma )
