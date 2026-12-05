@@ -7,6 +7,8 @@
 
 #include "paintgel_vs30.inc"
 #include "paintgel_ps30.inc"
+#include "paintgel_vs20.inc"
+#include "paintgel_ps20b.inc"
 
 #include "tier0/memdbgon.h"
 
@@ -26,6 +28,8 @@ BEGIN_VS_SHADER( PaintGel, "Portal 2 gel coat" )
 
 	SHADER_FALLBACK
 	{
+		if ( !g_pHardwareConfig->SupportsShaderModel_3_0() && !g_pHardwareConfig->SupportsPixelShaders_2_b() )
+			return "UnlitGeneric";
 		return 0;
 	}
 
@@ -38,6 +42,7 @@ BEGIN_VS_SHADER( PaintGel, "Portal 2 gel coat" )
 	SHADER_DRAW
 	{
 		bool bHasEnv = params[ENVMAP]->IsTexture();
+		const bool bSM30 = g_pHardwareConfig->SupportsShaderModel_3_0();
 
 		if ( IsSnapshotting() )
 		{
@@ -56,11 +61,22 @@ BEGIN_VS_SHADER( PaintGel, "Portal 2 gel coat" )
 
 			pShaderShadow->VertexShaderVertexFormat( VERTEX_POSITION | VERTEX_NORMAL | VERTEX_COLOR, 1, NULL, 4 );
 
-			DECLARE_STATIC_VERTEX_SHADER( paintgel_vs30 );
-			SET_STATIC_VERTEX_SHADER( paintgel_vs30 );
+			if ( bSM30 )
+			{
+				DECLARE_STATIC_VERTEX_SHADER( paintgel_vs30 );
+				SET_STATIC_VERTEX_SHADER( paintgel_vs30 );
 
-			DECLARE_STATIC_PIXEL_SHADER( paintgel_ps30 );
-			SET_STATIC_PIXEL_SHADER( paintgel_ps30 );
+				DECLARE_STATIC_PIXEL_SHADER( paintgel_ps30 );
+				SET_STATIC_PIXEL_SHADER( paintgel_ps30 );
+			}
+			else
+			{
+				DECLARE_STATIC_VERTEX_SHADER( paintgel_vs20 );
+				SET_STATIC_VERTEX_SHADER( paintgel_vs20 );
+
+				DECLARE_STATIC_PIXEL_SHADER( paintgel_ps20b );
+				SET_STATIC_PIXEL_SHADER( paintgel_ps20b );
+			}
 
 			pShaderShadow->FogMode( SHADER_FOGMODE_DISABLED );
 		}
@@ -75,11 +91,22 @@ BEGIN_VS_SHADER( PaintGel, "Portal 2 gel coat" )
 			pShaderAPI->GetWorldSpaceCameraPosition( vEye );
 			pShaderAPI->SetPixelShaderConstant( PSREG_EYEPOS_SPEC_EXPONENT, vEye, 1 );
 
-			DECLARE_DYNAMIC_VERTEX_SHADER( paintgel_vs30 );
-			SET_DYNAMIC_VERTEX_SHADER( paintgel_vs30 );
+			if ( bSM30 )
+			{
+				DECLARE_DYNAMIC_VERTEX_SHADER( paintgel_vs30 );
+				SET_DYNAMIC_VERTEX_SHADER( paintgel_vs30 );
 
-			DECLARE_DYNAMIC_PIXEL_SHADER( paintgel_ps30 );
-			SET_DYNAMIC_PIXEL_SHADER( paintgel_ps30 );
+				DECLARE_DYNAMIC_PIXEL_SHADER( paintgel_ps30 );
+				SET_DYNAMIC_PIXEL_SHADER( paintgel_ps30 );
+			}
+			else
+			{
+				DECLARE_DYNAMIC_VERTEX_SHADER( paintgel_vs20 );
+				SET_DYNAMIC_VERTEX_SHADER( paintgel_vs20 );
+
+				DECLARE_DYNAMIC_PIXEL_SHADER( paintgel_ps20b );
+				SET_DYNAMIC_PIXEL_SHADER( paintgel_ps20b );
+			}
 		}
 	}
 

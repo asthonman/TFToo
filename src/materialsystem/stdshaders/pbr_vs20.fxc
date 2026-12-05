@@ -1,0 +1,2 @@
+// vs_2_0 build of the PBR vertex shader. -ver 20b rewrites a vs target to vs20.
+#include "pbr_vs30.fxc"

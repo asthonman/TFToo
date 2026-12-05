@@ -182,21 +182,30 @@ float3 ambientLookup(float3 normal, float3 EnvAmbientCube[6], float3 textureNorm
 #endif
 }
 
+// ps_2_b has no texCUBElod. The .w lod (roughness, or 12 for the ambient cube)
+// is SM3 only. 20b samples the hardware mip.
+#if defined( SHADER_MODEL_PS_2_B )
+#define SampleEnvMapLod( samp, uv ) texCUBE( (samp), (uv).xyz ).xyz
+#else
+#define SampleEnvMapLod( samp, uv ) texCUBElod( (samp), (uv) ).xyz
+#endif
+
 // Create an ambient cube from the envmap
 void setupEnvMapAmbientCube(out float3 EnvAmbientCube[6], sampler EnvmapSampler)
 {
     float4 directionPosX = { 1, 0, 0, 12 }; float4 directionNegX = {-1, 0, 0, 12 };
     float4 directionPosY = { 0, 1, 0, 12 }; float4 directionNegY = { 0,-1, 0, 12 };
     float4 directionPosZ = { 0, 0, 1, 12 }; float4 directionNegZ = { 0, 0,-1, 12 };
-    EnvAmbientCube[0] = ENV_MAP_SCALE * texCUBElod(EnvmapSampler, directionPosX).rgb;
-    EnvAmbientCube[1] = ENV_MAP_SCALE * texCUBElod(EnvmapSampler, directionNegX).rgb;
-    EnvAmbientCube[2] = ENV_MAP_SCALE * texCUBElod(EnvmapSampler, directionPosY).rgb;
-    EnvAmbientCube[3] = ENV_MAP_SCALE * texCUBElod(EnvmapSampler, directionNegY).rgb;
-    EnvAmbientCube[4] = ENV_MAP_SCALE * texCUBElod(EnvmapSampler, directionPosZ).rgb;
-    EnvAmbientCube[5] = ENV_MAP_SCALE * texCUBElod(EnvmapSampler, directionNegZ).rgb;
+    EnvAmbientCube[0] = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, directionPosX);
+    EnvAmbientCube[1] = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, directionNegX);
+    EnvAmbientCube[2] = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, directionPosY);
+    EnvAmbientCube[3] = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, directionNegY);
+    EnvAmbientCube[4] = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, directionPosZ);
+    EnvAmbientCube[5] = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, directionNegZ);
 }
 
-#if PARALLAXOCCLUSION
+// The 20-step walk does not fit a useful ps_2_b combo, and it needs c27, which sheen uses there.
+#if PARALLAXOCCLUSION && !defined( SHADER_MODEL_PS_2_B )
 float2 parallaxCorrect(float2 texCoord, float3 viewRelativeDir, float3 worldSpaceWorldToEye, float3 worldSpaceNormal, sampler depthMap, float parallaxDepth, float parallaxCenter)
 {
     float fLength = length( viewRelativeDir );

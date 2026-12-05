@@ -59,13 +59,13 @@ const float4x4 g_FlashlightWorldToTexture       : register(PSREG_FLASHLIGHT_TO_W
 PixelShaderLightInfo cLightInfo[3]              : register(PSREG_LIGHT_INFO_ARRAY);         // 2 registers each - 6 registers total (4th light spread across w's)
 const float4 g_BaseColor                        : register(PSREG_SELFILLUMTINT);
 
-#if PARALLAXOCCLUSION
+#if PARALLAXOCCLUSION && !defined( SHADER_MODEL_PS_2_B )
 const float4 g_ParallaxParms                    : register(PSREG_SHADER_CONTROLS);
 #define PARALLAX_DEPTH                          g_ParallaxParms.r
 #define PARALLAX_CENTER                         g_ParallaxParms.g
 #endif
 
-#if UBERLIGHT
+#if UBERLIGHT && !defined( SHADER_MODEL_PS_2_B )
 const float3 g_vSmoothEdge0						: register(PSREG_UBERLIGHT_SMOOTH_EDGE_0);
 const float3 g_vSmoothEdge1						: register(PSREG_UBERLIGHT_SMOOTH_EDGE_1);
 const float3 g_vSmoothOneOverWidth				: register(PSREG_UBERLIGHT_SMOOTH_EDGE_OOW);
@@ -74,13 +74,24 @@ const float4 g_aAbB								: register(PSREG_UBERLIGHT_AABB);
 const float4x4 g_FlashlightWorldToLight			: register(PSREG_UBERLIGHT_WORLD_TO_LIGHT);
 #endif
 
+// ps_2_b has no c32+, and no register left for an SSS tint. Intensity still scales white.
+#if defined( SHADER_MODEL_PS_2_B )
+const float4 g_MRAOFactors						: register(PSREG_PBR_MRAO_FACTORS_PS20B);
+const float4 g_EmissiveSpecularSSSFactors		: register(PSREG_PBR_EXTRA_FACTORS_PS20B);
+#define PBR_SSS_RGB float3( 1.0f, 1.0f, 1.0f )
+const float4 g_Sheen0							: register(PSREG_PBR_SHEEN_0_PS20B);
+const float4 g_Sheen1							: register(PSREG_PBR_SHEEN_1_PS20B);
+const float4 g_Sheen2							: register(PSREG_PBR_SHEEN_2_PS20B);
+#else
 const float4 g_MRAOFactors						: register(PSREG_PBR_MRAO_FACTORS); // Metalness, roughness, AO, SSAO factor
 const float4 g_EmissiveSpecularSSSFactors		: register(PSREG_PBR_EXTRA_FACTORS); // Emissive, specular factor, SSS intensity, SSS power scale
 const float4 g_SSSColor							: register(PSREG_PBR_SSS_COLOR); // Subsurface scattering color
+#define PBR_SSS_RGB g_SSSColor.rgb
 // Thin-film. rgb are three film colors. g_Sheen0.a is the blend (0 leaves F0 alone).
 const float4 g_Sheen0							: register(PSREG_PBR_SHEEN_0);
 const float4 g_Sheen1							: register(PSREG_PBR_SHEEN_1);
 const float4 g_Sheen2							: register(PSREG_PBR_SHEEN_2);
+#endif
 
 sampler BaseTextureSampler          : register(s0);     // Base map, selfillum in alpha
 sampler NormalTextureSampler        : register(s1);     // Normal map
@@ -111,7 +122,7 @@ sampler AmbientOcclusionSampler	    : register(s13);	 // SFM SSAO sampler
 
 // SDK 2013 has no uberlight(). The combo stays so the shader indices match
 // the checked-in inc. The game DLL never selects it.
-#if UBERLIGHT
+#if UBERLIGHT && !defined( SHADER_MODEL_PS_2_B )
 float uberlight( float3 worldPos, float3 smoothEdge0, float3 smoothEdge1, float3 oneOverWidth, float2 shear, float4 aabb, float2 roundness )
 {
 	return 1.0f;
@@ -120,7 +131,9 @@ float uberlight( float3 worldPos, float3 smoothEdge0, float3 smoothEdge1, float3
 
 struct PS_INPUT
 {
+#if !defined( SHADER_MODEL_PS_2_B )
 	float2 vPos						: VPOS;
+#endif
     float2 baseTexCoord             : TEXCOORD0;
     float4 lightAtten               : TEXCOORD1;
     float3 worldNormal              : TEXCOORD2;
@@ -147,7 +160,7 @@ float4 main(PS_INPUT i) : COLOR
     float flipSign;
     float3x3 normalBasis = compute_tangent_frame(surfNormal, i.worldPos, i.baseTexCoord , surfTangent, surfBase, flipSign);
 
-#if PARALLAXOCCLUSION
+#if PARALLAXOCCLUSION && !defined( SHADER_MODEL_PS_2_B )
     float3 outgoingLightRay = g_EyePos.xyz - i.worldPos;
     float3 outgoingLightDirectionTS = worldToRelative( outgoingLightRay, surfTangent, surfBase, surfNormal);
     float2 correctedTexCoord = parallaxCorrect(i.baseTexCoord, outgoingLightDirectionTS , outgoingLightRay, i.worldNormal, NormalTextureSampler , PARALLAX_DEPTH , PARALLAX_CENTER);
@@ -254,7 +267,7 @@ float4 main(PS_INPUT i) : COLOR
         float3 diffuseIBL = diffuseContributionFactor * albedo.rgb * diffuseIrradiance;
 
         float4 specularUV = float4(specularReflectionVector, roughness * ENVMAPLOD);
-        float3 lookupHigh = ENV_MAP_SCALE * texCUBElod(EnvmapSampler, specularUV).xyz;
+        float3 lookupHigh = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, specularUV);
         float3 lookupLow = PixelShaderAmbientLight(specularReflectionVector, EnvAmbientCube);
         float3 specularIrradiance = lerp(lookupHigh, lookupLow, roughness * roughness);
         float3 specularIBL = specularIrradiance * EnvBRDFApprox(fresnelReflectance, roughness, lightDirectionAngle);
@@ -266,7 +279,7 @@ float4 main(PS_INPUT i) : COLOR
     // Start direct
     float3 directLighting = 0.0;
     if (!FLASHLIGHT) {
-        for (uint n = 0; n < NUM_LIGHTS; ++n)
+        for (int n = 0; n < NUM_LIGHTS; ++n)
         {
             float3 LightIn = normalize(PixelShaderGetLightVector(i.worldPos, cLightInfo, n));
             float3 LightColor = PixelShaderGetLightColor(cLightInfo, n) * GetAttenForLight(i.lightAtten, n); // Li
@@ -276,7 +289,7 @@ float4 main(PS_INPUT i) : COLOR
             
 #if SUBSURFACESCATTERING
             float3 sssContribution = ComputeSubsurfaceScattering(normal, LightIn, outgoingLightDirection,
-                thickness.r, g_SSSColor.rgb, g_EmissiveSpecularSSSFactors.z, g_EmissiveSpecularSSSFactors.w);
+                thickness.r, PBR_SSS_RGB, g_EmissiveSpecularSSSFactors.z, g_EmissiveSpecularSSSFactors.w);
             directLighting += sssContribution * LightColor;
 #endif	
         }
@@ -309,7 +322,7 @@ float4 main(PS_INPUT i) : COLOR
 
 		flashlightColor *= fAtten;
 
-#if UBERLIGHT
+#if UBERLIGHT && !defined( SHADER_MODEL_PS_2_B )
 		float4 uberLightPosition = mul( float4( i.worldPos.xyz, 1.0f ), g_FlashlightWorldToLight ).yzxw;
 		flashlightColor *= uberlight( uberLightPosition.xyz, g_vSmoothEdge0, g_vSmoothEdge1,
 				           g_vSmoothOneOverWidth, g_vShearRound.xy, g_aAbB, g_vShearRound.zw );
@@ -327,7 +340,7 @@ float4 main(PS_INPUT i) : COLOR
                 
 #if SUBSURFACESCATTERING
         float3 sssContribution = ComputeSubsurfaceScattering(normal, flashLightIn, outgoingLightDirection,
-            thickness.r, g_SSSColor.rgb, g_EmissiveSpecularSSSFactors.z, g_EmissiveSpecularSSSFactors.w);
+            thickness.r, PBR_SSS_RGB, g_EmissiveSpecularSSSFactors.z, g_EmissiveSpecularSSSFactors.w);
         directLighting += sssContribution * flashLightIntensity;
 #endif
     }

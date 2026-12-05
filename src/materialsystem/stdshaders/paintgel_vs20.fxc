@@ -1,0 +1,2 @@
+// vs_2_0 build of the gel coat. -ver 20b rewrites a vs target to vs20.
+#include "paintgel_vs30.fxc"
