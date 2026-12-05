@@ -234,7 +234,8 @@ float4 FinalOutputConst( const float4 vShaderColor, float pixelFogFactor, float 
 
 
 #if LIGHTING_PREVIEW == 2
-LPREVIEW_PS_OUT main( PS_INPUT i ) : COLOR
+// LPREVIEW_PS_OUT already carries COLOR0-COLOR3. A function semantic overrides those.
+LPREVIEW_PS_OUT main( PS_INPUT i )
 #else
 float4 main( PS_INPUT i ) : COLOR
 #endif

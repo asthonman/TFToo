@@ -147,7 +147,7 @@ VS_OUTPUT main( const VS_INPUT v )
 
 	o.fogFactorW = CalcFog( worldPos, vProjPos.xyz, g_FogType );
 #if !defined( _X360 )
-	o.fog = o.fogFactorW;
+	o.fog = o.fogFactorW.x;
 #endif
 
  	// Needed for water fog alpha and diffuse lighting
