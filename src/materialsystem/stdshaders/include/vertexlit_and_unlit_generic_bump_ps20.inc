@@ -233,28 +233,6 @@ public:
 #endif
 	}
 public:
-private:
-	int m_nDETAILTEXTURE2;
-#ifdef _DEBUG
-	bool m_bDETAILTEXTURE2;
-#endif
-public:
-	void SetDETAILTEXTURE2( int i )
-	{
-		Assert( i >= 0 && i <= 0 );
-		m_nDETAILTEXTURE2 = i;
-#ifdef _DEBUG
-		m_bDETAILTEXTURE2 = true;
-#endif
-	}
-	void SetDETAILTEXTURE2( bool i )
-	{
-		m_nDETAILTEXTURE2 = i ? 1 : 0;
-#ifdef _DEBUG
-		m_bDETAILTEXTURE2 = true;
-#endif
-	}
-public:
 	vertexlit_and_unlit_generic_bump_ps20_Static_Index( )
 	{
 #ifdef _DEBUG
@@ -301,23 +279,19 @@ public:
 		m_bBLENDTINTBYBASEALPHA = false;
 #endif // _DEBUG
 		m_nBLENDTINTBYBASEALPHA = 0;
-#ifdef _DEBUG
-		m_bDETAILTEXTURE2 = false;
-#endif // _DEBUG
-		m_nDETAILTEXTURE2 = 0;
 	}
 	int GetIndex()
 	{
 		// Asserts to make sure that we aren't using any skipped combinations.
 		// Asserts to make sure that we are setting all of the combination vars.
 #ifdef _DEBUG
-		bool bAllStaticVarsDefined = m_bCUBEMAP && m_bDIFFUSELIGHTING && m_bLIGHTWARPTEXTURE && m_bSELFILLUM && m_bSELFILLUMFRESNEL && m_bNORMALMAPALPHAENVMAPMASK && m_bHALFLAMBERT && m_bFLASHLIGHT && m_bDETAILTEXTURE && m_bDETAIL_BLEND_MODE && m_bBLENDTINTBYBASEALPHA && m_bDETAILTEXTURE2;
+		bool bAllStaticVarsDefined = m_bCUBEMAP && m_bDIFFUSELIGHTING && m_bLIGHTWARPTEXTURE && m_bSELFILLUM && m_bSELFILLUMFRESNEL && m_bNORMALMAPALPHAENVMAPMASK && m_bHALFLAMBERT && m_bFLASHLIGHT && m_bDETAILTEXTURE && m_bDETAIL_BLEND_MODE && m_bBLENDTINTBYBASEALPHA;
 		Assert( bAllStaticVarsDefined );
 #endif // _DEBUG
 		return ( 24 * m_nCUBEMAP ) + ( 48 * m_nDIFFUSELIGHTING ) + ( 96 * m_nLIGHTWARPTEXTURE ) + ( 192 * m_nSELFILLUM ) + ( 384 * m_nSELFILLUMFRESNEL ) + ( 768 * m_nNORMALMAPALPHAENVMAPMASK ) + ( 1536 * m_nHALFLAMBERT ) + ( 3072 * m_nFLASHLIGHT ) + ( 6144 * m_nDETAILTEXTURE ) + ( 12288 * m_nDETAIL_BLEND_MODE ) + ( 86016 * m_nBLENDTINTBYBASEALPHA ) + 0;
 	}
 };
-#define shaderStaticTest_vertexlit_and_unlit_generic_bump_ps20 psh_forgot_to_set_static_CUBEMAP + psh_forgot_to_set_static_DIFFUSELIGHTING + psh_forgot_to_set_static_LIGHTWARPTEXTURE + psh_forgot_to_set_static_SELFILLUM + psh_forgot_to_set_static_SELFILLUMFRESNEL + psh_forgot_to_set_static_NORMALMAPALPHAENVMAPMASK + psh_forgot_to_set_static_HALFLAMBERT + psh_forgot_to_set_static_FLASHLIGHT + psh_forgot_to_set_static_DETAILTEXTURE + psh_forgot_to_set_static_DETAIL_BLEND_MODE + psh_forgot_to_set_static_BLENDTINTBYBASEALPHA + 0 + psh_forgot_to_set_static_DETAILTEXTURE2
+#define shaderStaticTest_vertexlit_and_unlit_generic_bump_ps20 psh_forgot_to_set_static_CUBEMAP + psh_forgot_to_set_static_DIFFUSELIGHTING + psh_forgot_to_set_static_LIGHTWARPTEXTURE + psh_forgot_to_set_static_SELFILLUM + psh_forgot_to_set_static_SELFILLUMFRESNEL + psh_forgot_to_set_static_NORMALMAPALPHAENVMAPMASK + psh_forgot_to_set_static_HALFLAMBERT + psh_forgot_to_set_static_FLASHLIGHT + psh_forgot_to_set_static_DETAILTEXTURE + psh_forgot_to_set_static_DETAIL_BLEND_MODE + psh_forgot_to_set_static_BLENDTINTBYBASEALPHA + 0
 class vertexlit_and_unlit_generic_bump_ps20_Dynamic_Index
 {
 private:

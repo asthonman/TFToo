@@ -1,5 +1,5 @@
 // ### This basic VMT was written based on the game/sdktools/python/site-packages/templateStrings.py script ###
-"VertexLitGeneric"
+"VertexLitGeneric2"
 {
 	"$detail2" "paint/prop_paint"
 	"$detailScale2" "1"

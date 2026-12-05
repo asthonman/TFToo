@@ -11,3 +11,9 @@ pbr_vs30.fxc
 pbr_ps30.fxc
 paintgel_vs30.fxc
 paintgel_ps30.fxc
+vertexlitgeneric2_vs20.fxc
+vertexlitgeneric2_ps2x.fxc
+vertexlitgeneric2_bump_vs20.fxc
+vertexlitgeneric2_bump_ps2x.fxc
+vertexlitgeneric2_skin_vs20.fxc
+vertexlitgeneric2_skin_ps20b.fxc

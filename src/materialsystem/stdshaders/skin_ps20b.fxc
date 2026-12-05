@@ -15,7 +15,6 @@
 // STATIC: "FLASHLIGHTDEPTHFILTERMODE"	"0..0"	[ps20b] [XBOX]
 // STATIC: "FASTPATH_NOBUMP"            "0..1"
 // STATIC: "BLENDTINTBYBASEALPHA"       "0..1"
-// STATIC: "DETAILTEXTURE2"				"0..1"
 
 // DYNAMIC: "WRITEWATERFOGTODESTALPHA"  "0..1"
 // DYNAMIC: "PIXELFOGTYPE"				"0..2"
@@ -60,7 +59,7 @@
 // no detail
 // no BlendTintByBaseAlpha
 
-// SKIP: $FASTPATH_NOBUMP && ( $RIMLIGHT || $DETAILTEXTURE || $DETAILTEXTURE2 || $PHONGWARPTEXTURE || $SELFILLUM || $BLENDTINTBYBASEALPHA )
+// SKIP: $FASTPATH_NOBUMP && ( $RIMLIGHT || $DETAILTEXTURE || $PHONGWARPTEXTURE || $SELFILLUM || $BLENDTINTBYBASEALPHA )
 
 
 
@@ -123,20 +122,6 @@ sampler NormalStretchSampler	: register( s12 );	// Expansion base
 sampler DetailSampler			: register( s13 );	// detail texture
 #endif
 
-#if DETAILTEXTURE2 && !WRINKLEMAP
-// s15 is the ps2b linear->sRGB gamma table (see common_ps_fxc.h). Sampling it
-// here shows the error texture instead of $detail2. s9 is the wrinkle map,
-// which this combo does not use.
-sampler Detail2Sampler			: register( s9 );	// gel coat mask
-// c30 is the light scale. c3 is free unless selfillum fresnel owns it, and that
-// combo never pairs with the flashlight matrix (c15).
-#if SELFILLUMFRESNEL
-const float4 g_Detail2TintBlend	: register( c15 );	// rgb tint, a blend
-#else
-const float4 g_Detail2TintBlend	: register( c3 );	// rgb tint, a blend
-#endif
-#endif
-
 sampler SelfIllumMaskSampler	: register( s14 );	// selfillummask
 
 struct PS_INPUT
@@ -188,13 +173,6 @@ float4 main( PS_INPUT i ) : COLOR
 
 	// Apply wrinkle blend to only RGB.  Alpha comes from the base texture
 	baseColor.rgb = flTextureAmount * baseColor + flWrinkleAmount * wrinkleColor +  flStretchAmount * stretchColor;
-#endif
-
-#if DETAILTEXTURE2 && !WRINKLEMAP
-	// Gel under the normal detail layer, so burn composites above the coat.
-	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoordDetailTexCoord.xy * max( g_ShaderControls.y, 0.001f ) );
-	detail2Color.rgb *= g_Detail2TintBlend.rgb;
-	baseColor = TextureCombine( baseColor, detail2Color, 2, g_Detail2TintBlend.a );
 #endif
 
 #if DETAILTEXTURE

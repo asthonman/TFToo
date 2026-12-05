@@ -208,10 +208,12 @@ static int Gel_PatchVmt( const char *s, int n, CUtlBuffer &out, char *includeOut
 	if ( Gel_HasToken( s, n, "$detail2" ) || Gel_HasToken( s, n, "GelCoat" ) )
 		return GEL_PATCH_ALREADY;
 
-	int i = Gel_SkipWsComments( s, n, 0 );
+	int shaderStart = Gel_SkipWsComments( s, n, 0 );
+	int i = shaderStart;
 	char shader[128];
 	if ( !Gel_ReadIdent( s, n, i, shader, sizeof( shader ) ) )
 		return GEL_PATCH_FAIL;
+	int shaderEnd = i;
 	i = Gel_SkipWsComments( s, n, i );
 	if ( i >= n || s[i] != '{' )
 		return GEL_PATCH_FAIL;
@@ -308,12 +310,25 @@ static int Gel_PatchVmt( const char *s, int n, CUtlBuffer &out, char *includeOut
 		return GEL_PATCH_REDIRECT;
 	}
 
-	if ( V_stricmp( shader, "VertexLitGeneric" ) && V_stricmp( shader, "UnlitGeneric" ) && V_stricmp( shader, "Skin" ) )
+	if ( V_stricmp( shader, "VertexLitGeneric" ) && V_stricmp( shader, "VertexLitGeneric2" ) && V_stricmp( shader, "UnlitGeneric" ) && V_stricmp( shader, "Skin" ) )
 		return GEL_PATCH_SKIP;
 
 	int extra = (int)sizeof( s_GelDetailKeys ) + (int)sizeof( s_GelProxyBlock );
-	out.EnsureCapacity( out.TellPut() + n + extra );
-	out.Put( s, bodyOpen + 1 );
+	out.EnsureCapacity( out.TellPut() + n + extra + 8 );
+	// Stock VertexLitGeneric is the engine DLL. The coat is VertexLitGeneric2.
+	if ( !V_stricmp( shader, "VertexLitGeneric" ) )
+	{
+		out.Put( s, shaderStart );
+		if ( shaderStart < n && s[shaderStart] == '"' )
+			out.Put( "\"VertexLitGeneric2\"", 19 );
+		else
+			out.Put( "VertexLitGeneric2", 17 );
+		out.Put( s + shaderEnd, ( bodyOpen + 1 ) - shaderEnd );
+	}
+	else
+	{
+		out.Put( s, bodyOpen + 1 );
+	}
 	out.Put( s_GelDetailKeys, V_strlen( s_GelDetailKeys ) );
 	if ( proxiesClose >= 0 )
 	{

@@ -67,15 +67,6 @@ BEGIN_VS_SHADER( VertexLitGeneric, "Help for VertexLitGeneric" )
 		SHADER_PARAM( DETAILTINT, SHADER_PARAM_TYPE_COLOR, "[1 1 1]", "detail texture tint" )
 		SHADER_PARAM( DETAILTEXTURETRANSFORM, SHADER_PARAM_TYPE_MATRIX, "center .5 .5 scale 1 1 rotate 0 translate 0 0", "$detail texcoord transform" )
 
-		// Second detail layer. Same parameters as $detail, with a 2 suffix.
-		SHADER_PARAM( DETAIL2, SHADER_PARAM_TYPE_TEXTURE, "shadertest/detail", "second detail texture" )
-		SHADER_PARAM( DETAILFRAME2, SHADER_PARAM_TYPE_INTEGER, "0", "frame number for $detail2" )
-		SHADER_PARAM( DETAILSCALE2, SHADER_PARAM_TYPE_FLOAT, "1", "scale of the second detail texture" )
-		SHADER_PARAM( DETAILBLENDMODE2, SHADER_PARAM_TYPE_INTEGER, "2", "mode for combining the second detail texture with base" )
-		SHADER_PARAM( DETAILBLENDFACTOR2, SHADER_PARAM_TYPE_FLOAT, "0", "blend amount for the second detail texture" )
-		SHADER_PARAM( DETAILTINT2, SHADER_PARAM_TYPE_COLOR, "[1 1 1]", "second detail texture tint" )
-		SHADER_PARAM( DETAILTEXTURETRANSFORM2, SHADER_PARAM_TYPE_MATRIX, "center .5 .5 scale 1 1 rotate 0 translate 0 0", "$detail2 texcoord transform" )
-
 		// Rim lighting terms
 		SHADER_PARAM( RIMLIGHT, SHADER_PARAM_TYPE_BOOL, "0", "enables rim lighting" )
 		SHADER_PARAM( RIMLIGHTEXPONENT, SHADER_PARAM_TYPE_FLOAT, "4.0", "Exponent for rim lights" )
@@ -217,13 +208,6 @@ BEGIN_VS_SHADER( VertexLitGeneric, "Help for VertexLitGeneric" )
 		info.m_nDetailTextureCombineMode = DETAILBLENDMODE;
 		info.m_nDetailTextureBlendFactor = DETAILBLENDFACTOR;
 		info.m_nDetailTextureTransform = DETAILTEXTURETRANSFORM;
-		info.m_nDetail2 = DETAIL2;
-		info.m_nDetailFrame2 = DETAILFRAME2;
-		info.m_nDetailScale2 = DETAILSCALE2;
-		info.m_nDetailTextureCombineMode2 = DETAILBLENDMODE2;
-		info.m_nDetailTextureBlendFactor2 = DETAILBLENDFACTOR2;
-		info.m_nDetailTextureTransform2 = DETAILTEXTURETRANSFORM2;
-		info.m_nDetailTint2 = DETAILTINT2;
 
 		// Rim lighting parameters
 		info.m_nRimLight = RIMLIGHT;

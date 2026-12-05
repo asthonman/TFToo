@@ -14,8 +14,6 @@
 // STATIC: "FLASHLIGHTDEPTHFILTERMODE"	"0..2"						[ps30] [PC]
 // STATIC: "FLASHLIGHTDEPTHFILTERMODE"	"0..0"						[ps20b] [XBOX]
 // STATIC: "BLENDTINTBYBASEALPHA"  "0..1"
-// STATIC: "DETAILTEXTURE2"				"0..1"	[ps20b] [ps30]
-// STATIC: "DETAILTEXTURE2"				"0..0"	[ps20]
 
 // DYNAMIC: "PIXELFOGTYPE"				"0..2"
 // DYNAMIC: "WRITEWATERFOGTODESTALPHA"	"0..1"						[ps20]
@@ -109,15 +107,6 @@ sampler FlashlightSampler					: register( s7 );
 sampler ShadowDepthSampler					: register( s8 );	// Flashlight shadow depth map sampler
 sampler DiffuseWarpSampler					: register( s9 );	// Lighting warp sampler (1D texture for diffuse lighting modification)
 
-#if DETAILTEXTURE2
-sampler Detail2Sampler						: register( s13 );
-const float4 g_Detail2TintBlend				: register( c19 );	// rgb tint, a blend
-// c11 is the spare the fresnel path comments on. Fresnel owns it when that combo is on.
-#if !SELFILLUMFRESNEL
-const float4 g_Detail2Scale					: register( c11 );	// x = $detailScale2
-#endif
-#endif
-
 struct PS_INPUT
 {
 	float4 baseTexCoord2_tangentSpaceVertToEyeVectorXY			: TEXCOORD0;
@@ -167,17 +156,6 @@ float4 main( PS_INPUT i ) : COLOR
 
 	float4 baseColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
 	baseColor = tex2D( BaseTextureSampler, i.baseTexCoord2_tangentSpaceVertToEyeVectorXY.xy );
-
-#if DETAILTEXTURE2
-	#if SELFILLUMFRESNEL
-		float flDetail2Scale = 1.0f;
-	#else
-		float flDetail2Scale = max( g_Detail2Scale.x, 0.001f );
-	#endif
-	float4 detail2Color = tex2D( Detail2Sampler, i.baseTexCoord2_tangentSpaceVertToEyeVectorXY.xy * flDetail2Scale );
-	detail2Color.rgb *= g_Detail2TintBlend.rgb;
-	baseColor = TextureCombine( baseColor, detail2Color, 2, g_Detail2TintBlend.a );
-#endif
 
 #if DETAILTEXTURE
 	float4 detailColor = tex2D( DetailSampler, i.detailTexCoord_atten3.xy );
