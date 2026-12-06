@@ -476,6 +476,13 @@ bool CTFWeaponHelper::CanHolster( void ) const
 
 bool CTFWeaponHelper::Holster( CBaseCombatWeapon *pSwitchingTo )
 {
+#ifdef GAME_DLL
+	CTFPlayer *pOwner = GetTFPlayerOwner();
+	// CBasePlayer::Event_Killed holsters before it marks the player dying.
+	if ( m_bCarrying && pOwner && ( !pOwner->IsAlive() || pOwner->GetHealth() <= 0 ) )
+		DropCarried( Vector( 0.f, 0.f, 80.f ) );
+#endif
+
 	if ( m_bCarrying )
 		return false;
 
@@ -489,6 +496,17 @@ bool CTFWeaponHelper::Holster( CBaseCombatWeapon *pSwitchingTo )
 #endif
 
 	return BaseClass::Holster( pSwitchingTo );
+}
+
+void CTFWeaponHelper::WeaponReset( void )
+{
+	BaseClass::WeaponReset();
+
+#ifdef GAME_DLL
+	CTFPlayer *pOwner = GetTFPlayerOwner();
+	if ( !pOwner || !pOwner->IsAlive() )
+		DropCarried( Vector( 0.f, 0.f, 80.f ) );
+#endif
 }
 
 void CTFWeaponHelper::UpdateOnRemove( void )

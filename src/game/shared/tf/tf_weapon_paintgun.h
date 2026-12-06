@@ -127,6 +127,7 @@ public:
 	virtual void	SecondaryAttack( void ) {}
 	virtual bool	CanHolster( void ) const;
 	virtual bool	Holster( CBaseCombatWeapon *pSwitchingTo = NULL );
+	virtual void	WeaponReset( void );
 	virtual void	UpdateOnRemove( void );
 
 	bool	IsCarryingPickup( void ) const { return m_bCarrying; }
