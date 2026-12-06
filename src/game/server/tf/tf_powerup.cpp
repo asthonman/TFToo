@@ -39,6 +39,12 @@ BEGIN_DATADESC( CTFPowerup )
 	DEFINE_INPUTFUNC( FIELD_VOID, "Disable", InputDisable ),
 	DEFINE_INPUTFUNC( FIELD_VOID, "Toggle", InputToggle ),
 
+	DEFINE_FIELD( m_hHeldOrigin, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_hCarrierCopy, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_bDogCarried, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bCopyClaimed, FIELD_BOOLEAN ),
+	DEFINE_THINKFUNC( DogDropExpireThink ),
+
 	// Outputs.
 
 END_DATADESC();
@@ -56,6 +62,8 @@ CTFPowerup::CTFPowerup()
 	m_bDisabled = false;
 	m_bRespawning = false;
 	m_bAutoMaterialize = true;
+	m_bDogCarried = false;
+	m_bCopyClaimed = false;
 
 	m_iszModel = NULL_STRING;
 
@@ -89,6 +97,10 @@ void CTFPowerup::Spawn( void )
 	m_bRespawning = false;
 
 	ResetSequence( LookupSequence("idle") );
+
+	// CItem::Spawn points touch at itself. Copies need our override so a
+	// player pickup can start the world pack's respawn.
+	SetTouch( &CTFPowerup::ItemTouch );
 }
 
 //-----------------------------------------------------------------------------
@@ -140,7 +152,7 @@ void CTFPowerup::Materialize_Internal( void )
 	}
 
 	m_bRespawning = false;
-	SetTouch( &CItem::ItemTouch );
+	SetTouch( &CTFPowerup::ItemTouch );
 }
 
 //-----------------------------------------------------------------------------
@@ -204,8 +216,128 @@ void CTFPowerup::DropSingleInstance( Vector &vecLaunchVel, CBaseCombatCharacter 
 	SetOwnerEntity( pThrower );
 	m_flThrowerTouchTime = gpGlobals->curtime + flThrowerTouchDelay;
 
-	// Remove ourselves after some time
-	SetContextThink( &CBaseEntity::SUB_Remove, gpGlobals->curtime + GetLifeTime(), "PowerupRemoveThink" );
+	// Guard dog drops last 10s. A copy of a world pickup also gives that
+	// spot back when the timer ends.
+	if ( m_bDogCarried || m_hHeldOrigin.Get() )
+	{
+		SetContextThink( &CTFPowerup::DogDropExpireThink, gpGlobals->curtime + 10.f, "DogDropExpire" );
+	}
+	else
+	{
+		SetContextThink( &CBaseEntity::SUB_Remove, gpGlobals->curtime + GetLifeTime(), "PowerupRemoveThink" );
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Hide a world pickup while the guard dog carries a copy of it.
+//-----------------------------------------------------------------------------
+void CTFPowerup::HoldForCopy( CTFPowerup *pCopy )
+{
+	m_hCarrierCopy = pCopy;
+	m_bRespawning = true;
+
+	SetTouch( NULL );
+	SetThink( NULL );
+	SetNextThink( TICK_NEVER_THINK );
+	SetContextThink( NULL, 0.f, "PowerupRemoveThink" );
+	SetContextThink( NULL, 0.f, "DogDropExpire" );
+
+	AddEffects( EF_NODRAW );
+	VPhysicsDestroyObject();
+	SetMoveType( MOVETYPE_NONE );
+	SetSolid( SOLID_NONE );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CTFPowerup::SetHeldOrigin( CTFPowerup *pOrigin )
+{
+	m_hHeldOrigin = pOrigin;
+	// Spawn can touch with CItem::ItemTouch before our override is installed.
+	// A removal in that window is a pickup, not a drop timeout.
+	m_bCopyClaimed = true;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Called when the guard dog (or its hook) takes this pickup.
+//-----------------------------------------------------------------------------
+void CTFPowerup::PrepareForCarry( void )
+{
+	m_bDogCarried = true;
+	m_bCopyClaimed = false;
+	SetThink( NULL );
+	SetNextThink( TICK_NEVER_THINK );
+	SetContextThink( NULL, 0.f, "PowerupRemoveThink" );
+	SetContextThink( NULL, 0.f, "DogDropExpire" );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CTFPowerup::ItemTouch( CBaseEntity *pOther )
+{
+	// Claim before the base touch, which UTIL_Remove's us on a successful
+	// pickup and runs UpdateOnRemove before returning.
+	if ( m_hHeldOrigin.Get() )
+		m_bCopyClaimed = true;
+
+	BaseClass::ItemTouch( pOther );
+
+	if ( !IsMarkedForDeletion() )
+		m_bCopyClaimed = false;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CTFPowerup::UpdateOnRemove( void )
+{
+	CTFPowerup *pOrigin = dynamic_cast< CTFPowerup * >( m_hHeldOrigin.Get() );
+	m_hHeldOrigin = NULL;
+	if ( pOrigin && !pOrigin->IsMarkedForDeletion() && pOrigin->m_hCarrierCopy.Get() == this )
+	{
+		if ( m_bCopyClaimed )
+			pOrigin->RespawnFromCarrier();
+		else
+			pOrigin->ReleaseHeldNow();
+	}
+
+	CTFPowerup *pCopy = dynamic_cast< CTFPowerup * >( m_hCarrierCopy.Get() );
+	m_hCarrierCopy = NULL;
+	if ( pCopy )
+		pCopy->m_hHeldOrigin = NULL;
+
+	BaseClass::UpdateOnRemove();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Dropped copy timed out. Removal puts the world pickup back.
+//-----------------------------------------------------------------------------
+void CTFPowerup::DogDropExpireThink( void )
+{
+	UTIL_Remove( this );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: World pickup returns immediately. Used when the dog's copy expires.
+//-----------------------------------------------------------------------------
+void CTFPowerup::ReleaseHeldNow( void )
+{
+	m_hCarrierCopy = NULL;
+	Respawn();
+	SetThink( NULL );
+	SetNextThink( TICK_NEVER_THINK );
+	Materialize_Internal();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Someone took the dog's copy. Start the usual respawn delay.
+//-----------------------------------------------------------------------------
+void CTFPowerup::RespawnFromCarrier( void )
+{
+	m_hCarrierCopy = NULL;
+	Respawn();
 }
 
 //-----------------------------------------------------------------------------
@@ -265,7 +397,7 @@ void CTFPowerup::SetDisabled( bool bDisabled )
 		{
             RemoveEffects( EF_NODRAW );
 		}
-		else if ( !m_bAutoMaterialize )
+		else if ( !m_bAutoMaterialize && !m_hCarrierCopy.Get() )
 		{
 			// We wait for a set-enabled to re-materialize if we were 
 			// set to not auto-materialize

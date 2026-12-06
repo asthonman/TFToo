@@ -1748,8 +1748,6 @@ void CTFProjectile_HelperHook::Grab( CTFPowerup *pPower )
 		const int iTeam = pPower->GetTeamNumber();
 		const string_t iszModel = pPower->GetModelName();
 
-		pPower->Respawn();
-
 		pTake = dynamic_cast< CTFPowerup * >( CreateEntityByName( pszClass ) );
 		if ( !pTake )
 			return;
@@ -1758,14 +1756,21 @@ void CTFProjectile_HelperHook::Grab( CTFPowerup *pPower )
 		pTake->SetAbsAngles( ang );
 		pTake->ChangeTeam( iTeam );
 		pTake->AddSpawnFlags( SF_NORESPAWN );
+
+		// Hide the world pickup before the copy can be touched. A pickup
+		// during spawn starts the normal respawn; a failed spawn puts it back.
+		pTake->SetHeldOrigin( pPower );
+		pPower->HoldForCopy( pTake );
 		DispatchSpawn( pTake );
+		if ( pTake->IsMarkedForDeletion() )
+			return;
+
 		if ( iszModel != NULL_STRING )
 			pTake->SetModel( STRING( iszModel ) );
 		pTake->m_nSkin = nSkin;
 	}
 
-	pTake->SetThink( NULL );
-	pTake->SetContextThink( NULL, gpGlobals->curtime, "PowerupRemoveThink" );
+	pTake->PrepareForCarry();
 	pTake->SetParent( this );
 	pTake->SetLocalOrigin( vec3_origin );
 	pTake->SetLocalAngles( vec3_angle );

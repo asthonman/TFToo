@@ -48,6 +48,11 @@ public:
 
 	void			DropSingleInstance( Vector &vecLaunchVel, CBaseCombatCharacter *pThrower, float flThrowerTouchDelay, float flResetTime = 0.1f );
 
+	// World pickup stays gone while the guard dog carries a copy of it.
+	void			HoldForCopy( CTFPowerup *pCopy );
+	void			SetHeldOrigin( CTFPowerup *pOrigin );
+	void			PrepareForCarry( void );
+
 	bool			IsDisabled( void );
 	void			SetDisabled( bool bDisabled );
 
@@ -66,17 +71,29 @@ public:
 	virtual bool	ItemCanBeTouchedByPlayer( CBasePlayer *pPlayer );
 
 	virtual float	GetLifeTime() { return TF_POWERUP_LIFETIME; }
+
+	virtual void	ItemTouch( CBaseEntity *pOther );
+	virtual void	UpdateOnRemove( void );
+
 protected:
 	void			Materialize_Internal( void );
+	void			DogDropExpireThink( void );
+	void			ReleaseHeldNow( void );
+	void			RespawnFromCarrier( void );
 
 	bool			m_bDisabled;
 	bool			m_bRespawning;
 	bool			m_bThrownSingleInstance;
 	bool			m_bAutoMaterialize;
+	bool			m_bDogCarried;
+	bool			m_bCopyClaimed;
 
 	string_t		m_iszModel;
 
 	float			m_flThrowerTouchTime;
+
+	EHANDLE			m_hHeldOrigin;
+	EHANDLE			m_hCarrierCopy;
 
 	DECLARE_DATADESC();
 };
