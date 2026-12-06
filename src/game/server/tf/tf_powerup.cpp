@@ -43,6 +43,7 @@ BEGIN_DATADESC( CTFPowerup )
 	DEFINE_FIELD( m_hCarrierCopy, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_bDogCarried, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bCopyClaimed, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flCarryTimeLeft, FIELD_FLOAT ),
 	DEFINE_THINKFUNC( DogDropExpireThink ),
 
 	// Outputs.
@@ -69,6 +70,7 @@ CTFPowerup::CTFPowerup()
 	m_iszModel = NULL_STRING;
 
 	m_flThrowerTouchTime = -1;
+	m_flCarryTimeLeft = -1.f;
 
 	UseClientSideAnimation();
 }
@@ -217,11 +219,17 @@ void CTFPowerup::DropSingleInstance( Vector &vecLaunchVel, CBaseCombatCharacter 
 	SetOwnerEntity( pThrower );
 	m_flThrowerTouchTime = gpGlobals->curtime + flThrowerTouchDelay;
 
-	// Guard dog drops last 10s. A copy of a world pickup also gives that
-	// spot back when the timer ends.
+	// Guard dog drops of a world copy last 10s. A lunchbox (or a copy
+	// already counting down) keeps the time it had when it was grabbed.
 	if ( m_bDogCarried || m_hHeldOrigin.Get() )
 	{
-		SetContextThink( &CTFPowerup::DogDropExpireThink, gpGlobals->curtime + 10.f, "DogDropExpire" );
+		float flDelay = 10.f;
+		if ( m_flCarryTimeLeft >= 0.f )
+		{
+			flDelay = m_flCarryTimeLeft;
+			m_flCarryTimeLeft = -1.f;
+		}
+		SetContextThink( &CTFPowerup::DogDropExpireThink, gpGlobals->curtime + flDelay, "DogDropExpire" );
 	}
 	else
 	{
@@ -283,12 +291,31 @@ bool CTFPowerup::RespawnsAtOrigin( void ) const
 //-----------------------------------------------------------------------------
 void CTFPowerup::PrepareForCarry( void )
 {
+	// Freeze whatever vanish timer is already running. It does not tick
+	// while carried, and dropping does not start it over.
+	float flLeft = -1.f;
+	const char *pszTimers[] = { "PowerupRemoveThink", "DogDropExpire" };
+	for ( int i = 0; i < ARRAYSIZE( pszTimers ); i++ )
+	{
+		float flNext = GetNextThink( pszTimers[i] );
+		if ( flNext == TICK_NEVER_THINK || flNext <= 0.f )
+			continue;
+
+		float flRem = flNext - gpGlobals->curtime;
+		if ( flRem < 0.f )
+			flRem = 0.f;
+		if ( flLeft < 0.f || flRem < flLeft )
+			flLeft = flRem;
+	}
+	if ( flLeft >= 0.f )
+		m_flCarryTimeLeft = flLeft;
+
 	m_bDogCarried = true;
 	m_bCopyClaimed = false;
 	SetThink( NULL );
 	SetNextThink( TICK_NEVER_THINK );
-	SetContextThink( NULL, 0.f, "PowerupRemoveThink" );
-	SetContextThink( NULL, 0.f, "DogDropExpire" );
+	SetContextThink( NULL, TICK_NEVER_THINK, "PowerupRemoveThink" );
+	SetContextThink( NULL, TICK_NEVER_THINK, "DogDropExpire" );
 }
 
 //-----------------------------------------------------------------------------

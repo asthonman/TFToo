@@ -94,6 +94,8 @@ protected:
 	string_t		m_iszModel;
 
 	float			m_flThrowerTouchTime;
+	// Seconds left on a vanish timer, frozen while the dog carries it. -1 if none.
+	float			m_flCarryTimeLeft;
 
 	EHANDLE			m_hHeldOrigin;
 	EHANDLE			m_hCarrierCopy;
