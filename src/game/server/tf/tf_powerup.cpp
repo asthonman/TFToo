@@ -62,6 +62,7 @@ CTFPowerup::CTFPowerup()
 	m_bDisabled = false;
 	m_bRespawning = false;
 	m_bAutoMaterialize = true;
+	m_bThrownSingleInstance = false;
 	m_bDogCarried = false;
 	m_bCopyClaimed = false;
 
@@ -260,6 +261,24 @@ void CTFPowerup::SetHeldOrigin( CTFPowerup *pOrigin )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: Map packs that pop back in after their respawn timer. Thrown
+// lunchboxes and packs that only vanish (AutoMaterialize off) are not these.
+//-----------------------------------------------------------------------------
+bool CTFPowerup::RespawnsAtOrigin( void ) const
+{
+	if ( m_bThrownSingleInstance )
+		return false;
+
+	if ( !m_bAutoMaterialize )
+		return false;
+
+	if ( HasSpawnFlags( SF_NORESPAWN ) )
+		return false;
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Called when the guard dog (or its hook) takes this pickup.
 //-----------------------------------------------------------------------------
 void CTFPowerup::PrepareForCarry( void )
@@ -325,6 +344,15 @@ void CTFPowerup::DogDropExpireThink( void )
 void CTFPowerup::ReleaseHeldNow( void )
 {
 	m_hCarrierCopy = NULL;
+
+	// Lunchboxes, death-dropped spells, and packs that do not materialize
+	// again just disappear. Don't send them home.
+	if ( !RespawnsAtOrigin() )
+	{
+		UTIL_Remove( this );
+		return;
+	}
+
 	Respawn();
 	SetThink( NULL );
 	SetNextThink( TICK_NEVER_THINK );

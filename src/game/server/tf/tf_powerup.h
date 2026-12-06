@@ -49,9 +49,12 @@ public:
 	void			DropSingleInstance( Vector &vecLaunchVel, CBaseCombatCharacter *pThrower, float flThrowerTouchDelay, float flResetTime = 0.1f );
 
 	// World pickup stays gone while the guard dog carries a copy of it.
+	// Only packs that reappear on their own get a copy. Lunchboxes and
+	// pickups with AutoMaterialize off just vanish when the drop timer ends.
 	void			HoldForCopy( CTFPowerup *pCopy );
 	void			SetHeldOrigin( CTFPowerup *pOrigin );
 	void			PrepareForCarry( void );
+	bool			RespawnsAtOrigin( void ) const;
 
 	bool			IsDisabled( void );
 	void			SetDisabled( bool bDisabled );

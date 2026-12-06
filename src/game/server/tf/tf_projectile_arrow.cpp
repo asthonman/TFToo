@@ -1739,7 +1739,7 @@ void CTFProjectile_HelperHook::Grab( CTFPowerup *pPower )
 		return;
 
 	CTFPowerup *pTake = pPower;
-	if ( g_pGameRules && g_pGameRules->ItemShouldRespawn( pPower ) == GR_ITEM_RESPAWN_YES )
+	if ( pPower->RespawnsAtOrigin() )
 	{
 		const char *pszClass = pPower->GetClassname();
 		const Vector org = pPower->GetAbsOrigin();
