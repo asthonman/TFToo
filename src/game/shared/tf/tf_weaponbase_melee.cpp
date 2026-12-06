@@ -1793,6 +1793,7 @@ CTFBrickSlamWeapon::CTFBrickSlamWeapon()
 #ifdef GAME_DLL
 	m_bSlamGroundSwingDone = false;
 	m_bSlamAerial = false;
+	m_flSlamPeakFall = 0.f;
 #endif
 }
 
@@ -1953,6 +1954,7 @@ void CTFBrickSlamWeapon::StartSlam( void )
 	m_hSlamVictims.RemoveAll();
 	m_bSlamGroundSwingDone = false;
 	m_bSlamAerial = !( pPlayer->GetFlags() & FL_ONGROUND ) && pPlayer->GetWaterLevel() < WL_Waist;
+	m_flSlamPeakFall = 0.f;
 #endif
 
 	pPlayer->DoAnimationEvent( PLAYERANIMEVENT_BRICK_SLAM, m_iSlamSequence );
@@ -2012,18 +2014,35 @@ void CTFBrickSlamWeapon::UpdateSlam( void )
 }
 
 #ifdef GAME_DLL
+extern ConVar tf_rocketpack_impact_push_min;
+extern ConVar tf_rocketpack_impact_push_max;
+
+static void BrickSlam_PushEnemies( CTFPlayer *pPlayer, float flFallVelocity )
+{
+	const float flPushAmount = RemapValClamped( flFallVelocity, 100.f, 1000.f, tf_rocketpack_impact_push_min.GetFloat(), tf_rocketpack_impact_push_max.GetFloat() );
+	const float flPushRadius = RemapValClamped( flFallVelocity, 100.f, 1000.f, 150.f, 220.f );
+	TFGameRules()->PushAllPlayersAway( pPlayer->GetAbsOrigin(), flPushRadius, flPushAmount, GetEnemyTeam( pPlayer->GetTeamNumber() ) );
+}
+
 void CTFBrickSlamWeapon::SlamDamage( void )
 {
 	CTFPlayer *pPlayer = GetTFPlayerOwner();
 	if ( !pPlayer || !pPlayer->IsAlive() )
 		return;
 
+	const bool bAirborne = !( pPlayer->GetFlags() & FL_ONGROUND ) && pPlayer->GetWaterLevel() < WL_Waist;
+	if ( bAirborne )
+	{
+		const float flFall = Max( pPlayer->m_Local.m_flFallVelocity, -pPlayer->GetAbsVelocity().z );
+		if ( flFall > m_flSlamPeakFall )
+			m_flSlamPeakFall = flFall;
+	}
+
 	// Nothing until smash_slow_start ends. Before this the box was tested
 	// from the first frame of the windup.
 	if ( !HasSlamImpacted() )
 		return;
 
-	const bool bAirborne = !( pPlayer->GetFlags() & FL_ONGROUND ) && pPlayer->GetWaterLevel() < WL_Waist;
 	if ( !bAirborne )
 	{
 		// Grounded, this is a killtaunt: one tick, then the box is gone.
@@ -2032,6 +2051,10 @@ void CTFBrickSlamWeapon::SlamDamage( void )
 		if ( m_bSlamGroundSwingDone )
 			return;
 		m_bSlamGroundSwingDone = true;
+
+		// Same enemy shove the thermal thruster used on landing. A swing
+		// that never left the ground stays at the low end of that range.
+		BrickSlam_PushEnemies( pPlayer, m_flSlamPeakFall );
 	}
 
 	float flScale = pPlayer->GetModelScale();

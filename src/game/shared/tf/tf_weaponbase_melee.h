@@ -264,6 +264,9 @@ private:
 	// Set if any frame of this swing was airborne, including the windup.
 	// The landing tick is on the ground, and that hit can still crit.
 	bool			m_bSlamAerial;
+	// Highest downward speed while this swing was still in the air.
+	// Landing clears fall velocity before the weapon's post frame.
+	float			m_flSlamPeakFall;
 #endif
 
 	CNetworkVar( bool, m_bSlamming );

@@ -10338,7 +10338,6 @@ int CTFPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 			CALL_ATTRIB_HOOK_INT( iImpactPushback, falling_impact_radius_pushback );
 			if ( iImpactPushback )
 			{
-				float flPushAmount = RemapValClamped( flOriginalVelocity, 100.f, 1000.f, tf_rocketpack_impact_push_min.GetFloat(), tf_rocketpack_impact_push_max.GetFloat() );
 				float flPushRadius = RemapValClamped( flOriginalVelocity, 100.f, 1000.f, 150.f, 220.f );
 			
 				// Stun, too?
@@ -10349,8 +10348,6 @@ int CTFPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 					float flStunTime = RemapValClamped( flOriginalVelocity, 100.f, 1000.f, 1.5f, 3.f );
 					m_Shared.ApplyRocketPackStun( ( bHitEnemy ) ? 5.f : flStunTime );
 				}
-				
-				TFGameRules()->PushAllPlayersAway( GetAbsOrigin(), flPushRadius, flPushAmount, GetEnemyTeam( GetTeamNumber() ) );
 
 				m_Local.m_flFallVelocity = 0.f;
 
