@@ -4720,6 +4720,14 @@ void CPaintSphere::Paint( void )
 	}
 }
 
+void CPaintSphere::InputPaint( inputdata_t &inputdata )
+{
+	(void)inputdata;
+	Paint();
+}
+
+#endif // GAME_DLL
+
 #ifdef CLIENT_DLL
 struct ClientGelIce_t
 {
@@ -4919,12 +4927,3 @@ void TFPaint_ClientCoatTick( CBaseEntity *pEnt, IRagdoll *pRagdoll, const CGameT
 	}
 }
 #endif
-
-
-void CPaintSphere::InputPaint( inputdata_t &inputdata )
-{
-	(void)inputdata;
-	Paint();
-}
-
-#endif // GAME_DLL
