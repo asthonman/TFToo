@@ -18,6 +18,8 @@
 #include "pbr_ps30.inc"
 #include "pbr_vs20.inc"
 #include "pbr_ps20b.inc"
+#include "pbr_decal_vs30.inc"
+#include "pbr_decal_vs20.inc"
 
 // Defining samplers
 const Sampler_t SAMPLER_BASETEXTURE = SHADER_SAMPLER0;
@@ -174,6 +176,10 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
     // Initializing parameters
     SHADER_INIT_PARAMS()
     {
+        // Puddles are dynamic overlays, not studio models. $model would ask for
+        // a compressed skinned vertex format that mesh does not have.
+        if ( IS_FLAG_SET( MATERIAL_VAR_DECAL ) )
+            CLEAR_FLAGS( MATERIAL_VAR_MODEL );
         // Fallback for changed parameter
         if (params[NORMALTEXTURE]->IsDefined())
             params[BUMPMAP]->SetStringValue(params[NORMALTEXTURE]->GetStringValue());
@@ -297,7 +303,12 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
             LoadTexture(info.bumpStretchTexture);
         }
 
-        if (IS_FLAG_SET(MATERIAL_VAR_MODEL)) // Set material var2 flags specific to models
+        if (IS_FLAG_SET(MATERIAL_VAR_DECAL))
+        {
+            // Same mesh as the gel quads. Lighting is the envmap, not a lightmap
+            // and not the model light cache.
+        }
+        else if (IS_FLAG_SET(MATERIAL_VAR_MODEL)) // Set material var2 flags specific to models
         {
             SET_FLAGS2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING);             // Required for skinning
             SET_FLAGS2(MATERIAL_VAR2_DIFFUSE_BUMPMAPPED_MODEL);         // Required for dynamic lighting
@@ -319,6 +330,10 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
     // Drawing the shader
     SHADER_DRAW
     {
+        // Flashlight is a second additive pass. The overlay is already blended.
+        if ( IS_FLAG_SET( MATERIAL_VAR_DECAL ) && UsingFlashlight( params ) )
+            return;
+
         PBR_Vars_t info;
         SetupVars(info);
 
@@ -329,18 +344,20 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
         bool bHasEmissionTexture = (info.emissionTexture != -1) && params[info.emissionTexture]->IsTexture();
         bool bHasEnvTexture = (info.envMap != -1) && params[info.envMap]->IsTexture();
         bool bIsAlphaTested = IS_FLAG_SET(MATERIAL_VAR_ALPHATEST) != 0;
-        bool bHasFlashlight = UsingFlashlight(params);
+        bool bDecal = IS_FLAG_SET(MATERIAL_VAR_DECAL) != 0;
+        bool bHasFlashlight = !bDecal && UsingFlashlight(params);
         bool bHasColor = (info.baseColor != -1) && params[info.baseColor]->IsDefined();
         // dxlevel 90 and ToGL (92) report no SM3. ps30 is unchanged when this is true.
         const bool bSM30 = g_pHardwareConfig->SupportsShaderModel_3_0();
-        bool bLightMapped = !IS_FLAG_SET(MATERIAL_VAR_MODEL);
-        bool bUseEnvAmbient = (info.useEnvAmbient != -1) && (params[info.useEnvAmbient]->GetIntValue() == 1);
-        bool bHasSpecularTexture = (info.specularTexture != -1) && params[info.specularTexture]->IsTexture();
-        bool bThicknessTexture = !bLightMapped && (info.thicknessTexture != -1) && params[info.thicknessTexture]->IsTexture();
+        bool bLightMapped = !bDecal && !IS_FLAG_SET(MATERIAL_VAR_MODEL);
+        // Overlays have no baked lighting. The cubemap is the ambient.
+        bool bUseEnvAmbient = bDecal || ((info.useEnvAmbient != -1) && (params[info.useEnvAmbient]->GetIntValue() == 1));
+        bool bHasSpecularTexture = !bDecal && (info.specularTexture != -1) && params[info.specularTexture]->IsTexture();
+        bool bThicknessTexture = !bDecal && !bLightMapped && (info.thicknessTexture != -1) && params[info.thicknessTexture]->IsTexture();
         // Can't have lightwarp and SSS together
-        bool bLightwarpTexture = !bThicknessTexture && (info.lightwarpTexture != -1) && params[info.lightwarpTexture]->IsTexture();
+        bool bLightwarpTexture = !bDecal && !bThicknessTexture && (info.lightwarpTexture != -1) && params[info.lightwarpTexture]->IsTexture();
         // Only supported on models
-        bool bWrinkleMapping = !bLightMapped && (info.compressTexture != -1) && params[info.compressTexture]->IsDefined();
+        bool bWrinkleMapping = !bDecal && !bLightMapped && (info.compressTexture != -1) && params[info.compressTexture]->IsDefined();
 
         // Determining whether we're dealing with a fully opaque material
         BlendType_t nBlendType = EvaluateBlendRequirements(info.baseTexture, true);
@@ -360,6 +377,16 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
             {
                 pShaderShadow->EnableBlending(true);
                 pShaderShadow->BlendFunc(SHADER_BLEND_ONE, SHADER_BLEND_ONE); // Additive blending
+            }
+            else if (bDecal)
+            {
+                pShaderShadow->EnableDepthWrites(false);
+                pShaderShadow->EnableDepthTest(true);
+                pShaderShadow->EnableCulling(false);
+                pShaderShadow->EnableBlending(true);
+                pShaderShadow->BlendFunc(SHADER_BLEND_SRC_ALPHA, SHADER_BLEND_ONE_MINUS_SRC_ALPHA);
+                pShaderShadow->EnableAlphaWrites(false);
+                pShaderShadow->EnablePolyOffset(SHADER_POLYOFFSET_DECAL);
             }
             else
             {
@@ -436,7 +463,12 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
             // PS2b shaders and up write sRGB
             pShaderShadow->EnableSRGBWrite(true);
 
-            if (IS_FLAG_SET(MATERIAL_VAR_MODEL))
+            if (bDecal)
+            {
+                // Same mesh as PaintGel: position, normal, color, one UV, tangent.
+                pShaderShadow->VertexShaderVertexFormat( VERTEX_POSITION | VERTEX_NORMAL | VERTEX_COLOR, 1, NULL, 4 );
+            }
+            else if (IS_FLAG_SET(MATERIAL_VAR_MODEL))
             {
                 // Position, normal, vertex color (coverage), and compression.
                 unsigned int flags = VERTEX_POSITION | VERTEX_NORMAL | VERTEX_COLOR | VERTEX_FORMAT_COMPRESSED;
@@ -451,7 +483,7 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
         
             int useParallax = params[info.useParallax]->GetIntValue();
             // Parallax needs c27 and a 20-step loop. ps20b uses c27 for sheen.
-            if (!bSM30 || !mat_pbr_parallaxmap.GetBool() || bWrinkleMapping)
+            if (!bSM30 || !mat_pbr_parallaxmap.GetBool() || bWrinkleMapping || bDecal)
             {
                 useParallax = 0;
             }
@@ -461,10 +493,18 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
 
             if ( bSM30 )
             {
-                DECLARE_STATIC_VERTEX_SHADER(pbr_vs30);
-                SET_STATIC_VERTEX_SHADER_COMBO(WORLD_NORMAL, bWorldNormal);
-                SET_STATIC_VERTEX_SHADER_COMBO(LIGHTMAPPED, bLightMapped);
-                SET_STATIC_VERTEX_SHADER(pbr_vs30);
+                if ( bDecal )
+                {
+                    DECLARE_STATIC_VERTEX_SHADER(pbr_decal_vs30);
+                    SET_STATIC_VERTEX_SHADER(pbr_decal_vs30);
+                }
+                else
+                {
+                    DECLARE_STATIC_VERTEX_SHADER(pbr_vs30);
+                    SET_STATIC_VERTEX_SHADER_COMBO(WORLD_NORMAL, bWorldNormal);
+                    SET_STATIC_VERTEX_SHADER_COMBO(LIGHTMAPPED, bLightMapped);
+                    SET_STATIC_VERTEX_SHADER(pbr_vs30);
+                }
 
                 DECLARE_STATIC_PIXEL_SHADER(pbr_ps30);
                 SET_STATIC_PIXEL_SHADER_COMBO(FLASHLIGHT, bHasFlashlight);
@@ -482,10 +522,18 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
             }
             else
             {
-                DECLARE_STATIC_VERTEX_SHADER(pbr_vs20);
-                SET_STATIC_VERTEX_SHADER_COMBO(WORLD_NORMAL, bWorldNormal);
-                SET_STATIC_VERTEX_SHADER_COMBO(LIGHTMAPPED, bLightMapped);
-                SET_STATIC_VERTEX_SHADER(pbr_vs20);
+                if ( bDecal )
+                {
+                    DECLARE_STATIC_VERTEX_SHADER(pbr_decal_vs20);
+                    SET_STATIC_VERTEX_SHADER(pbr_decal_vs20);
+                }
+                else
+                {
+                    DECLARE_STATIC_VERTEX_SHADER(pbr_vs20);
+                    SET_STATIC_VERTEX_SHADER_COMBO(WORLD_NORMAL, bWorldNormal);
+                    SET_STATIC_VERTEX_SHADER_COMBO(LIGHTMAPPED, bLightMapped);
+                    SET_STATIC_VERTEX_SHADER(pbr_vs20);
+                }
 
                 DECLARE_STATIC_PIXEL_SHADER(pbr_ps20b);
                 SET_STATIC_PIXEL_SHADER_COMBO(FLASHLIGHT, bHasFlashlight);
@@ -503,13 +551,16 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
             }
 
             // Setting up fog
-            if (bHasFlashlight)
+            if (bDecal)
+                pShaderShadow->FogMode( SHADER_FOGMODE_DISABLED );
+            else if (bHasFlashlight)
                 FogToBlack();
             else
                 DefaultFog(); // I think this is correct
 
             // HACK HACK HACK - enable alpha writes all the time so that we have them for underwater stuff
-            pShaderShadow->EnableAlphaWrites(bFullyOpaque);
+            if (!bDecal)
+                pShaderShadow->EnableAlphaWrites(bFullyOpaque);
         }
         else // Not snapshotting -- begin dynamic state
         {
@@ -687,17 +738,26 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
                 s_pShaderAPI->BindStandardTexture(SAMPLER_LIGHTMAP, TEXTURE_LIGHTMAP);
 
             // Setting up dynamic vertex shader
+            int nDynamicLights = bDecal ? 0 : lightState.m_nNumLights;
             if ( bSM30 )
             {
-                DECLARE_DYNAMIC_VERTEX_SHADER(pbr_vs30);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(DOWATERFOG, fogIndex);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(SKINNING, numBones > 0);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(COMPRESSED_VERTS, (int)vertexCompression);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(NUM_LIGHTS, lightState.m_nNumLights);
-                SET_DYNAMIC_VERTEX_SHADER(pbr_vs30);
+                if ( bDecal )
+                {
+                    DECLARE_DYNAMIC_VERTEX_SHADER(pbr_decal_vs30);
+                    SET_DYNAMIC_VERTEX_SHADER(pbr_decal_vs30);
+                }
+                else
+                {
+                    DECLARE_DYNAMIC_VERTEX_SHADER(pbr_vs30);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(DOWATERFOG, fogIndex);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(SKINNING, numBones > 0);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(COMPRESSED_VERTS, (int)vertexCompression);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(NUM_LIGHTS, nDynamicLights);
+                    SET_DYNAMIC_VERTEX_SHADER(pbr_vs30);
+                }
 
                 DECLARE_DYNAMIC_PIXEL_SHADER(pbr_ps30);
-                SET_DYNAMIC_PIXEL_SHADER_COMBO(NUM_LIGHTS, lightState.m_nNumLights);
+                SET_DYNAMIC_PIXEL_SHADER_COMBO(NUM_LIGHTS, nDynamicLights);
                 SET_DYNAMIC_PIXEL_SHADER_COMBO(WRITEWATERFOGTODESTALPHA, bWriteWaterFogToAlpha);
                 SET_DYNAMIC_PIXEL_SHADER_COMBO(WRITE_DEPTH_TO_DESTALPHA, bWriteDepthToAlpha);
                 SET_DYNAMIC_PIXEL_SHADER_COMBO(PIXELFOGTYPE, pShaderAPI->GetPixelFogCombo());
@@ -707,15 +767,23 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
             }
             else
             {
-                DECLARE_DYNAMIC_VERTEX_SHADER(pbr_vs20);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(DOWATERFOG, fogIndex);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(SKINNING, numBones > 0);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(COMPRESSED_VERTS, (int)vertexCompression);
-                SET_DYNAMIC_VERTEX_SHADER_COMBO(NUM_LIGHTS, lightState.m_nNumLights);
-                SET_DYNAMIC_VERTEX_SHADER(pbr_vs20);
+                if ( bDecal )
+                {
+                    DECLARE_DYNAMIC_VERTEX_SHADER(pbr_decal_vs20);
+                    SET_DYNAMIC_VERTEX_SHADER(pbr_decal_vs20);
+                }
+                else
+                {
+                    DECLARE_DYNAMIC_VERTEX_SHADER(pbr_vs20);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(DOWATERFOG, fogIndex);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(SKINNING, numBones > 0);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(COMPRESSED_VERTS, (int)vertexCompression);
+                    SET_DYNAMIC_VERTEX_SHADER_COMBO(NUM_LIGHTS, nDynamicLights);
+                    SET_DYNAMIC_VERTEX_SHADER(pbr_vs20);
+                }
 
                 DECLARE_DYNAMIC_PIXEL_SHADER(pbr_ps20b);
-                SET_DYNAMIC_PIXEL_SHADER_COMBO(NUM_LIGHTS, lightState.m_nNumLights);
+                SET_DYNAMIC_PIXEL_SHADER_COMBO(NUM_LIGHTS, nDynamicLights);
                 SET_DYNAMIC_PIXEL_SHADER_COMBO(WRITEWATERFOGTODESTALPHA, bWriteWaterFogToAlpha);
                 SET_DYNAMIC_PIXEL_SHADER_COMBO(WRITE_DEPTH_TO_DESTALPHA, bWriteDepthToAlpha);
                 SET_DYNAMIC_PIXEL_SHADER_COMBO(PIXELFOGTYPE, pShaderAPI->GetPixelFogCombo());

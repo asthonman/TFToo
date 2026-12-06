@@ -24,5 +24,6 @@ vertexlitgeneric2_skin_ps20b.fxc
 
 pbr_vs20.fxc
 pbr_ps20b.fxc
+pbr_decal_vs20.fxc
 paintgel_vs20.fxc
 paintgel_ps20b.fxc

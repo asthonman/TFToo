@@ -1,8 +1,8 @@
 // Nitric fluid, RED. Gasoline thin-film over a dark gas-green body.
 // Colors are the gas passer cloud: body green, then the two Color Fade targets.
+// Drawn as a dynamic overlay, same vertex layout as the other puddles. Not a model.
 "PBR"
 {
-	"$model"			"1"
 	"$basetexture"		"paint/prop_paint"
 	"$color"			"[0.098 0.471 0.098]"
 	"$bumpmap"			"paint/prop_paint_normal"

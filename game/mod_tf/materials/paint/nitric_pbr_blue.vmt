@@ -1,7 +1,7 @@
 // Nitric fluid, BLU. Same gas-green body, blue Color Fade pair.
+// Drawn as a dynamic overlay, same vertex layout as the other puddles. Not a model.
 "PBR"
 {
-	"$model"			"1"
 	"$basetexture"		"paint/prop_paint"
 	"$color"			"[0.098 0.471 0.098]"
 	"$bumpmap"			"paint/prop_paint_normal"

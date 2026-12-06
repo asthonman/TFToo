@@ -1,0 +1,2 @@
+// vs_2_0 build of the puddle overlay. The 20b compile rewrites a vs target to vs20.
+#include "pbr_decal_vs30.fxc"

@@ -174,9 +174,25 @@ float4 main(PS_INPUT i) : COLOR
 
     float3 surfNormal = normalize(i.worldNormal);
     float3 surfTangent;
-    float3 surfBase; 
+    float3 surfBase;
     float flipSign;
-    float3x3 normalBasis = compute_tangent_frame(surfNormal, i.worldPos, i.baseTexCoord , surfTangent, surfBase, flipSign);
+    float3x3 normalBasis;
+    // Decal VS writes a real tangent here. Lightmapped brushes use this
+    // interpolator for the lightmap, and models leave it at zero.
+#if !LIGHTMAPPED
+    float3 vertT = i.lightmapTexCoord1And2.xyz;
+    if ( dot( vertT, vertT ) > 0.5f )
+    {
+        surfTangent = normalize( vertT );
+        flipSign = i.lightmapTexCoord1And2.w;
+        surfBase = cross( surfNormal, surfTangent ) * flipSign;
+        normalBasis = float3x3( surfTangent, surfBase, surfNormal );
+    }
+    else
+#endif
+    {
+        normalBasis = compute_tangent_frame(surfNormal, i.worldPos, i.baseTexCoord , surfTangent, surfBase, flipSign);
+    }
 
 #if PARALLAXOCCLUSION && !defined( SHADER_MODEL_PS_2_B )
     float3 outgoingLightRay = g_EyePos.xyz - i.worldPos;
