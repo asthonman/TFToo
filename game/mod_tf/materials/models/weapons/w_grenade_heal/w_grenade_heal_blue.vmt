@@ -1,5 +1,10 @@
-"VertexLitGeneric"
+"VertexLitGeneric2"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
 	"$baseTexture" "models\weapons\w_grenade_heal/w_grenade_heal_blue"
 	"$selfillum" "1"
 
@@ -9,4 +14,15 @@
 	"$phongboost" "2"	
 	"$lightwarptexture" "models\lightwarps\weapon_lightwarp"
 	"$phongfresnelranges" "[0.5 0.75 1]"
+	"Proxies"
+	{
+		"GelCoatAlpha"
+		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
+		}
+	}
 }

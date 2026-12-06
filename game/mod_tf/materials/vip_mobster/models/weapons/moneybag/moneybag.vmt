@@ -1,5 +1,10 @@
-"VertexLitGeneric"
+"VertexLitGeneric2"
 {
+	"$detail2" "paint/prop_paint"
+	"$detailScale2" "1"
+	"$detailblendmode2" "2"
+	"$detailtint2" "[ 0 0 0 ]"
+	"$detailblendfactor2" "0"
   "$basetexture"            "vip_mobster/models/weapons/moneybag/moneybag_diffuse"
   "$bumpmap"                "vip_mobster/models/weapons/moneybag/moneybag_normal"
   "$phongexponenttexture"   "vip_mobster/models/weapons/moneybag/moneybag_exponent"
@@ -31,6 +36,14 @@
 
   "Proxies"
   {
+		"GelCoatAlpha"
+		{
+			"resultVar" "$detailblendfactor2"
+		}
+		"GelCoatTint"
+		{
+			"resultVar" "$detailtint2"
+		}
     "AnimatedWeaponSheen"
     {
       "animatedtexturevar"          "$sheenmapmask"

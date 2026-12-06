@@ -7,8 +7,10 @@
 class vertexlitgeneric2_skin_vs20_Static_Index
 {
 	unsigned int m_nUSE_STATIC_CONTROL_FLOW : 2;
+	unsigned int m_nTANGENTSPACE : 2;
 #ifdef _DEBUG
 	bool m_bUSE_STATIC_CONTROL_FLOW : 1;
+	bool m_bTANGENTSPACE : 1;
 #endif	// _DEBUG
 public:
 	void SetUSE_STATIC_CONTROL_FLOW( int i )
@@ -20,22 +22,33 @@ public:
 #endif	// _DEBUG
 	}
 
+	void SetTANGENTSPACE( int i )
+	{
+		Assert( i >= 0 && i <= 1 );
+		m_nTANGENTSPACE = i;
+#ifdef _DEBUG
+		m_bTANGENTSPACE = true;
+#endif	// _DEBUG
+	}
+
 	vertexlitgeneric2_skin_vs20_Static_Index(  )
 	{
 		m_nUSE_STATIC_CONTROL_FLOW = 0;
+		m_nTANGENTSPACE = 0;
 #ifdef _DEBUG
 		m_bUSE_STATIC_CONTROL_FLOW = false;
+		m_bTANGENTSPACE = false;
 #endif	// _DEBUG
 	}
 
 	int GetIndex() const
 	{
-		Assert( m_bUSE_STATIC_CONTROL_FLOW );
-		return ( 48 * m_nUSE_STATIC_CONTROL_FLOW ) + 0;
+		Assert( m_bUSE_STATIC_CONTROL_FLOW && m_bTANGENTSPACE );
+		return ( 48 * m_nUSE_STATIC_CONTROL_FLOW ) + ( 96 * m_nTANGENTSPACE ) + 0;
 	}
 };
 
-#define shaderStaticTest_vertexlitgeneric2_skin_vs20 vsh_forgot_to_set_static_USE_STATIC_CONTROL_FLOW
+#define shaderStaticTest_vertexlitgeneric2_skin_vs20 vsh_forgot_to_set_static_USE_STATIC_CONTROL_FLOW + vsh_forgot_to_set_static_TANGENTSPACE
 
 
 class vertexlitgeneric2_skin_vs20_Dynamic_Index

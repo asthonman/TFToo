@@ -369,10 +369,15 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			}
 		}
 		
-		// Studio meshes always have a normal. Compressed model verts pack it into
-		// that element, so a phong material with no bump map still has to ask
-		// for VERTEX_NORMAL or the mesh is skipped.
-		unsigned int flags = VERTEX_POSITION | VERTEX_NORMAL;
+		// A normal and a tangent are only stored for a bump map. Declaring either
+		// on a phong material with no bump (bottle001) is not a subset of that
+		// mesh, so IsValidVertexFormat skips the draw. TANGENTSPACE 0 makes the
+		// vertex shader stop reading the missing tangent.
+		unsigned int flags = VERTEX_POSITION;
+		if( bHasBump )
+		{
+			flags |= VERTEX_NORMAL;
+		}
 
 		int userDataSize = 0;
 
@@ -409,12 +414,14 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 			pShaderShadow->EnableTexture( SHADER_SAMPLER5, true );	// Noise map
 			pShaderShadow->EnableTexture( SHADER_SAMPLER6, true );	// Flashlight cookie
 			pShaderShadow->EnableSRGBRead( SHADER_SAMPLER6, true );
-			userDataSize = 4; // tangent S
+			// Do not request a tangent here. This snapshot is unioned into the
+			// material format, and a phong material with no bump has no userdata.
 		}
 
-		// Always enable, since flat normal will be bound
+		// Flat normal map is bound even when there is no bump. Tangents are not.
 		pShaderShadow->EnableTexture( SHADER_SAMPLER3, true );		// Normal map
-		userDataSize = 4; // tangent S
+		if ( bHasBump )
+			userDataSize = 4;
 		pShaderShadow->EnableTexture( SHADER_SAMPLER5, true );		// Normalizing cube map
 
 		if ( bHasBaseTextureWrinkle || bHasBumpWrinkle )
@@ -476,6 +483,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 
 			DECLARE_STATIC_VERTEX_SHADER( vertexlitgeneric2_skin_vs20 );
 			SET_STATIC_VERTEX_SHADER_COMBO( USE_STATIC_CONTROL_FLOW, bUseStaticControlFlow );
+			SET_STATIC_VERTEX_SHADER_COMBO( TANGENTSPACE, bHasBump ? 1 : 0 );
 			SET_STATIC_VERTEX_SHADER( vertexlitgeneric2_skin_vs20 );
 
 			// Assume we're only going to get in here if we support 2b
@@ -505,6 +513,7 @@ void DrawSkin_DX9_Internal( CBaseVSShader *pShader, IMaterialVar** params, IShad
 
 			DECLARE_STATIC_VERTEX_SHADER( vertexlitgeneric2_skin_vs30 );
 			SET_STATIC_VERTEX_SHADER_COMBO( DECAL, bIsDecal );
+			SET_STATIC_VERTEX_SHADER_COMBO( TANGENTSPACE, bHasBump ? 1 : 0 );
 			SET_STATIC_VERTEX_SHADER( vertexlitgeneric2_skin_vs30 );
 
 			DECLARE_STATIC_PIXEL_SHADER( vertexlitgeneric2_skin_ps30 );

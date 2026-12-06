@@ -622,7 +622,10 @@ static void DrawVertexLitGeneric_DX9_Internal( CBaseVSShader *pShader, IMaterial
 				pShaderShadow->EnableTexture( SHADER_SAMPLER6, true );	// Noise map
 				pShaderShadow->EnableTexture( SHADER_SAMPLER7, true );	// Flashlight cookie
 				pShaderShadow->EnableSRGBRead( SHADER_SAMPLER7, true );
-				userDataSize = 4; // tangent S
+				// Tangents are not requested here. The flashlight snapshot is
+				// unioned into the material format, and a non-bump mesh does
+				// not carry userdata. The bump / diffuse-warp block below
+				// requests them when the vertex shader actually reads them.
 			}
 
 			if ( bHasDetailTexture )

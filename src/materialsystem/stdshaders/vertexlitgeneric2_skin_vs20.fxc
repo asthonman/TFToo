@@ -2,6 +2,7 @@
 
 //  STATIC: "DECAL"						"0..1" [vs30]
 //  STATIC: "USE_STATIC_CONTROL_FLOW"	"0..1" [vs20]
+//  STATIC: "TANGENTSPACE"				"0..1"
 
 //  DYNAMIC: "COMPRESSED_VERTS"			"0..1"
 //	DYNAMIC: "DOWATERFOG"				"0..1"
@@ -90,7 +91,16 @@ VS_OUTPUT main( const VS_INPUT v )
 	float4 vPosition = v.vPos;
 	float3 vNormal;
 	float4 vTangent;
+#if TANGENTSPACE
 	DecompressVertex_NormalTangent( v.vNormal, v.vUserData, vNormal, vTangent );
+#else
+	// No bump, so the mesh has no tangent element. A flat normal map is (0,0,1);
+	// any orthonormal basis around the geometric normal is enough, and it must
+	// not be zero or the later normalize() writes NaNs.
+	DecompressVertex_Normal( v.vNormal, vNormal );
+	float3 vUp = ( abs( vNormal.z ) < 0.9f ) ? float3( 0.0f, 0.0f, 1.0f ) : float3( 1.0f, 0.0f, 0.0f );
+	vTangent = float4( normalize( cross( vUp, vNormal ) ), 1.0f );
+#endif
 
 #if !defined( SHADER_MODEL_VS_3_0 ) || !MORPHING
 	ApplyMorph( v.vPosFlex, v.vNormalFlex.xyz, 

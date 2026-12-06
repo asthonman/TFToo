@@ -6,8 +6,10 @@
 class vertexlitgeneric2_skin_vs30_Static_Index
 {
 	unsigned int m_nDECAL : 2;
+	unsigned int m_nTANGENTSPACE : 2;
 #ifdef _DEBUG
 	bool m_bDECAL : 1;
+	bool m_bTANGENTSPACE : 1;
 #endif	// _DEBUG
 public:
 	void SetDECAL( int i )
@@ -19,22 +21,33 @@ public:
 #endif	// _DEBUG
 	}
 
+	void SetTANGENTSPACE( int i )
+	{
+		Assert( i >= 0 && i <= 1 );
+		m_nTANGENTSPACE = i;
+#ifdef _DEBUG
+		m_bTANGENTSPACE = true;
+#endif	// _DEBUG
+	}
+
 	vertexlitgeneric2_skin_vs30_Static_Index(  )
 	{
 		m_nDECAL = 0;
+		m_nTANGENTSPACE = 0;
 #ifdef _DEBUG
 		m_bDECAL = false;
+		m_bTANGENTSPACE = false;
 #endif	// _DEBUG
 	}
 
 	int GetIndex() const
 	{
-		Assert( m_bDECAL );
-		return ( 32 * m_nDECAL ) + 0;
+		Assert( m_bDECAL && m_bTANGENTSPACE );
+		return ( 32 * m_nDECAL ) + ( 64 * m_nTANGENTSPACE ) + 0;
 	}
 };
 
-#define shaderStaticTest_vertexlitgeneric2_skin_vs30 vsh_forgot_to_set_static_DECAL
+#define shaderStaticTest_vertexlitgeneric2_skin_vs30 vsh_forgot_to_set_static_DECAL + vsh_forgot_to_set_static_TANGENTSPACE
 
 
 class vertexlitgeneric2_skin_vs30_Dynamic_Index
