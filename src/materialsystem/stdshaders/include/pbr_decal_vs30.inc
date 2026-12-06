@@ -30,3 +30,4 @@ public:
 };
 
 #define shaderDynamicTest_pbr_decal_vs30 1
+
