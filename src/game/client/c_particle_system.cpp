@@ -248,6 +248,12 @@ void ParticleEffectCallback( const CEffectData &data )
 		{
 			pEffect->SetControlPoint( CUSTOM_COLOR_CP1, data.m_CustomColors.m_vecColor1 );
 			pEffect->SetControlPoint( CUSTOM_COLOR_CP2, data.m_CustomColors.m_vecColor2 );
+			// chemist_splash reads control point 2 as 0-255 RGB, same as the wrangler
+			// laser. The tempent quantizes color into 0-1, so scale it back.
+			if ( pszName && FStrEq( pszName, "chemist_splash" ) )
+			{
+				pEffect->SetControlPoint( 2, data.m_CustomColors.m_vecColor1 * 255.0f );
+			}
 		}
 
 		if ( data.m_bControlPoint1 )

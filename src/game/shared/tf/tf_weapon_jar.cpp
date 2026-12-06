@@ -284,6 +284,8 @@ void CTFProjectile_Jar::Precache()
 	PrecacheModel( TF_WEAPON_FESTIVE_PEEJAR_MODEL );
 	PrecacheModel( "models/weapons/c_models/c_breadmonster/c_breadmonster.mdl" );
 	PrecacheModel( TF_WEAPON_CHEMIST_VIAL_MODEL );
+	PrecacheParticleSystem( "chemist_splash" );
+	PrecacheParticleSystem( "chemist_drips" );
 
 	PrecacheScriptSound( TF_WEAPON_PEEJAR_EXPLODE_SOUND );
 	BaseClass::Precache();
@@ -542,8 +544,15 @@ void CTFProjectile_Jar::Explode( trace_t *pTrace, int bitsDamageType )
 	if ( m_nChemSlot >= 0 && m_nChemSlot < CHEM_TYPE_COUNT )
 	{
 		Vector normal = ( pTrace->fraction != 1.0f ) ? pTrace->plane.normal : Vector( 0, 0, 1 );
-		CPVSFilter particleFilter( GetAbsOrigin() );
-		TE_TFParticleEffect( particleFilter, 0.0f, GetImpactEffect(), GetAbsOrigin(), vec3_angle );
+		int r, g, b;
+		ChemFluidColor( m_nChemSlot, r, g, b );
+		te_tf_particle_effects_colors_t colors;
+		colors.m_vecColor1.Init( r * ( 1.f / 255.f ), g * ( 1.f / 255.f ), b * ( 1.f / 255.f ) );
+		colors.m_vecColor2 = colors.m_vecColor1;
+		CPVSFilter filter( GetAbsOrigin() );
+		// Client puts this 0-1 color on control point 2 as 0-255. chemist_splash
+		// remaps that point into the sprite tint, same as the wrangler laser.
+		TE_TFParticleEffectComplex( filter, 0.0f, "chemist_splash", GetAbsOrigin(), vec3_angle, &colors );
 		CBroadcastRecipientFilter soundFilter;
 		Vector vecOrigin = GetAbsOrigin();
 		EmitSound( soundFilter, entindex(), GetExplodeSound(), &vecOrigin );

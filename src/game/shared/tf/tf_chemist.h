@@ -111,6 +111,35 @@ inline const char *ChemIconVguiImage( int slot, bool bRed )
 	}
 }
 
+// Vial liquid, splash, and drips. 0-255, same order as CHEM_*.
+// Nitric matches the puddle (black). Neutralizer is white. Propulsion is the
+// orange gel, not grease. Salve is green. Putty is Australium gold.
+// Jarate is yellow. Milk is white. Lubricant matches the vial oil.
+inline void ChemFluidColor( int slot, int &r, int &g, int &b )
+{
+	static const int s_rgb[CHEM_TYPE_COUNT][3] =
+	{
+		{ 179, 0, 226 },
+		{ 0, 0, 255 },
+		{ 0, 0, 0 },
+		{ 255, 255, 255 },
+		{ 255, 106, 0 },
+		{ 60, 200, 60 },
+		{ 231, 181, 59 },
+		{ 255, 255, 64 },
+		{ 245, 245, 245 },
+		{ 246, 177, 0 },
+	};
+	if ( slot < 0 || slot >= CHEM_TYPE_COUNT )
+	{
+		r = g = b = 255;
+		return;
+	}
+	r = s_rgb[slot][0];
+	g = s_rgb[slot][1];
+	b = s_rgb[slot][2];
+}
+
 #ifdef GAME_DLL
 void	Chemist_Throw( CTFPlayer *pPlayer, int slot );
 // Paint plus a splash. Neutralizing cleanses allies. The others coat enemies.

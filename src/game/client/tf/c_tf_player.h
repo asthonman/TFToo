@@ -120,6 +120,7 @@ public:
 	void	UpdateGlueParticles();
 	void	UpdateRepulseParticles();
 	void	UpdatePuttyParticles();
+	void	UpdateChemDrips();
 
 	void	UpdateTimers();
 
@@ -777,6 +778,10 @@ public:
 
 	// Gas
 	HPARTICLEFFECT		m_pGasEffect;
+
+	// Chemist liquid running off the body. Color is control point 2.
+	HPARTICLEFFECT		m_pChemDrip;
+	int					m_nChemDrip;
 
 	// Soldier Buff
 	HPARTICLEFFECT		m_pSoldierOffensiveBuffEffect;

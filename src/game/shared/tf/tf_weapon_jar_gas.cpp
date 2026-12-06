@@ -136,6 +136,8 @@ void CTFProjectile_JarGas::Precache()
 	PrecacheModel( TF_WEAPON_CHEMIST_VIAL_MODEL );
 	PrecacheParticleSystem( "gas_can_blue" );
 	PrecacheParticleSystem( "gas_can_red" );
+	PrecacheParticleSystem( "chemist_splash" );
+	PrecacheParticleSystem( "chemist_drips" );
 	PrecacheScriptSound( TF_WEAPON_JARGAS_EXPLODE_SOUND );
 
 	BaseClass::Precache();
@@ -229,8 +231,6 @@ void CTFProjectile_JarGas::Explode( trace_t *pTrace, int bitsDamageType )
 		}
 
 		Vector normal = ( pTrace->fraction != 1.0f ) ? pTrace->plane.normal : Vector( 0, 0, 1 );
-		CPVSFilter particleFilter( GetAbsOrigin() );
-		TE_TFParticleEffect( particleFilter, 0.0f, GetImpactEffect(), GetAbsOrigin(), vec3_angle );
 		CBroadcastRecipientFilter soundFilter;
 		Vector vecOrigin = GetAbsOrigin();
 		EmitSound( soundFilter, entindex(), GetExplodeSound(), &vecOrigin );

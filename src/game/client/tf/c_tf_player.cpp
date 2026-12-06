@@ -99,6 +99,7 @@
 #include "econ_entity.h"
 #include "halloween/tf_weapon_spellbook.h"
 #include "tf_chemist.h"
+#include "tf_paint.h"
 #include "tf_weapon_grapplinghook.h"
 #include "tf_logic_robot_destruction.h"
 #include "econ_notifications.h"
@@ -2002,31 +2003,12 @@ public:
 		CTFProjectile_Jar *pJar = dynamic_cast< CTFProjectile_Jar * >( pEntity );
 		if ( pJar )
 		{
-			// poison, repulsion, nitric, neutralizer, propulsion, healing salve, power putty, jarate, mad milk, lubricant.
-			// Nitric matches the puddle (black). Neutralizer is white.
-			// Propulsion is the orange gel, not grease. Salve is green.
-			// Putty is Australium gold. Jarate is yellow. Milk is white.
-			// Lubricant matches the vial oil (246 177 0).
-			static const int s_rgb[CHEM_TYPE_COUNT][3] =
-			{
-				{ 179, 0, 226 },
-				{ 0, 0, 255 },
-				{ 0, 0, 0 },
-				{ 255, 255, 255 },
-				{ 255, 106, 0 },
-				{ 60, 200, 60 },
-				{ 231, 181, 59 },
-				{ 255, 255, 64 },
-				{ 245, 245, 245 },
-				{ 246, 177, 0 },
-			};
 			const int slot = pJar->GetChemSlot();
-			if ( slot >= 0 && slot < CHEM_TYPE_COUNT )
-			{
-				vResult.x = s_rgb[slot][0] * ( 1.f / 255.f );
-				vResult.y = s_rgb[slot][1] * ( 1.f / 255.f );
-				vResult.z = s_rgb[slot][2] * ( 1.f / 255.f );
-			}
+			int r = 255, g = 255, b = 255;
+			ChemFluidColor( slot, r, g, b );
+			vResult.x = r * ( 1.f / 255.f );
+			vResult.y = g * ( 1.f / 255.f );
+			vResult.z = b * ( 1.f / 255.f );
 		}
 
 		m_pResult->SetVecValue( vResult.x, vResult.y, vResult.z );
@@ -3981,6 +3963,8 @@ C_TFPlayer::C_TFPlayer() :
 	m_pUrineEffect = NULL;
 	m_pMilkEffect = NULL;
 	m_pGasEffect = NULL;
+	m_pChemDrip = NULL;
+	m_nChemDrip = -1;
 	m_pSoldierOffensiveBuffEffect = NULL;
 	m_pSoldierDefensiveBuffEffect = NULL;
 	m_pSoldierOffensiveHealthRegenBuffEffect = NULL;
@@ -7103,6 +7087,71 @@ void C_TFPlayer::UpdatePuttyParticles( void )
 	}
 }
 
+// Which concoction is running off this body, or -1. Jarate and Mad Milk keep
+// their own drips. Grease ice is not propulsion, so a wet slip only drips when
+// the paint map says the coat is the orange gel.
+static int ChemDripSlot( C_TFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return -1;
+	CTFPlayerShared &shared = pPlayer->m_Shared;
+	if ( shared.IsPoisoned() )
+		return CHEM_POISON;
+	if ( shared.IsNitricCoated() )
+		return CHEM_NITRIC;
+	if ( shared.InRepulseGel() )
+		return CHEM_REPULSION;
+
+	int gel = NO_POWER;
+	int team = 0;
+	if ( TFPaint_QueryGelCoat( pPlayer, gel, team ) )
+	{
+		if ( gel == BOUNCE_POWER )
+			return CHEM_REPULSION;
+		if ( gel == SPEED_POWER )
+			return CHEM_PROPULSION;
+	}
+	if ( shared.InPropulsionSpeed() )
+		return CHEM_PROPULSION;
+	if ( shared.InCond( TF_COND_POWER_PUTTY ) )
+		return CHEM_PUTTY;
+	if ( shared.InCond( TF_COND_HEALING_SALVE ) )
+		return CHEM_SALVE;
+	if ( shared.InCond( TF_COND_LUBRICANT ) )
+		return CHEM_LUBRICANT;
+	if ( shared.IsChemWet() && !shared.InIcePhysics() && !shared.InGreaseDebuff() && !shared.InGlue() )
+		return CHEM_NEUTRAL;
+	return -1;
+}
+
+void C_TFPlayer::UpdateChemDrips( void )
+{
+	const int slot = IsAlive() ? ChemDripSlot( this ) : -1;
+	if ( slot == m_nChemDrip && ( slot < 0 || m_pChemDrip ) )
+		return;
+
+	if ( m_pChemDrip )
+	{
+		ParticleProp()->StopEmission( m_pChemDrip );
+		m_pChemDrip = NULL;
+	}
+	m_nChemDrip = slot;
+	if ( slot < 0 )
+		return;
+
+	m_pChemDrip = ParticleProp()->Create( "chemist_drips", PATTACH_ABSORIGIN_FOLLOW );
+	if ( !m_pChemDrip )
+	{
+		m_nChemDrip = -1;
+		return;
+	}
+
+	// Same control point the wrangler laser writes: RGB 0-255 on point 2.
+	int r, g, b;
+	ChemFluidColor( slot, r, g, b );
+	m_pChemDrip->SetControlPoint( 2, Vector( r, g, b ) );
+}
+
 void C_TFPlayer::ClientThink()
 {
 	// Pass on through to the base class.
@@ -7202,6 +7251,7 @@ void C_TFPlayer::ClientThink()
 	UpdateGlueParticles();
 	UpdateRepulseParticles();
 	UpdatePuttyParticles();
+	UpdateChemDrips();
 
 	if ( m_bWaterExitEffectActive && !IsAlive() )
 	{
