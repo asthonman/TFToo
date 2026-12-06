@@ -5,8 +5,8 @@
 // The Collar (Ali Baba's Wee Booties and the Bootlegger) is a Guard Dog
 // primary, not a Madcap one.
 // Shields moved to the Guard Dog. Eyelander, Shiv, Zatoichi, Wrap Assassin,
-// and Warrior's Spirit are shared melees. Persian Persuader and
-// Claidheamh Mòr are Madcap melees only. Equalizer and Escape Plan
+// and Warrior's Spirit are shared melees. Claidheamh Mòr is the Madcap
+// sword. The Persian Persuader cannot be equipped. Equalizer and Escape Plan
 // are shared melees with Soldier. Cleaver is a shared secondary.
 // Jarate and Mad Milk are chemist blueprints, not scout weapons.
 // Blutsauger is a shared primary.

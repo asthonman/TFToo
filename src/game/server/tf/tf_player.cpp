@@ -12629,11 +12629,27 @@ void CTFPlayer::Event_KilledOther( CBaseEntity *pVictim, const CTakeDamageInfo &
 			}
 		}
 
+		// Melee kills and charge impacts. The Collar is Guard Dog, not Demoman.
+		if ( pVictim->GetTeamNumber() != GetTeamNumber() )
+		{
+			float flKillCharge = 0.0f;
+			CALL_ATTRIB_HOOK_FLOAT( flKillCharge, kill_refills_meter );
+			if ( m_Shared.GetCarryingRuneType() != RUNE_NONE )
+			{
+				flKillCharge *= 0.2f;
+			}
+
+			if ( flKillCharge > 0 && ( ( info.GetDamageType() & DMG_MELEE ) || ( info.GetDamageCustom() == TF_DMG_CUSTOM_CHARGE_IMPACT ) ) )
+			{
+				m_Shared.SetDemomanChargeMeter( m_Shared.GetDemomanChargeMeter() + flKillCharge * 100.0f );
+			}
+		}
+
 		if ( IsPlayerClass( TF_CLASS_DEMOMAN ) )
 		{
 			if ( pVictim->GetTeamNumber() != GetTeamNumber() )
 			{
-				// Check if this kill should refill the charge meter
+				// Achievement only. The meter refill above is not class gated.
 				CTFWeaponBase *pWeapon = dynamic_cast<CTFWeaponBase *>(info.GetWeapon());
 
 				float flRefill = 0.0f;
@@ -12641,11 +12657,6 @@ void CTFPlayer::Event_KilledOther( CBaseEntity *pVictim, const CTakeDamageInfo &
 				if ( m_Shared.GetCarryingRuneType() != RUNE_NONE ) // Powerups restricts charge 
 				{
 					flRefill *= 0.2;
-				}
-
-				if ( flRefill > 0 && ((info.GetDamageType() & DMG_MELEE) || ( info.GetDamageCustom() == TF_DMG_CUSTOM_CHARGE_IMPACT ) ) )
-				{
-					m_Shared.SetDemomanChargeMeter( m_Shared.GetDemomanChargeMeter() + flRefill * 100.0f );
 				}
 
 				if ( ( pWeapon && pWeapon->IsCurrentAttackDuringDemoCharge() ) || ( info.GetDamageCustom() == TF_DMG_CUSTOM_CHARGE_IMPACT ) )

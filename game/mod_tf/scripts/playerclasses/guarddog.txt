@@ -8,7 +8,9 @@
 // rounds), The Helper (b17, secondary), The Hater (item 131, Splendid
 // Screen stats). Primary unlocks are The Collar (Ali Baba's Wee Booties
 // and the Bootlegger). Shield resistances need The Collar. Its speed
-// bonus does not need a shield.
+// bonus does not need a shield. Melee hits refill 20% of the charge
+// meter and ammo packs refill it. Those came off the Persian Persuader.
+// Melee kills and charge impacts still refill another 25%.
 "PlayerClassData"
 {
 	"name"				"guarddog"

@@ -17541,7 +17541,6 @@
 			"anim_slot" "MELEE_ALLCLASS"
 			"used_by_classes"
 			{
-				"madcap"	"1"
 			}
 			"static_attrs"
 			{
@@ -17581,16 +17580,6 @@
 				{
 					"attribute_class"	"mult_maxammo_secondary"
 					"value"				"0.20"
-				}
-				"ammo gives charge"
-				{
-					"attribute_class"	"ammo_gives_charge"
-					"value"				"1"
-				}
-				"charge meter on hit"
-				{
-					"attribute_class"	"charge_meter_on_hit"
-					"value"			"0.20"
 				}
 				"crit mod disabled"
 				{
@@ -17665,6 +17654,16 @@
 				{
 					"attribute_class"	"guarddog_collar"
 					"value" "1"
+				}
+				"charge meter on hit"
+				{
+					"attribute_class"	"charge_meter_on_hit"
+					"value"			"0.20"
+				}
+				"ammo gives charge"
+				{
+					"attribute_class"	"ammo_gives_charge"
+					"value"				"1"
 				}
 			}
 			"visuals"

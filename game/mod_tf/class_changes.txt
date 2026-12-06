@@ -11,7 +11,7 @@ Fixed the teleportation spell bugs and made it usable on all maps with spellbook
 Invisibility now has you flicker when you take damage or bump into people, like spy's cloak.
 
 Weapons
-Demoman's swords have been moved to Madcap melees. The Equalizer and the Escape Plan are Soldier melees again, and Madcap can still use them.
+Demoman's swords have been moved to Madcap melees. The Persian Persuader cannot be equipped. Its charge on a melee hit, and charge from ammo packs, are on the Guard Dog collar. The Equalizer and the Escape Plan are Soldier melees again, and Madcap can still use them.
 Soldier's banners are now Mobster secondaries as the Money Bag  (buff banner), Protection Insurance (Batallion's Backup), and Speakeasy (Concheror)
 Demoman shields are now guard dog melee weapons. Likewise, his boots are now guard dog primary replacements.
 Heavy's lunchbox items can no longer be shared with players to keep Resupply's health and ammo kit tossing unique to her.
