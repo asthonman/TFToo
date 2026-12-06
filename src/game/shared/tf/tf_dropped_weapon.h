@@ -17,6 +17,7 @@
 
 #ifdef GAME_DLL
 class CTFPlayer;
+class CTFWeaponBase;
 #endif // GAME_DLL
 
 DECLARE_AUTO_LIST( IDroppedWeaponAutoList );
@@ -53,6 +54,8 @@ public:
 	void InitPickedUpWeapon( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon );
 
 	void ChargeLevelDegradeThink();
+	// Beggar's Bazooka dumps whatever was still loaded when the soldier died.
+	void LoadedRocketThink();
 #endif // GAME_DLL
 
 	CEconItemView *GetItem() { return &m_Item; }
@@ -82,6 +85,15 @@ private:
 	float m_flNextSecondaryAttack;
 	bool m_bBroken;
 	float m_flMeter;
+
+	// Loaded Beggar's rockets fired from the dropped launcher.
+	CHandle< CTFWeaponBase > m_hRocketGun;
+	int m_nLoadedRockets;
+	float m_flRocketFireDelay;
+	float m_flRocketSpeed;
+	float m_flRocketDamage;
+	char m_szRocketFireSound[128];
+	char m_szMuzzleParticle[128];
 #endif // GAME_DLL
 
 #ifdef CLIENT_DLL

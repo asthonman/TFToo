@@ -17,9 +17,12 @@
 #ifdef GAME_DLL
 #include "tf_player.h"
 #include "tf_weaponbase.h"
+#include "tf_weaponbase_gun.h"
 #include "tf_weapon_medigun.h"
 #include "tf_gamerules.h"
 #include "tf_weapon_bottle.h"
+#include "tf_projectile_rocket.h"
+#include "particle_parse.h"
 #endif // GAME_DLL
 
 
@@ -61,6 +64,10 @@ CTFDroppedWeapon::CTFDroppedWeapon()
 	, m_flNextSecondaryAttack( 0.f )
 	, m_bBroken( false )
 	, m_flMeter( 0.f )
+	, m_nLoadedRockets( 0 )
+	, m_flRocketFireDelay( 0.8f )
+	, m_flRocketSpeed( 1100.f )
+	, m_flRocketDamage( 90.f )
 #endif
 {
 #ifdef CLIENT_DLL
@@ -68,6 +75,11 @@ CTFDroppedWeapon::CTFDroppedWeapon()
 	m_bShouldGlowForLocalPlayer = false;
 	m_flOldChargeLevel = 0.f;
 #endif // CLIENT_DLL
+
+#ifdef GAME_DLL
+	m_szRocketFireSound[0] = 0;
+	m_szMuzzleParticle[0] = 0;
+#endif
 
 	m_flChargeLevel.Set( 0.f );
 }
@@ -611,6 +623,78 @@ void CTFDroppedWeapon::InitDroppedWeapon( CTFPlayer *pPlayer, CTFWeaponBase *pWe
 	// Capture bar regen (Jarate, base ball)
 	m_flEffectBarRegenTime = pWeapon->m_flEffectBarRegenTime;
 
+	// A loaded Beggar's Bazooka keeps firing after the soldier dies. Swap-drops do not.
+	m_nLoadedRockets = 0;
+	m_hRocketGun = NULL;
+	if ( !bSwap && pPlayer && pPlayer->IsPlayerClass( TF_CLASS_SOLDIER ) )
+	{
+		CTFWeaponBaseGun *pGun = dynamic_cast< CTFWeaponBaseGun * >( pWeapon );
+		if ( pGun && pGun->GetWeaponID() == TF_WEAPON_ROCKETLAUNCHER && pGun->AutoFiresFullClip() && !pGun->AutoFiresFullClipAllAtOnce() && m_nClip > 0 )
+		{
+			m_hRocketGun = pGun;
+			m_nLoadedRockets = m_nClip;
+
+			float flFireDelay = pGun->ApplyFireDelay( pGun->GetTFWpnData().m_WeaponData[ TF_WEAPON_PRIMARY_MODE ].m_flTimeFireDelay );
+			CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pPlayer, flFireDelay, hwn_mult_postfiredelay );
+
+			float flReducedHealthBonus = 1.0f;
+			CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pGun, flReducedHealthBonus, mult_postfiredelay_with_reduced_health );
+			if ( flReducedHealthBonus != 1.0f )
+			{
+				float flHealth = pPlayer->HealthFraction();
+				// Death has already zeroed health. The bonus is a live-fire modifier, so don't
+				// treat the corpse as empty and speed the barrage up.
+				if ( flHealth > 0.0f )
+				{
+					flReducedHealthBonus = RemapValClamped( flHealth, 0.2f, 0.9f, flReducedHealthBonus, 1.0f );
+					flFireDelay *= flReducedHealthBonus;
+				}
+			}
+
+			if ( pPlayer->m_Shared.InCond( TF_COND_BLASTJUMPING ) )
+				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pGun, flFireDelay, rocketjump_attackrate_bonus );
+			else
+				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pGun, flFireDelay, mul_nonrocketjump_attackrate );
+
+			if ( flFireDelay < 0.05f )
+				flFireDelay = 0.05f;
+			m_flRocketFireDelay = flFireDelay;
+
+			m_flRocketSpeed = 1100.0f;
+			CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pGun, m_flRocketSpeed, mult_projectile_speed );
+			int iRocketSpecialist = 0;
+			CALL_ATTRIB_HOOK_INT_ON_OTHER( pPlayer, iRocketSpecialist, rocket_specialist );
+			if ( iRocketSpecialist )
+			{
+				m_flRocketSpeed *= RemapValClamped( (float)iRocketSpecialist, 1.f, 4.f, 1.15f, 1.6f );
+				m_flRocketSpeed = Min( m_flRocketSpeed, 3000.f );
+			}
+			if ( pPlayer->m_Shared.GetCarryingRuneType() == RUNE_PRECISION )
+				m_flRocketSpeed = 3000.f;
+
+			m_flRocketDamage = pGun->GetProjectileDamage();
+			if ( m_flRocketDamage <= 0.0f )
+				m_flRocketDamage = 90.0f;
+
+			const char *pszSound = pGun->GetShootSound( SINGLE );
+			if ( !pszSound || !pszSound[0] )
+				pszSound = "Weapon_RPG.Single";
+			V_strncpy( m_szRocketFireSound, pszSound, sizeof( m_szRocketFireSound ) );
+
+			const char *pszFlash = pGun->GetMuzzleFlashParticleEffect();
+			if ( pszFlash && pszFlash[0] )
+				V_strncpy( m_szMuzzleParticle, pszFlash, sizeof( m_szMuzzleParticle ) );
+			else
+				m_szMuzzleParticle[0] = 0;
+
+			// Mid-barrage, wait out the refire the live gun already scheduled. Otherwise dump now.
+			float flFirst = gpGlobals->curtime;
+			if ( pGun->m_bFiringWholeClip && pGun->m_flNextPrimaryAttack > flFirst )
+				flFirst = pGun->m_flNextPrimaryAttack;
+			SetContextThink( &CTFDroppedWeapon::LoadedRocketThink, flFirst, "LoadedRocketThink" );
+		}
+	}
+
 	//DevMsg( "Dropped weapon with: clip[%d] ammo[%d] energy[%f]\n", m_nClip, m_nAmmo, m_flEnergy );
 }
 
@@ -619,6 +703,8 @@ void CTFDroppedWeapon::InitPickedUpWeapon( CTFPlayer *pPlayer, CTFWeaponBase *pW
 {
 	// clear the context think
 	SetContextThink( NULL, 0, "ChargeLevelDegradeThink" );
+	SetContextThink( NULL, 0, "LoadedRocketThink" );
+	m_nLoadedRockets = 0;
 
 	// preserve the ammo
 	int nCurrentMetal = pPlayer->GetAmmoCount( TF_AMMO_METAL );
@@ -683,6 +769,109 @@ void CTFDroppedWeapon::ChargeLevelDegradeThink()
 	}
 
 	SetContextThink( &CTFDroppedWeapon::ChargeLevelDegradeThink, gpGlobals->curtime + 0.1f, "ChargeLevelDegradeThink" );
+}
+
+//-----------------------------------------------------------------------------
+// A loaded Beggar's on the ground. Same refire as the gun, from its muzzle,
+// and each shot kicks the prop back down the barrel.
+//-----------------------------------------------------------------------------
+void CTFDroppedWeapon::LoadedRocketThink()
+{
+	if ( m_nLoadedRockets <= 0 )
+	{
+		SetContextThink( NULL, 0, "LoadedRocketThink" );
+		return;
+	}
+
+	CTFPlayer *pPlayer = m_hPlayer.Get();
+	if ( !pPlayer )
+	{
+		m_nLoadedRockets = 0;
+		SetContextThink( NULL, 0, "LoadedRocketThink" );
+		return;
+	}
+
+	Vector vecSrc;
+	QAngle angFire;
+	Vector vecForward;
+	int iMuzzle = LookupAttachment( "muzzle" );
+	if ( iMuzzle > 0 )
+	{
+		GetAttachment( iMuzzle, vecSrc, angFire );
+		AngleVectors( angFire, &vecForward );
+	}
+	else
+	{
+		vecSrc = WorldSpaceCenter();
+		angFire = GetAbsAngles();
+		AngleVectors( angFire, &vecForward );
+	}
+	VectorNormalize( vecForward );
+
+	// Step out of the prop so the rocket does not detonate on the launcher.
+	Vector vecMins, vecMaxs;
+	CollisionProp()->WorldSpaceSurroundingBounds( &vecMins, &vecMaxs );
+	Vector vecSpawn = vecSrc;
+	for ( int i = 0; i < 6; ++i )
+	{
+		bool bInside =
+			vecSpawn.x >= vecMins.x && vecSpawn.x <= vecMaxs.x &&
+			vecSpawn.y >= vecMins.y && vecSpawn.y <= vecMaxs.y &&
+			vecSpawn.z >= vecMins.z && vecSpawn.z <= vecMaxs.z;
+		if ( !bInside )
+			break;
+		vecSpawn += vecForward * 8.0f;
+	}
+	if ( vecSpawn.DistToSqr( vecSrc ) < 1.0f )
+		vecSpawn = vecSrc + vecForward * 12.0f;
+
+	trace_t tr;
+	CTraceFilterSimple filter( this, COLLISION_GROUP_NONE );
+	UTIL_TraceLine( vecSrc, vecSpawn, MASK_SOLID_BRUSHONLY, &filter, &tr );
+	vecSpawn = tr.endpos;
+
+	CBaseEntity *pLauncher = m_hRocketGun.Get();
+	if ( !pLauncher )
+		pLauncher = this;
+
+	CTFProjectile_Rocket *pRocket = CTFProjectile_Rocket::Create( pLauncher, vecSpawn, angFire, pPlayer, pPlayer );
+	if ( pRocket )
+	{
+		pRocket->SetDamage( m_flRocketDamage );
+		Vector vecVelocity = vecForward * m_flRocketSpeed;
+		pRocket->SetAbsVelocity( vecVelocity );
+		pRocket->SetupInitialTransmittedGrenadeVelocity( vecVelocity );
+		QAngle angVel;
+		VectorAngles( vecVelocity, angVel );
+		pRocket->SetAbsAngles( angVel );
+	}
+
+	if ( m_szRocketFireSound[0] )
+		EmitSound( m_szRocketFireSound );
+	if ( m_szMuzzleParticle[0] )
+	{
+		if ( iMuzzle > 0 )
+			DispatchParticleEffect( m_szMuzzleParticle, PATTACH_POINT_FOLLOW, this, iMuzzle );
+		else
+			DispatchParticleEffect( m_szMuzzleParticle, vecSrc, angFire );
+	}
+
+	// Recoil. AddVelocity is a velocity, so the 25kg prop actually moves.
+	IPhysicsObject *pPhys = VPhysicsGetObject();
+	if ( pPhys )
+	{
+		pPhys->Wake();
+		Vector vecRecoil = vecForward * -400.0f;
+		AngularImpulse angImpulse( 0, 0, 0 );
+		pPhys->AddVelocity( &vecRecoil, &angImpulse );
+	}
+
+	m_nLoadedRockets--;
+	m_nClip = Max( 0, m_nClip - 1 );
+	if ( m_nLoadedRockets > 0 )
+		SetContextThink( &CTFDroppedWeapon::LoadedRocketThink, gpGlobals->curtime + m_flRocketFireDelay, "LoadedRocketThink" );
+	else
+		SetContextThink( NULL, 0, "LoadedRocketThink" );
 }
 
 //-----------------------------------------------------------------------------
