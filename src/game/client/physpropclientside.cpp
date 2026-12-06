@@ -179,7 +179,7 @@ void C_PhysPropClientside::HitSurface( C_BaseEntity *pOther )
 	}
 
 #ifdef TF_CLIENT_DLL
-	trace_t trGel = BaseClass::GetTouchTrace();
+	const trace_t &trGel = BaseClass::GetTouchTrace();
 	TFPaint_ClientCoatTick( this, NULL, &trGel );
 #endif
 	(void)pOther;

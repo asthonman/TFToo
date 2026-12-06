@@ -676,9 +676,13 @@ void CTFDroppedWeapon::InitDroppedWeapon( CTFPlayer *pPlayer, CTFWeaponBase *pWe
 			}
 
 			if ( pPlayer->m_Shared.InCond( TF_COND_BLASTJUMPING ) )
+			{
 				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pGun, flFireDelay, rocketjump_attackrate_bonus );
+			}
 			else
+			{
 				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pGun, flFireDelay, mul_nonrocketjump_attackrate );
+			}
 
 			if ( flFireDelay < 0.05f )
 				flFireDelay = 0.05f;
