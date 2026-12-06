@@ -288,6 +288,11 @@ void CTFProjectile_Jar::Precache()
 	PrecacheParticleSystem( "chemist_drips" );
 	PrecacheParticleSystem( "gas_can_drips_red" );
 	PrecacheParticleSystem( "gas_can_drips_blue" );
+	PrecacheParticleSystem( "gooped" );
+	PrecacheParticleSystem( "gooped_viewmodel" );
+	PrecacheParticleSystem( "gooped_brick" );
+	PrecacheParticleSystem( "gooped_resupply" );
+	PrecacheParticleSystem( "gooped_guarddog" );
 
 	PrecacheScriptSound( TF_WEAPON_PEEJAR_EXPLODE_SOUND );
 	BaseClass::Precache();

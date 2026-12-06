@@ -100,6 +100,7 @@
 #include "halloween/tf_weapon_spellbook.h"
 #include "tf_chemist.h"
 #include "tf_paint.h"
+#include "particles/particles.h"
 #include "tf_weapon_grapplinghook.h"
 #include "tf_logic_robot_destruction.h"
 #include "econ_notifications.h"
@@ -3965,6 +3966,17 @@ C_TFPlayer::C_TFPlayer() :
 	m_pGasEffect = NULL;
 	m_pChemDrip = NULL;
 	m_nChemDrip = -1;
+	m_pGoop = NULL;
+	m_pGoopArms = NULL;
+	m_nGoopKind = 0;
+	m_pszGoopSystem = NULL;
+	m_pszGoopArmSystem = NULL;
+	m_GoopBody.ready = false;
+	m_GoopBody.nRoutes = 0;
+	m_GoopBody.modelIndex = -1;
+	m_GoopArms.ready = false;
+	m_GoopArms.nRoutes = 0;
+	m_GoopArms.modelIndex = -1;
 	m_pSoldierOffensiveBuffEffect = NULL;
 	m_pSoldierDefensiveBuffEffect = NULL;
 	m_pSoldierOffensiveHealthRegenBuffEffect = NULL;
@@ -6977,120 +6989,412 @@ void C_TFPlayer::UpdateJetBootParticles( void )
 
 void C_TFPlayer::UpdateGlueParticles( void )
 {
-	const bool bOn = IsAlive() && m_Shared.InGlue();
-	if ( !bOn )
-	{
-		for ( int i = 0; i < 5; ++i )
-		{
-			if ( m_pGlueStuck[i] )
-			{
-				ParticleProp()->StopEmissionAndDestroyImmediately( m_pGlueStuck[i] );
-				m_pGlueStuck[i] = NULL;
-			}
-		}
-		return;
-	}
-
-	// Local offsets sit the blob on the mesh instead of inside the attachment.
-	static const char *const s_pszAttach[5] = { "head", "back_upper", "foot_L", "foot_R", "flag" };
-	static const Vector s_vecOffset[5] =
-	{
-		Vector( 5.f, 0.f, 2.f ),
-		Vector( -6.f, 0.f, 1.f ),
-		Vector( 2.f, 0.f, 3.f ),
-		Vector( 2.f, 0.f, 3.f ),
-		Vector( 0.f, 6.f, 3.f ),
-	};
-
+	// Glue crawls as gooped blobs. Drop the old stuck sprites.
 	for ( int i = 0; i < 5; ++i )
 	{
 		if ( m_pGlueStuck[i] )
-			continue;
-		const int iAttach = LookupAttachment( s_pszAttach[i] );
-		if ( iAttach <= 0 )
-			continue;
-		m_pGlueStuck[i] = ParticleProp()->Create( "glue_stuck_blob", PATTACH_POINT_FOLLOW, iAttach, s_vecOffset[i] );
+		{
+			ParticleProp()->StopEmissionAndDestroyImmediately( m_pGlueStuck[i] );
+			m_pGlueStuck[i] = NULL;
+		}
 	}
 }
 
 void C_TFPlayer::UpdateRepulseParticles( void )
 {
-	const bool bOn = IsAlive() && m_Shared.InRepulseGel();
-	if ( !bOn )
-	{
-		for ( int i = 0; i < 5; ++i )
-		{
-			if ( m_pRepulseStuck[i] )
-			{
-				ParticleProp()->StopEmissionAndDestroyImmediately( m_pRepulseStuck[i] );
-				m_pRepulseStuck[i] = NULL;
-			}
-		}
-		return;
-	}
-
-	static const char *const s_pszAttach[5] = { "head", "back_upper", "foot_L", "foot_R", "flag" };
-	static const Vector s_vecOffset[5] =
-	{
-		Vector( 5.f, 0.f, 2.f ),
-		Vector( -6.f, 0.f, 1.f ),
-		Vector( 2.f, 0.f, 3.f ),
-		Vector( 2.f, 0.f, 3.f ),
-		Vector( 0.f, 6.f, 3.f ),
-	};
-
 	for ( int i = 0; i < 5; ++i )
 	{
 		if ( m_pRepulseStuck[i] )
-			continue;
-		const int iAttach = LookupAttachment( s_pszAttach[i] );
-		if ( iAttach <= 0 )
-			continue;
-		m_pRepulseStuck[i] = ParticleProp()->Create( "repulse_stuck_blob", PATTACH_POINT_FOLLOW, iAttach, s_vecOffset[i] );
+		{
+			ParticleProp()->StopEmissionAndDestroyImmediately( m_pRepulseStuck[i] );
+			m_pRepulseStuck[i] = NULL;
+		}
 	}
 }
 
 void C_TFPlayer::UpdatePuttyParticles( void )
 {
-	const bool bOn = IsAlive() && m_Shared.InCond( TF_COND_POWER_PUTTY );
-	if ( !bOn )
-	{
-		for ( int i = 0; i < 5; ++i )
-		{
-			if ( m_pPuttyStuck[i] )
-			{
-				ParticleProp()->StopEmissionAndDestroyImmediately( m_pPuttyStuck[i] );
-				m_pPuttyStuck[i] = NULL;
-			}
-		}
-		return;
-	}
-
-	static const char *const s_pszAttach[5] = { "head", "back_upper", "foot_L", "foot_R", "flag" };
-	static const Vector s_vecOffset[5] =
-	{
-		Vector( 5.f, 0.f, 2.f ),
-		Vector( -6.f, 0.f, 1.f ),
-		Vector( 2.f, 0.f, 3.f ),
-		Vector( 2.f, 0.f, 3.f ),
-		Vector( 0.f, 6.f, 3.f ),
-	};
-
 	for ( int i = 0; i < 5; ++i )
 	{
 		if ( m_pPuttyStuck[i] )
+		{
+			ParticleProp()->StopEmissionAndDestroyImmediately( m_pPuttyStuck[i] );
+			m_pPuttyStuck[i] = NULL;
+		}
+	}
+}
+
+// Drips accelerate at 150 units/s^2, so halfway through a one second fall they
+// are moving at about 75. These blobs crawl at half that speed and stay on the
+// bones instead of dropping off.
+static const float GOOP_SPEED = 37.5f;
+
+enum
+{
+	GOOP_NONE = 0,
+	GOOP_GLUE,
+	GOOP_PUTTY,
+	GOOP_SALVE,
+	GOOP_REPULSE,
+};
+
+// Head toward the pelvis. Spine bones point tail-up, so this list walks them
+// from the chest down. Arms and legs then run parent to child, and stop on the
+// hand (wrist) or the toe.
+static const char *const s_GoopArmL[] =
+{
+	"bip_head", "bip_neck", "bip_spine_3", "bip_collar_L", "bip_upperArm_L", "bip_lowerArm_L", "bip_hand_L", NULL
+};
+static const char *const s_GoopArmR[] =
+{
+	"bip_head", "bip_neck", "bip_spine_3", "bip_collar_R", "bip_upperArm_R", "bip_lowerArm_R", "bip_hand_R", NULL
+};
+static const char *const s_GoopLegL[] =
+{
+	"bip_head", "bip_neck", "bip_spine_3", "bip_spine_2", "bip_spine_1", "bip_spine_0", "bip_pelvis",
+	"bip_hip_L", "bip_knee_L", "bip_foot_L", "bip_toe_L", NULL
+};
+static const char *const s_GoopLegR[] =
+{
+	"bip_head", "bip_neck", "bip_spine_3", "bip_spine_2", "bip_spine_1", "bip_spine_0", "bip_pelvis",
+	"bip_hip_R", "bip_knee_R", "bip_foot_R", "bip_toe_R", NULL
+};
+static const char *const s_GoopTail[] =
+{
+	"bip_head", "bip_neck", "bip_spine_3", "bip_spine_2", "bip_spine_1", "bip_spine_0", "bip_pelvis",
+	"bip_tail_0", "bip_tail_1", "bip_tail_2", "bip_tail_3", "bip_tail_4", NULL
+};
+static const char *const s_GoopBrickArmL[] = { "bip_head", "body_root", "bip_armup_L", "bip_hand_L", NULL };
+static const char *const s_GoopBrickArmR[] = { "bip_head", "body_root", "bip_armup_R", "bip_hand_R", NULL };
+static const char *const s_GoopBrickLegL[] = { "bip_head", "body_root", "feet_root", "bip_foot_L", NULL };
+static const char *const s_GoopBrickLegR[] = { "bip_head", "body_root", "feet_root", "bip_foot_R", NULL };
+static const char *const s_GoopCabL[] = { "c_head", "body_root", "cabinet_root", "bip_hip_L", "bip_foot_L", "bip_toe_L", NULL };
+static const char *const s_GoopCabR[] = { "c_head", "body_root", "cabinet_root", "bip_hip_R", "bip_foot_R", "bip_toe_R", NULL };
+// First person arms. Wrist toward the shoulder, gone once they reach the collar.
+static const char *const s_GoopVmL[] = { "bip_hand_L", "bip_lowerArm_L", "bip_upperArm_L", "bip_collar_L", NULL };
+static const char *const s_GoopVmR[] = { "bip_hand_R", "bip_lowerArm_R", "bip_upperArm_R", "bip_collar_R", NULL };
+
+static bool GoopIsResupply( C_BaseAnimating *pEnt )
+{
+	return pEnt->LookupBone( "cabinet_root" ) >= 0
+		|| ( pEnt->LookupBone( "c_head" ) >= 0 && pEnt->LookupBone( "bip_pelvis" ) < 0 );
+}
+
+static bool GoopIsBrick( C_BaseAnimating *pEnt )
+{
+	return pEnt->LookupBone( "bip_armup_L" ) >= 0 || pEnt->LookupBone( "rock_root" ) >= 0;
+}
+
+static const char *GoopBodySystem( C_BaseAnimating *pEnt )
+{
+	if ( GoopIsResupply( pEnt ) )
+		return "gooped_resupply";
+	if ( GoopIsBrick( pEnt ) )
+		return "gooped_brick";
+	if ( pEnt->LookupBone( "bip_tail_0" ) >= 0 )
+		return "gooped_guarddog";
+	return "gooped";
+}
+
+static void GoopAddRoute( C_TFPlayer::GoopTrack_t *pTrack, C_BaseAnimating *pEnt, const char *const *pNames )
+{
+	if ( !pTrack || !pEnt || !pNames || pTrack->nRoutes >= C_TFPlayer::GoopTrack_t::ROUTE_COUNT )
+		return;
+
+	const int slot = pTrack->nRoutes;
+	int n = 0;
+	for ( int i = 0; pNames[i] && n < C_TFPlayer::GoopTrack_t::BONE_COUNT; ++i )
+	{
+		const int bone = pEnt->LookupBone( pNames[i] );
+		if ( bone < 0 )
 			continue;
-		const int iAttach = LookupAttachment( s_pszAttach[i] );
-		if ( iAttach <= 0 )
+		pTrack->bone[slot][n++] = bone;
+	}
+	if ( n < 2 )
+		return;
+	pTrack->nBone[slot] = n;
+	++pTrack->nRoutes;
+}
+
+static void GoopStagger( C_TFPlayer::GoopTrack_t *pTrack )
+{
+	if ( pTrack->nRoutes <= 0 )
+	{
+		pTrack->ready = false;
+		return;
+	}
+	pTrack->ready = true;
+	for ( int i = 0; i < C_TFPlayer::GoopTrack_t::BLOB_COUNT; ++i )
+	{
+		pTrack->route[i] = random->RandomInt( 0, pTrack->nRoutes - 1 );
+		pTrack->dist[i] = random->RandomFloat( 0.f, 36.f );
+	}
+}
+
+static void GoopBuildBody( C_TFPlayer::GoopTrack_t *pTrack, C_BaseAnimating *pEnt )
+{
+	pTrack->nRoutes = 0;
+	pTrack->ready = false;
+	pTrack->modelIndex = pEnt->GetModelIndex();
+
+	if ( GoopIsResupply( pEnt ) )
+	{
+		GoopAddRoute( pTrack, pEnt, s_GoopCabL );
+		GoopAddRoute( pTrack, pEnt, s_GoopCabR );
+	}
+	else if ( GoopIsBrick( pEnt ) )
+	{
+		GoopAddRoute( pTrack, pEnt, s_GoopBrickArmL );
+		GoopAddRoute( pTrack, pEnt, s_GoopBrickArmR );
+		GoopAddRoute( pTrack, pEnt, s_GoopBrickLegL );
+		GoopAddRoute( pTrack, pEnt, s_GoopBrickLegR );
+	}
+	else
+	{
+		GoopAddRoute( pTrack, pEnt, s_GoopArmL );
+		GoopAddRoute( pTrack, pEnt, s_GoopArmR );
+		GoopAddRoute( pTrack, pEnt, s_GoopLegL );
+		GoopAddRoute( pTrack, pEnt, s_GoopLegR );
+		if ( pEnt->LookupBone( "bip_tail_0" ) >= 0 )
+			GoopAddRoute( pTrack, pEnt, s_GoopTail );
+	}
+	GoopStagger( pTrack );
+}
+
+static void GoopBuildArms( C_TFPlayer::GoopTrack_t *pTrack, C_BaseAnimating *pEnt )
+{
+	pTrack->nRoutes = 0;
+	pTrack->ready = false;
+	pTrack->modelIndex = pEnt->GetModelIndex();
+	GoopAddRoute( pTrack, pEnt, s_GoopVmL );
+	GoopAddRoute( pTrack, pEnt, s_GoopVmR );
+	GoopStagger( pTrack );
+}
+
+// True while the blob is still on the chain. False once it hits the last bone.
+// pBones is a full SetupBones result. The hitbox cache skips bones that are
+// only skinned (mobster toes, brick's head, the cabinet head).
+extern void FormatViewModelAttachment( Vector &vOrigin, bool bInverse );
+
+static bool GoopPlace( const matrix3x4_t *pBones, C_BaseAnimating *pEnt, C_TFPlayer::GoopTrack_t *pTrack, int iBlob, float dt, Vector &out, float flPush, bool bViewModel )
+{
+	if ( !pBones || iBlob < 0 || iBlob >= C_TFPlayer::GoopTrack_t::BLOB_COUNT || pTrack->nRoutes <= 0 )
+		return false;
+
+	int route = pTrack->route[iBlob];
+	if ( route < 0 || route >= pTrack->nRoutes )
+		route = pTrack->route[iBlob] = 0;
+
+	Vector pts[C_TFPlayer::GoopTrack_t::BONE_COUNT];
+	int count = 0;
+	const int nBone = pTrack->nBone[route];
+	for ( int i = 0; i < nBone; ++i )
+	{
+		const int bone = pTrack->bone[route][i];
+		if ( bone < 0 || bone >= MAXSTUDIOBONES )
 			continue;
-		m_pPuttyStuck[i] = ParticleProp()->Create( "putty_stuck_blob", PATTACH_POINT_FOLLOW, iAttach, s_vecOffset[i] );
+		Vector p;
+		MatrixPosition( pBones[bone], p );
+		if ( count > 0 && pts[count - 1].DistToSqr( p ) < 0.25f )
+			continue;
+		pts[count++] = p;
+	}
+	if ( count < 2 )
+		return false;
+
+	pTrack->dist[iBlob] += GOOP_SPEED * dt;
+	float remain = pTrack->dist[iBlob];
+	bool bDone = true;
+	for ( int i = 0; i < count - 1; ++i )
+	{
+		Vector delta = pts[i + 1] - pts[i];
+		const float seg = delta.Length();
+		if ( seg < 0.01f )
+			continue;
+		if ( remain <= seg )
+		{
+			out = pts[i] + delta * ( remain / seg );
+			bDone = false;
+			break;
+		}
+		remain -= seg;
+	}
+	if ( bDone )
+	{
+		// A zero-length chain would recurse forever. Park on the last joint.
+		if ( dt > 0.f )
+		{
+			pTrack->route[iBlob] = random->RandomInt( 0, pTrack->nRoutes - 1 );
+			pTrack->dist[iBlob] = 0.f;
+			return GoopPlace( pBones, pEnt, pTrack, iBlob, 0.f, out, flPush, bViewModel );
+		}
+		out = pts[count - 1];
+	}
+
+	Vector push = out - pEnt->WorldSpaceCenter();
+	push.z *= 0.35f;
+	if ( push.NormalizeInPlace() > 0.05f )
+		out += push * flPush;
+	// Same correction the engine applies to viewmodel effect control points,
+	// so the blob sits on the arm mesh instead of the uncorrected bone.
+	if ( bViewModel )
+		FormatViewModelAttachment( out, true );
+	return true;
+}
+
+static void GoopColor( int kind, int &r, int &g, int &b )
+{
+	if ( kind == GOOP_PUTTY )
+		ChemFluidColor( CHEM_PUTTY, r, g, b );
+	else if ( kind == GOOP_SALVE )
+		ChemFluidColor( CHEM_SALVE, r, g, b );
+	else if ( kind == GOOP_REPULSE )
+		ChemFluidColor( CHEM_REPULSION, r, g, b );
+	else
+		r = g = b = 255;
+}
+
+static void GoopWrite( CNewParticleEffect *pEffect, C_BaseAnimating *pEnt, C_TFPlayer::GoopTrack_t *pTrack, float flPush, bool bViewModel )
+{
+	if ( !pEffect || !pEnt || !pTrack || !pTrack->ready )
+		return;
+
+	const int n = MIN( pEffect->m_nActiveParticles, C_TFPlayer::GoopTrack_t::BLOB_COUNT );
+	if ( n <= 0 )
+		return;
+
+	matrix3x4_t bones[MAXSTUDIOBONES];
+	const matrix3x4_t &xform = pEnt->EntityToWorldTransform();
+	for ( int i = 0; i < MAXSTUDIOBONES; ++i )
+		bones[i] = xform;
+
+	{
+		C_BaseAnimating::AutoAllowBoneAccess allow( true, true );
+		pEnt->SetupBones( bones, MAXSTUDIOBONES, BONE_USED_BY_ANYTHING, gpGlobals->curtime );
+	}
+
+	const float dt = gpGlobals->frametime;
+	for ( int i = 0; i < n; ++i )
+	{
+		Vector pos;
+		if ( !GoopPlace( bones, pEnt, pTrack, i, dt, pos, flPush, bViewModel ) )
+			continue;
+		float *pXYZ = pEffect->GetFloatAttributePtrForWrite( PARTICLE_ATTRIBUTE_XYZ, i );
+		float *pPrev = pEffect->GetFloatAttributePtrForWrite( PARTICLE_ATTRIBUTE_PREV_XYZ, i );
+		if ( !pXYZ || !pPrev )
+			continue;
+		SetVectorAttribute( pXYZ, pos );
+		SetVectorAttribute( pPrev, pos );
+	}
+}
+
+static void GoopStop( HPARTICLEFFECT &hEffect )
+{
+	CNewParticleEffect *pEffect = hEffect;
+	if ( pEffect )
+	{
+		CBaseEntity *pOwner = pEffect->GetOwner();
+		if ( pOwner )
+			pOwner->ParticleProp()->StopEmissionAndDestroyImmediately( pEffect );
+		else
+			pEffect->StopEmission( false, true );
+	}
+	hEffect = NULL;
+}
+
+void C_TFPlayer::UpdateGoop( void )
+{
+	int kind = GOOP_NONE;
+	if ( IsAlive() )
+	{
+		if ( m_Shared.InGlue() )
+			kind = GOOP_GLUE;
+		else if ( m_Shared.InCond( TF_COND_POWER_PUTTY ) )
+			kind = GOOP_PUTTY;
+		else if ( m_Shared.InCond( TF_COND_HEALING_SALVE ) )
+			kind = GOOP_SALVE;
+		else if ( m_Shared.InRepulseGel() )
+			kind = GOOP_REPULSE;
+		else
+		{
+			int gel = NO_POWER;
+			int team = 0;
+			if ( TFPaint_QueryGelCoat( this, gel, team ) && gel == BOUNCE_POWER )
+				kind = GOOP_REPULSE;
+		}
+	}
+	m_nGoopKind = kind;
+
+	// First person draws the arm crawl on the viewmodel. The world model is
+	// hidden, so the body effect would show blobs floating at the camera.
+	// A viewmodel with no arm bones (the guard dog's weapon mesh) keeps the
+	// body crawl instead.
+	const bool bFirstPerson = kind != GOOP_NONE && IsLocalPlayer() && !ShouldDrawThisPlayer();
+	CBaseViewModel *pVM = NULL;
+	if ( bFirstPerson )
+	{
+		CBaseViewModel *pTry = GetViewModel( 0 );
+		if ( pTry && pTry->GetModel() && ( pTry->LookupBone( "bip_hand_L" ) >= 0 || pTry->LookupBone( "bip_hand_R" ) >= 0 ) )
+			pVM = pTry;
+	}
+
+	const char *pszBody = ( kind != GOOP_NONE && !pVM ) ? GoopBodySystem( this ) : NULL;
+	const char *pszArms = pVM ? "gooped_viewmodel" : NULL;
+
+	if ( m_pGoop && ( !pszBody || pszBody != m_pszGoopSystem || m_GoopBody.modelIndex != GetModelIndex() ) )
+	{
+		GoopStop( m_pGoop );
+		m_pszGoopSystem = NULL;
+		m_GoopBody.ready = false;
+	}
+	if ( m_pGoopArms && ( !pVM || pszArms != m_pszGoopArmSystem || m_GoopArms.modelIndex != pVM->GetModelIndex() ) )
+	{
+		GoopStop( m_pGoopArms );
+		m_pszGoopArmSystem = NULL;
+		m_GoopArms.ready = false;
+	}
+
+	if ( pszBody )
+	{
+		if ( !m_GoopBody.ready || m_GoopBody.modelIndex != GetModelIndex() )
+			GoopBuildBody( &m_GoopBody, this );
+		if ( m_GoopBody.ready && !m_pGoop )
+		{
+			m_pGoop = ParticleProp()->Create( pszBody, PATTACH_ABSORIGIN_FOLLOW );
+			m_pszGoopSystem = pszBody;
+		}
+		if ( m_pGoop )
+		{
+			int r, g, b;
+			GoopColor( kind, r, g, b );
+			m_pGoop->SetControlPoint( 2, Vector( r, g, b ) );
+			GoopWrite( m_pGoop, this, &m_GoopBody, 6.f, false );
+		}
+	}
+
+	if ( pVM && pszArms )
+	{
+		if ( !m_GoopArms.ready || m_GoopArms.modelIndex != pVM->GetModelIndex() )
+			GoopBuildArms( &m_GoopArms, pVM );
+		if ( m_GoopArms.ready && !m_pGoopArms )
+		{
+			m_pGoopArms = pVM->ParticleProp()->Create( pszArms, PATTACH_ABSORIGIN_FOLLOW );
+			m_pszGoopArmSystem = pszArms;
+		}
+		if ( m_pGoopArms )
+		{
+			int r, g, b;
+			GoopColor( kind, r, g, b );
+			m_pGoopArms->SetControlPoint( 2, Vector( r, g, b ) );
+			GoopWrite( m_pGoopArms, pVM, &m_GoopArms, 2.5f, true );
+		}
 	}
 }
 
 // Which concoction is running off this body, or -1. Jarate and Mad Milk keep
-// their own drips. Repulsion has no drip. Propulsion leaves the same puddles
-// the thrown vial does, not this particle. Nitric uses the gas passer drip.
-// Grease ice is not propulsion, so a wet slip only drips when it is not gel.
+// their own drips. Repulsion, putty, salve, and glue crawl as gooped blobs.
+// Propulsion leaves the same puddles the thrown vial does. Nitric uses the
+// gas passer drip. Grease ice is not propulsion.
 static int ChemDripSlot( C_TFPlayer *pPlayer )
 {
 	if ( !pPlayer )
@@ -7113,9 +7417,11 @@ static int ChemDripSlot( C_TFPlayer *pPlayer )
 	if ( shared.InPropulsionSpeed() )
 		return -1;
 	if ( shared.InCond( TF_COND_POWER_PUTTY ) )
-		return CHEM_PUTTY;
+		return -1;
 	if ( shared.InCond( TF_COND_HEALING_SALVE ) )
-		return CHEM_SALVE;
+		return -1;
+	if ( shared.InGlue() )
+		return -1;
 	if ( shared.InCond( TF_COND_LUBRICANT ) )
 		return CHEM_LUBRICANT;
 	if ( shared.IsChemWet() && !shared.InIcePhysics() && !shared.InGreaseDebuff() && !shared.InGlue() )
@@ -7262,6 +7568,7 @@ void C_TFPlayer::ClientThink()
 	UpdateGlueParticles();
 	UpdateRepulseParticles();
 	UpdatePuttyParticles();
+	UpdateGoop();
 	UpdateChemDrips();
 
 	if ( m_bWaterExitEffectActive && !IsAlive() )

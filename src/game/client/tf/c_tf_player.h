@@ -120,6 +120,7 @@ public:
 	void	UpdateGlueParticles();
 	void	UpdateRepulseParticles();
 	void	UpdatePuttyParticles();
+	void	UpdateGoop();
 	void	UpdateChemDrips();
 
 	void	UpdateTimers();
@@ -783,6 +784,28 @@ public:
 	// Other concoctions tint chemist_drips from control point 2.
 	HPARTICLEFFECT		m_pChemDrip;
 	int					m_nChemDrip;
+
+	// Blobs that crawl the skeleton (gooped). Not the liquid drips.
+	struct GoopTrack_t
+	{
+		static const int BLOB_COUNT = 12;
+		static const int ROUTE_COUNT = 6;
+		static const int BONE_COUNT = 14;
+		int nRoutes;
+		int bone[ROUTE_COUNT][BONE_COUNT];
+		int nBone[ROUTE_COUNT];
+		float dist[BLOB_COUNT];
+		int route[BLOB_COUNT];
+		bool ready;
+		int modelIndex;
+	};
+	HPARTICLEFFECT		m_pGoop;
+	HPARTICLEFFECT		m_pGoopArms;
+	int					m_nGoopKind;
+	const char			*m_pszGoopSystem;
+	const char			*m_pszGoopArmSystem;
+	GoopTrack_t			m_GoopBody;
+	GoopTrack_t			m_GoopArms;
 
 	// Soldier Buff
 	HPARTICLEFFECT		m_pSoldierOffensiveBuffEffect;

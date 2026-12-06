@@ -497,6 +497,11 @@ void CTFPaintMap::Spawn( void )
 	PrecacheParticleSystem( "glue_blob_pop" );
 	PrecacheParticleSystem( "repulse_stuck_blob" );
 	PrecacheParticleSystem( "putty_stuck_blob" );
+	PrecacheParticleSystem( "gooped" );
+	PrecacheParticleSystem( "gooped_viewmodel" );
+	PrecacheParticleSystem( "gooped_brick" );
+	PrecacheParticleSystem( "gooped_resupply" );
+	PrecacheParticleSystem( "gooped_guarddog" );
 
 	SetSolid( SOLID_NONE );
 	SetMoveType( MOVETYPE_NONE );
