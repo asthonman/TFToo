@@ -17655,11 +17655,6 @@
 					"attribute_class"	"guarddog_collar"
 					"value" "1"
 				}
-				"charge meter on hit"
-				{
-					"attribute_class"	"charge_meter_on_hit"
-					"value"			"0.20"
-				}
 				"ammo gives charge"
 				{
 					"attribute_class"	"ammo_gives_charge"

@@ -5264,18 +5264,6 @@ void CTFWeaponBase::ApplyOnHitAttributes( CBaseEntity *pVictimBaseEntity, CTFPla
 		iModHealthOnHit = Max( 3, (int)( (float)iModHealthOnHit * flScale ) );
 	}
 
-	// Charge meter on hit. The Collar wears this, so a bullet must not fill the shield.
-	float flChargeRefill = 0.0f;
-	CALL_ATTRIB_HOOK_FLOAT( flChargeRefill, charge_meter_on_hit );
-	if ( flChargeRefill > 0 && ( info.GetDamageType() & DMG_MELEE ) )
-	{
-		if ( pAttacker->m_Shared.GetCarryingRuneType() != RUNE_NONE )
-		{
-			flChargeRefill *= 0.2f;
-		}
-		pAttacker->m_Shared.SetDemomanChargeMeter( pAttacker->m_Shared.GetDemomanChargeMeter() + flChargeRefill * 100.0f );
-	}
-
 	// Speed on hit
 	int iSpeedBoostOnHit = 0;
 	CALL_ATTRIB_HOOK_INT( iSpeedBoostOnHit, speed_boost_on_hit );
