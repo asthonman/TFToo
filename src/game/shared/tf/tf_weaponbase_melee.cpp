@@ -2170,9 +2170,13 @@ void CTFWeaponDemoShield::Equip( CBaseCombatCharacter *pOwner )
 {
 	BaseClass::Equip( pOwner );
 
+#ifdef GAME_DLL
+	// Only the server writes the networked flag. A client clear during the
+	// swap from the Hater sticks, because the server value does not change.
 	CTFPlayer *pTFPlayer = ToTFPlayer( pOwner );
 	if ( pTFPlayer )
 		pTFPlayer->m_Shared.SetShieldEquipped( true );
+#endif
 }
 
 void CTFWeaponDemoShield::UpdateOnRemove( void )
@@ -2208,7 +2212,11 @@ void CTFWeaponDemoShield::UpdateOnRemove( void )
 	}
 
 	if ( !bOther )
+	{
+#ifdef GAME_DLL
 		pOwner->m_Shared.SetShieldEquipped( false );
+#endif
+	}
 
 	HaterReleaseLatch( pOwner );
 }

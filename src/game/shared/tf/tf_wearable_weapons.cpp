@@ -253,11 +253,11 @@ void CTFWearableDemoShield::Equip( CBasePlayer* pOwner )
 	if ( !CanEquip( pOwner ) )
 		return;
 
+#ifdef GAME_DLL
 	CTFPlayer *pTFPlayer = ToTFPlayer( pOwner );
 	if ( pTFPlayer )
-	{
 		pTFPlayer->m_Shared.SetShieldEquipped( true );
-	}
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -267,11 +267,11 @@ void CTFWearableDemoShield::UnEquip( CBasePlayer* pOwner )
 {
 	BaseClass::UnEquip( pOwner );
 
+#ifdef GAME_DLL
 	CTFPlayer *pTFPlayer = ToTFPlayer( pOwner );
 	if ( pTFPlayer )
-	{
 		pTFPlayer->m_Shared.SetShieldEquipped( false );
-	}
+#endif
 }
 
 

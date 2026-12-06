@@ -6594,6 +6594,13 @@ void CTFPlayerShared::OnRemoveCompetitiveLoser( void )
 //-----------------------------------------------------------------------------
 void CTFPlayerShared::UpdateChargeMeter( void )
 {
+#ifdef GAME_DLL
+	// Replacing the Hater clears this after the unlock has already equipped.
+	const bool bHasShield = HasDemoShieldEquipped();
+	if ( IsShieldEquipped() != bHasShield )
+		SetShieldEquipped( bHasShield );
+#endif
+
 	const bool bDemo = m_pOuter->IsPlayerClass( TF_CLASS_DEMOMAN );
 	// Guard Dog carries the meter while a shield melee is in the loadout.
 	const bool bGuardDogShield = m_pOuter->IsPlayerClass( TF_CLASS_GUARDDOG ) && HasDemoShieldEquipped();

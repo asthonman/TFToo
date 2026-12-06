@@ -1886,7 +1886,7 @@ static void GatherAmmoCorners( C_TFPlayer *pPlayer, AmmoCornerInfo_t out[AMMO_CO
 
 		CTFWeaponBase *pSecondary = WeaponInLoadoutSlot( pPlayer, LOADOUT_POSITION_SECONDARY );
 		FillCornerFromWeapon( pPlayer, pSecondary, out[AMMO_CORNER_TR] );
-		if ( !out[AMMO_CORNER_TR].bShow && pPlayer->m_Shared.IsShieldEquipped() )
+		if ( !out[AMMO_CORNER_TR].bShow && pPlayer->m_Shared.HasDemoShieldEquipped() )
 		{
 			out[AMMO_CORNER_TR].bShow = true;
 			out[AMMO_CORNER_TR].bMeter = true;

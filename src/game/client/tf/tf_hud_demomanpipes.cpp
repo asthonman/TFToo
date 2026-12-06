@@ -109,7 +109,7 @@ bool CHudDemomanPipes::ShouldDraw( void )
 	// The pipe count belongs to the sticky launcher. The charge bar belongs
 	// to a shield. Either one can be on a class that did not start with it.
 	const bool bSticky = pPlayer->Weapon_OwnsThisID( TF_WEAPON_PIPEBOMBLAUNCHER ) != NULL;
-	const bool bShield = pPlayer->m_Shared.IsShieldEquipped();
+	const bool bShield = pPlayer->m_Shared.HasDemoShieldEquipped();
 	if ( !bSticky && !bShield )
 		return false;
 
@@ -159,14 +159,14 @@ void CHudDemomanPipes::OnTick( void )
 
 	if ( !m_bChargeMode )
 	{
-		if ( pPlayer->m_Shared.IsShieldEquipped() )
+		if ( pPlayer->m_Shared.HasDemoShieldEquipped() )
 		{
 			m_bChargeMode = true;
 		}
 	}
 	else
 	{
-		if ( !pPlayer->m_Shared.IsShieldEquipped() )
+		if ( !pPlayer->m_Shared.HasDemoShieldEquipped() )
 		{
 			m_bChargeMode = false;
 		}
