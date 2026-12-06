@@ -800,12 +800,9 @@ public:
 		int modelIndex;
 	};
 	HPARTICLEFFECT		m_pGoop;
-	HPARTICLEFFECT		m_pGoopArms;
 	int					m_nGoopKind;
 	const char			*m_pszGoopSystem;
-	const char			*m_pszGoopArmSystem;
 	GoopTrack_t			m_GoopBody;
-	GoopTrack_t			m_GoopArms;
 
 	// Soldier Buff
 	HPARTICLEFFECT		m_pSoldierOffensiveBuffEffect;

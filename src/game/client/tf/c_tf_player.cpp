@@ -3967,16 +3967,11 @@ C_TFPlayer::C_TFPlayer() :
 	m_pChemDrip = NULL;
 	m_nChemDrip = -1;
 	m_pGoop = NULL;
-	m_pGoopArms = NULL;
 	m_nGoopKind = 0;
 	m_pszGoopSystem = NULL;
-	m_pszGoopArmSystem = NULL;
 	m_GoopBody.ready = false;
 	m_GoopBody.nRoutes = 0;
 	m_GoopBody.modelIndex = -1;
-	m_GoopArms.ready = false;
-	m_GoopArms.nRoutes = 0;
-	m_GoopArms.modelIndex = -1;
 	m_pSoldierOffensiveBuffEffect = NULL;
 	m_pSoldierDefensiveBuffEffect = NULL;
 	m_pSoldierOffensiveHealthRegenBuffEffect = NULL;
@@ -7070,9 +7065,6 @@ static const char *const s_GoopBrickLegL[] = { "bip_head", "body_root", "feet_ro
 static const char *const s_GoopBrickLegR[] = { "bip_head", "body_root", "feet_root", "bip_foot_R", NULL };
 static const char *const s_GoopCabL[] = { "c_head", "body_root", "cabinet_root", "bip_hip_L", "bip_foot_L", "bip_toe_L", NULL };
 static const char *const s_GoopCabR[] = { "c_head", "body_root", "cabinet_root", "bip_hip_R", "bip_foot_R", "bip_toe_R", NULL };
-// First person arms. Wrist toward the shoulder, gone once they reach the collar.
-static const char *const s_GoopVmL[] = { "bip_hand_L", "bip_lowerArm_L", "bip_upperArm_L", "bip_collar_L", NULL };
-static const char *const s_GoopVmR[] = { "bip_hand_R", "bip_lowerArm_R", "bip_upperArm_R", "bip_collar_R", NULL };
 
 static bool GoopIsResupply( C_BaseAnimating *pEnt )
 {
@@ -7161,22 +7153,10 @@ static void GoopBuildBody( C_TFPlayer::GoopTrack_t *pTrack, C_BaseAnimating *pEn
 	GoopStagger( pTrack );
 }
 
-static void GoopBuildArms( C_TFPlayer::GoopTrack_t *pTrack, C_BaseAnimating *pEnt )
-{
-	pTrack->nRoutes = 0;
-	pTrack->ready = false;
-	pTrack->modelIndex = pEnt->GetModelIndex();
-	GoopAddRoute( pTrack, pEnt, s_GoopVmL );
-	GoopAddRoute( pTrack, pEnt, s_GoopVmR );
-	GoopStagger( pTrack );
-}
-
 // True while the blob is still on the chain. False once it hits the last bone.
 // pBones is a full SetupBones result. The hitbox cache skips bones that are
 // only skinned (mobster toes, brick's head, the cabinet head).
-extern void FormatViewModelAttachment( Vector &vOrigin, bool bInverse );
-
-static bool GoopPlace( const matrix3x4_t *pBones, C_BaseAnimating *pEnt, C_TFPlayer::GoopTrack_t *pTrack, int iBlob, float dt, Vector &out, float flPush, bool bViewModel )
+static bool GoopPlace( const matrix3x4_t *pBones, C_BaseAnimating *pEnt, C_TFPlayer::GoopTrack_t *pTrack, int iBlob, float dt, Vector &out, float flPush )
 {
 	if ( !pBones || iBlob < 0 || iBlob >= C_TFPlayer::GoopTrack_t::BLOB_COUNT || pTrack->nRoutes <= 0 )
 		return false;
@@ -7226,7 +7206,7 @@ static bool GoopPlace( const matrix3x4_t *pBones, C_BaseAnimating *pEnt, C_TFPla
 		{
 			pTrack->route[iBlob] = random->RandomInt( 0, pTrack->nRoutes - 1 );
 			pTrack->dist[iBlob] = 0.f;
-			return GoopPlace( pBones, pEnt, pTrack, iBlob, 0.f, out, flPush, bViewModel );
+			return GoopPlace( pBones, pEnt, pTrack, iBlob, 0.f, out, flPush );
 		}
 		out = pts[count - 1];
 	}
@@ -7235,10 +7215,6 @@ static bool GoopPlace( const matrix3x4_t *pBones, C_BaseAnimating *pEnt, C_TFPla
 	push.z *= 0.35f;
 	if ( push.NormalizeInPlace() > 0.05f )
 		out += push * flPush;
-	// Same correction the engine applies to viewmodel effect control points,
-	// so the blob sits on the arm mesh instead of the uncorrected bone.
-	if ( bViewModel )
-		FormatViewModelAttachment( out, true );
 	return true;
 }
 
@@ -7254,7 +7230,7 @@ static void GoopColor( int kind, int &r, int &g, int &b )
 		r = g = b = 255;
 }
 
-static void GoopWrite( CNewParticleEffect *pEffect, C_BaseAnimating *pEnt, C_TFPlayer::GoopTrack_t *pTrack, float flPush, bool bViewModel )
+static void GoopWrite( CNewParticleEffect *pEffect, C_BaseAnimating *pEnt, C_TFPlayer::GoopTrack_t *pTrack, float flPush )
 {
 	if ( !pEffect || !pEnt || !pTrack || !pTrack->ready )
 		return;
@@ -7277,7 +7253,7 @@ static void GoopWrite( CNewParticleEffect *pEffect, C_BaseAnimating *pEnt, C_TFP
 	for ( int i = 0; i < n; ++i )
 	{
 		Vector pos;
-		if ( !GoopPlace( bones, pEnt, pTrack, i, dt, pos, flPush, bViewModel ) )
+		if ( !GoopPlace( bones, pEnt, pTrack, i, dt, pos, flPush ) )
 			continue;
 		float *pXYZ = pEffect->GetFloatAttributePtrForWrite( PARTICLE_ATTRIBUTE_XYZ, i );
 		float *pPrev = pEffect->GetFloatAttributePtrForWrite( PARTICLE_ATTRIBUTE_PREV_XYZ, i );
@@ -7325,33 +7301,15 @@ void C_TFPlayer::UpdateGoop( void )
 	}
 	m_nGoopKind = kind;
 
-	// First person draws the arm crawl on the viewmodel. The world model is
-	// hidden, so the body effect would show blobs floating at the camera.
-	// A viewmodel with no arm bones (the guard dog's weapon mesh) keeps the
-	// body crawl instead.
-	const bool bFirstPerson = kind != GOOP_NONE && IsLocalPlayer() && !ShouldDrawThisPlayer();
-	CBaseViewModel *pVM = NULL;
-	if ( bFirstPerson )
-	{
-		CBaseViewModel *pTry = GetViewModel( 0 );
-		if ( pTry && pTry->GetModel() && ( pTry->LookupBone( "bip_hand_L" ) >= 0 || pTry->LookupBone( "bip_hand_R" ) >= 0 ) )
-			pVM = pTry;
-	}
-
-	const char *pszBody = ( kind != GOOP_NONE && !pVM ) ? GoopBodySystem( this ) : NULL;
-	const char *pszArms = pVM ? "gooped_viewmodel" : NULL;
+	// These systems set "control point to disable rendering if it is the camera"
+	// on CP0, same as chemist_drips, so they do not draw in first person.
+	const char *pszBody = ( kind != GOOP_NONE ) ? GoopBodySystem( this ) : NULL;
 
 	if ( m_pGoop && ( !pszBody || pszBody != m_pszGoopSystem || m_GoopBody.modelIndex != GetModelIndex() ) )
 	{
 		GoopStop( m_pGoop );
 		m_pszGoopSystem = NULL;
 		m_GoopBody.ready = false;
-	}
-	if ( m_pGoopArms && ( !pVM || pszArms != m_pszGoopArmSystem || m_GoopArms.modelIndex != pVM->GetModelIndex() ) )
-	{
-		GoopStop( m_pGoopArms );
-		m_pszGoopArmSystem = NULL;
-		m_GoopArms.ready = false;
 	}
 
 	if ( pszBody )
@@ -7368,25 +7326,7 @@ void C_TFPlayer::UpdateGoop( void )
 			int r, g, b;
 			GoopColor( kind, r, g, b );
 			m_pGoop->SetControlPoint( 2, Vector( r, g, b ) );
-			GoopWrite( m_pGoop, this, &m_GoopBody, 6.f, false );
-		}
-	}
-
-	if ( pVM && pszArms )
-	{
-		if ( !m_GoopArms.ready || m_GoopArms.modelIndex != pVM->GetModelIndex() )
-			GoopBuildArms( &m_GoopArms, pVM );
-		if ( m_GoopArms.ready && !m_pGoopArms )
-		{
-			m_pGoopArms = pVM->ParticleProp()->Create( pszArms, PATTACH_ABSORIGIN_FOLLOW );
-			m_pszGoopArmSystem = pszArms;
-		}
-		if ( m_pGoopArms )
-		{
-			int r, g, b;
-			GoopColor( kind, r, g, b );
-			m_pGoopArms->SetControlPoint( 2, Vector( r, g, b ) );
-			GoopWrite( m_pGoopArms, pVM, &m_GoopArms, 2.5f, true );
+			GoopWrite( m_pGoop, this, &m_GoopBody, 6.f );
 		}
 	}
 }
