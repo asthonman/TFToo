@@ -49,8 +49,14 @@
 #include "pbr_common_ps2_3_x.h"
 
 const float4 g_DiffuseModulation                : register(PSREG_DIFFUSE_MODULATION);
+#if FLASHLIGHT
 const float4 g_ShadowTweaks                     : register(PSREG_ENVMAP_TINT__SHADOW_TWEAKS);
+#endif
+// Six registers. Lightmapped ps_2_b already spends its literal slots on the
+// bump basis, and claiming the cube makes FXC ask for c32.
+#if !( defined( SHADER_MODEL_PS_2_B ) && LIGHTMAPPED )
 const float3 cAmbientCube[6]                    : register(PSREG_AMBIENT_CUBE);
+#endif
 const float4 g_EyePos                           : register(PSREG_EYEPOS_SPEC_EXPONENT);
 const float4 g_FogParams                        : register(PSREG_FOG_PARAMS);
 #if FLASHLIGHT
@@ -157,11 +163,13 @@ struct PS_INPUT
 // Entry point
 float4 main(PS_INPUT i) : COLOR
 {
+#if !( defined( SHADER_MODEL_PS_2_B ) && LIGHTMAPPED )
 #if USEENVAMBIENT
     float3 EnvAmbientCube[6];
     setupEnvMapAmbientCube(EnvAmbientCube, EnvmapSampler);
 #else
     #define EnvAmbientCube cAmbientCube
+#endif
 #endif
 
     float3 surfNormal = normalize(i.worldNormal);
@@ -266,7 +274,11 @@ float4 main(PS_INPUT i) : COLOR
     float3 ambientLighting = 0.0;
 #if !FLASHLIGHT
     {
+#if defined( SHADER_MODEL_PS_2_B ) && LIGHTMAPPED
+        float3 diffuseIrradiance = ambientLookupLightmap( textureNormal, i.lightmapTexCoord1And2, i.lightmapTexCoord3, LightmapSampler, g_DiffuseModulation );
+#else
         float3 diffuseIrradiance = ambientLookup(normal, EnvAmbientCube, textureNormal, i.lightmapTexCoord1And2, i.lightmapTexCoord3, LightmapSampler, g_DiffuseModulation);
+#endif
         // return float4(diffuseIrradiance, 1); // testing diffuse irraciance
         float3 ambientLightingFresnelTerm = fresnelSchlickRoughness(fresnelReflectance, lightDirectionAngle, roughness); // F
 #if SPECULAR
@@ -278,8 +290,13 @@ float4 main(PS_INPUT i) : COLOR
 
         float4 specularUV = float4(specularReflectionVector, roughness * ENVMAPLOD);
         float3 lookupHigh = ENV_MAP_SCALE * SampleEnvMapLod(EnvmapSampler, specularUV);
+#if defined( SHADER_MODEL_PS_2_B ) && LIGHTMAPPED
+        // Cube registers were freed above. Rough reflections fall back to the lightmap.
+        float3 specularIrradiance = lerp( lookupHigh, diffuseIrradiance, roughness * roughness );
+#else
         float3 lookupLow = PixelShaderAmbientLight(specularReflectionVector, EnvAmbientCube);
         float3 specularIrradiance = lerp(lookupHigh, lookupLow, roughness * roughness);
+#endif
         float3 specularIBL = specularIrradiance * EnvBRDFApprox(fresnelReflectance, roughness, lightDirectionAngle);
 
         ambientLighting = (diffuseIBL + specularIBL) * ambientOcclusion;
