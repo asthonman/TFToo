@@ -1082,7 +1082,7 @@ void C_TFRagdoll::CreateTFHeadGib( void )
 		Vector vecVelocity = m_vecForce + m_vecRagdollVelocity;
 		VectorNormalize( vecVelocity );
 
-		pPlayer->CreatePlayerGibs( m_vecRagdollOrigin, vecVelocity, m_vecForce.Length(), m_bBurning, false, true );
+		pPlayer->CreatePlayerGibs( m_vecRagdollOrigin, vecVelocity, m_vecForce.Length(), m_bBurning, false, true, false, this );
 		// Decap Death Camera is disorienting on range Decaps (aka bullets)
 		// Use normal Deathcam
 		if ( m_iDamageCustom == TF_DMG_CUSTOM_HEADSHOT_DECAPITATION )
@@ -1113,7 +1113,7 @@ void C_TFRagdoll::CreateTFGibs( bool bDestroyRagdoll, bool bCurrentPosition )
 	{
 		Vector vecVelocity = m_vecForce + m_vecRagdollVelocity;
 		VectorNormalize( vecVelocity );
-		pPlayer->CreatePlayerGibs( bCurrentPosition ? pPlayer->GetRenderOrigin() : m_vecRagdollOrigin, vecVelocity, m_vecForce.Length(), m_bBurning );
+		pPlayer->CreatePlayerGibs( bCurrentPosition ? pPlayer->GetRenderOrigin() : m_vecRagdollOrigin, vecVelocity, m_vecForce.Length(), m_bBurning, false, false, false, this );
 	}
 
 	if ( pPlayer )
@@ -1156,7 +1156,7 @@ void C_TFRagdoll::CreateWearableGibs( bool bDisguiseWearables )
 
 	Vector vecVelocity = m_vecForce + m_vecRagdollVelocity;
 	VectorNormalize( vecVelocity );
-	pPlayer->CreatePlayerGibs( m_vecRagdollOrigin, vecVelocity, m_vecForce.Length(), m_bBurning, true, false, bDisguiseWearables );
+	pPlayer->CreatePlayerGibs( m_vecRagdollOrigin, vecVelocity, m_vecForce.Length(), m_bBurning, true, false, bDisguiseWearables, this );
 }
 
 
@@ -1385,6 +1385,7 @@ bool C_TFRagdoll::IsRagdollVisible()
 void C_TFRagdoll::ClientThink( void )
 {
 	SetNextClientThink( CLIENT_THINK_ALWAYS );
+	TFPaint_ClientCoatTick( this, GetIRagdoll(), NULL );
 
 	// Store off the un-shrunken head location for blood spurts.
 	if ( IsDecapitation() ) 
@@ -9067,7 +9068,7 @@ void C_TFPlayer::CheckAndUpdateGibType( void )
 //			&vecVelocity - 
 //			&vecImpactVelocity - 
 //-----------------------------------------------------------------------------
-void C_TFPlayer::CreatePlayerGibs( const Vector &vecOrigin, const Vector &vecVelocity, float flImpactScale, bool bBurning, bool bWearableGibs, bool bOnlyHead, bool bDisguiseGibs )
+void C_TFPlayer::CreatePlayerGibs( const Vector &vecOrigin, const Vector &vecVelocity, float flImpactScale, bool bBurning, bool bWearableGibs, bool bOnlyHead, bool bDisguiseGibs, CBaseEntity *pCoatFrom )
 {
 	// Make sure we have Gibs to create.
 	if ( m_aGibs.Count() == 0 )
@@ -9178,15 +9179,29 @@ void C_TFPlayer::CreatePlayerGibs( const Vector &vecOrigin, const Vector &vecVel
 			if ( !pItem->IsDisguiseWearable() && bDisguiseGibs )
 				continue;
 
-			DropWearable( pItem, breakParams );
+			DropWearable( pItem, breakParams, pCoatFrom );
 		}
+	}
+
+	if ( pCoatFrom )
+	{
+		for ( int i = 0; i < m_hSpawnedGibs.Count(); ++i )
+		{
+			C_BaseEntity *pGib = m_hSpawnedGibs[i].Get();
+			if ( pGib )
+				pGib->SetOwnerEntity( pCoatFrom );
+		}
+		if ( m_hFirstGib.Get() )
+			m_hFirstGib->SetOwnerEntity( pCoatFrom );
+		if ( m_hHeadGib.Get() )
+			m_hHeadGib->SetOwnerEntity( pCoatFrom );
 	}
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void C_TFPlayer::DropWearable( C_TFWearable *pItem, const breakablepropparams_t &params )
+void C_TFPlayer::DropWearable( C_TFWearable *pItem, const breakablepropparams_t &params, CBaseEntity *pCoatFrom )
 {
 	// Get the position from the rootbone of the wearable entity itself
 	Vector position;
@@ -9240,7 +9255,7 @@ void C_TFPlayer::DropWearable( C_TFWearable *pItem, const breakablepropparams_t 
 	pEntity->SetModelName( AllocPooledString( pszModelName ) );
 	pEntity->SetAbsOrigin( position );
 	pEntity->SetAbsAngles( pItem->GetAbsAngles() );
-	pEntity->SetOwnerEntity( this );
+	pEntity->SetOwnerEntity( pCoatFrom ? pCoatFrom : this );
 	pEntity->ChangeTeam( GetTeamNumber() );						// our gibs will match our team; this will probably not be used for anything besides team coloring
 	// Copy the script created item data over
 	pEntity->GetAttributeContainer()->SetItem( pItem->GetAttributeContainer()->GetItem() );
@@ -9253,6 +9268,7 @@ void C_TFPlayer::DropWearable( C_TFWearable *pItem, const breakablepropparams_t 
 
 	pEntity->m_nSkin = m_nSkin;
 	pEntity->StartFadeOut( 15.0f );
+	pEntity->SetNextClientThink( CLIENT_THINK_ALWAYS );
 
 	IPhysicsObject *pPhysicsObject = pEntity->VPhysicsGetObject();
 	if ( !pPhysicsObject )

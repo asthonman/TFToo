@@ -975,7 +975,18 @@ void CBaseObject::UpdateRepulsePhysics( void )
 void CBaseObject::StartRepulsePhysics( void )
 {
 	m_bRepulsePhysics = true;
-	m_vecRepulseVel.Init( RandomFloat( -120.f, 120.f ), RandomFloat( -120.f, 120.f ), 480.f );
+	Vector n( 0.f, 0.f, 1.f );
+	trace_t down;
+	const Vector org = GetAbsOrigin();
+	UTIL_TraceHull( org + Vector( 0.f, 0.f, 8.f ), org - Vector( 0.f, 0.f, 64.f ), WorldAlignMins(), WorldAlignMaxs(), MASK_SOLID, this, COLLISION_GROUP_NONE, &down );
+	if ( !down.startsolid && down.fraction < 1.f )
+	{
+		Vector hitN = down.plane.normal;
+		if ( hitN.NormalizeInPlace() > 0.1f )
+			n = hitN;
+	}
+	// Same hop a coated cube gets from rest. The old fixed 480 was not that.
+	m_vecRepulseVel = TFPaint_GelObjectBounceVelocity( vec3_origin, n );
 	SetGroundEntity( NULL );
 	if ( IPhysicsObject *pPhys = VPhysicsGetObject() )
 		pPhys->EnableMotion( false );
@@ -1044,12 +1055,10 @@ void CBaseObject::RepulsePhysicsThink( void )
 	else if ( tr.fraction < 1.f )
 	{
 		Vector n = tr.plane.normal;
-		VectorNormalize( n );
-		const float into = DotProduct( m_vecRepulseVel, n );
-		const float impact = -into;
-		Vector out = m_vecRepulseVel - ( 2.f * into ) * n;
-		if ( n.z > 0.7f && out.z < 380.f )
-			out.z = 380.f;
+		if ( n.NormalizeInPlace() < 0.1f )
+			n.Init( 0.f, 0.f, 1.f );
+		const float impact = -DotProduct( m_vecRepulseVel, n );
+		Vector out = TFPaint_GelObjectBounceVelocity( m_vecRepulseVel, n );
 		const float flOut = out.Length();
 		if ( flOut > 850.f )
 			out *= 850.f / flOut;

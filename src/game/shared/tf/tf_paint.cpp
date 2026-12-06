@@ -29,6 +29,8 @@
 #include "iefx.h"
 #include "particle_parse.h"
 #include "particles_new.h"
+#include "ragdoll.h"
+#include "vphysics/friction.h"
 #define CTFPaintMap C_TFPaintMap
 #else
 #include "tf_player.h"
@@ -3747,6 +3749,68 @@ bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team )
 	return false;
 }
 
+bool TFPaint_WearsEnemyRepulsion( CBaseEntity *pEnt )
+{
+	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
+	if ( !pPlayer || !tf_paint_enabled.GetBool() )
+		return false;
+	if ( !pPlayer->m_Shared.InRepulseGel() || pPlayer->m_Shared.HasRepulseBuff() )
+		return false;
+	int type = NO_POWER;
+	int team = 0;
+	if ( !TFPaint_QueryGelCoat( pPlayer, type, team ) || type != BOUNCE_POWER )
+		return false;
+	return team > 0 && team != pPlayer->GetTeamNumber();
+}
+
+Vector TFPaint_GelObjectBounceVelocity( const Vector &preVelocity, const Vector &surfaceNormal )
+{
+	// PropPaintPowerUser::ActivateBouncePower. sv_wall_bounce_trade 0.73,
+	// bounce_paint_wall_jump_upward_speed 275, bounce_paint_min_speed from
+	// tf_paint_bounce_min. Straight-up hops get a little sideways speed.
+	const float flTrade = 0.73f;
+	const float flWallUp = 275.f;
+	const float flMin = tf_paint_bounce_min.GetFloat();
+	const Vector vUp( 0.f, 0.f, 1.f );
+
+	Vector n = surfaceNormal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		n = vUp;
+
+	Vector velocity = preVelocity;
+	velocity -= n * DotProduct( velocity, n );
+	velocity -= vUp * DotProduct( velocity, vUp );
+
+	const float flNormDot = DotProduct( vUp, n );
+	float flBounceScale = 0.f;
+	Vector vBounceVel( 0.f, 0.f, 0.f );
+	if ( flNormDot > -0.1f )
+	{
+		flBounceScale = 1.f - flNormDot;
+		vBounceVel += vUp * flWallUp * flBounceScale;
+	}
+	else
+	{
+		Vector vOut = n - vUp * flNormDot;
+		if ( vOut.NormalizeInPlace() > 0.1f )
+		{
+			flBounceScale = DotProduct( vOut, n );
+			vBounceVel += vOut * flWallUp * flBounceScale;
+		}
+	}
+
+	const float fWallBounceScale = flTrade + ( ( 1.f - flBounceScale ) * ( 1.f - flTrade ) );
+	vBounceVel += n * flMin * fWallBounceScale;
+	if ( vBounceVel.x == 0.f && vBounceVel.y == 0.f )
+		vBounceVel += Vector( RandomFloat( -80.f, 80.f ), RandomFloat( -80.f, 80.f ), 0.f );
+
+	Vector bounceDir = vBounceVel;
+	if ( bounceDir.NormalizeInPlace() > 0.01f )
+		velocity -= bounceDir * DotProduct( velocity, bounceDir );
+	velocity += vBounceVel;
+	return velocity;
+}
+
 #ifndef CLIENT_DLL
 // Airblast's team change, without IncrementDeflected, so there is no mini-crit.
 static void TFPaint_ClaimNoCrit( CBaseEntity *pProj, CTFPlayer *pNew )
@@ -4191,7 +4255,128 @@ bool TFPaint_CoatWithPropulsion( CBaseEntity *pEnt, CBaseEntity *pPainter )
 		pPhys->Wake();
 		pPhys->SetVelocity( &vel, &ang );
 	}
+
+	// A building's physics object is not moveable, so the shove above never runs.
+	// Portal speed gel is ice. The one slide is the same shove a coated sentry
+	// already gets when it fires.
+	if ( bShove && pEnt->IsBaseObject() )
+	{
+		CBaseObject *pObj = static_cast< CBaseObject * >( pEnt );
+		Vector aim( RandomFloat( -1.f, 1.f ), RandomFloat( -1.f, 1.f ), 0.f );
+		if ( aim.NormalizeInPlace() < 0.1f )
+			aim.Init( 1.f, 0.f, 0.f );
+		pObj->ApplyIceFireRecoil( aim );
+	}
 	return true;
+}
+
+// Ice for the time still left. No shove: the living player already took that.
+static void PropulsionIceOnly( CBaseEntity *pEnt, CBaseEntity *pPainter, float until )
+{
+	if ( !pEnt || until <= gpGlobals->curtime )
+		return;
+	IPhysicsObject *pPhys = pEnt->VPhysicsGetObject();
+	int slot = -1;
+	for ( int i = 0; i < s_PropulsionSlip.Count(); ++i )
+	{
+		if ( s_PropulsionSlip[i].ent.Get() == pEnt )
+		{
+			slot = i;
+			break;
+		}
+	}
+	const float seconds = until - gpGlobals->curtime;
+	if ( slot < 0 )
+	{
+		PropulsionSlip_t rec;
+		rec.ent = pEnt;
+		rec.owner = pPainter;
+		rec.until = until;
+		rec.span = seconds;
+		rec.material = pPhys ? pPhys->GetMaterialIndex() : -1;
+		rec.applied = false;
+		slot = s_PropulsionSlip.AddToTail( rec );
+	}
+	else
+	{
+		if ( until > s_PropulsionSlip[slot].until )
+			s_PropulsionSlip[slot].until = until;
+		if ( seconds > s_PropulsionSlip[slot].span )
+			s_PropulsionSlip[slot].span = seconds;
+		s_PropulsionSlip[slot].owner = pPainter;
+	}
+	PropulsionSlip_t &rec = s_PropulsionSlip[slot];
+	if ( pPhys && !rec.applied )
+	{
+		int ice = physprops ? physprops->GetSurfaceIndex( "ice" ) : -1;
+		if ( ice > 0 )
+			pPhys->SetMaterialIndex( ice );
+		if ( pPhys->IsMoveable() )
+			pPhys->Wake();
+		rec.applied = true;
+	}
+}
+
+bool TFPaint_ReadDeathGel( CBaseEntity *pEnt, int &type, int &team, float &until )
+{
+	type = NO_POWER;
+	team = 0;
+	until = 0.f;
+	CTFPlayer *pPlayer = ToTFPlayer( pEnt );
+	if ( !pPlayer )
+		return false;
+
+	const float now = gpGlobals->curtime;
+	if ( pPlayer->m_Shared.GetRepulseGelUntil() > now )
+	{
+		int gel = NO_POWER;
+		int gelTeam = 0;
+		TFPaint_QueryGelCoat( pPlayer, gel, gelTeam );
+		type = BOUNCE_POWER;
+		team = ( gelTeam > 0 ) ? gelTeam : pPlayer->GetTeamNumber();
+		until = pPlayer->m_Shared.GetRepulseGelUntil();
+		return true;
+	}
+
+	if ( pPlayer->m_Shared.GetPropulsionSpeedUntil() > now )
+	{
+		int gel = NO_POWER;
+		int gelTeam = 0;
+		TFPaint_QueryGelCoat( pPlayer, gel, gelTeam );
+		type = SPEED_POWER;
+		team = ( gelTeam > 0 ) ? gelTeam : pPlayer->GetTeamNumber();
+		until = pPlayer->m_Shared.GetPropulsionSpeedUntil();
+		return true;
+	}
+
+	// Enemy propulsion is ice. Grease is the same ice and is not this gel.
+	if ( !pPlayer->m_Shared.InGreaseDebuff() && pPlayer->m_Shared.GetIceUntil() > now )
+	{
+		int gel = NO_POWER;
+		int gelTeam = 0;
+		TFPaint_QueryGelCoat( pPlayer, gel, gelTeam );
+		type = SPEED_POWER;
+		team = gelTeam;
+		until = pPlayer->m_Shared.GetIceUntil();
+		return true;
+	}
+	return false;
+}
+
+void TFPaint_ApplyDeathGel( CBaseEntity *pEnt, CBaseEntity *pPlayer )
+{
+	if ( !pEnt )
+		return;
+	int type = NO_POWER;
+	int team = 0;
+	float until = 0.f;
+	if ( !TFPaint_ReadDeathGel( pPlayer, type, team, until ) )
+		return;
+	CTFPaintMap *pMap = TFPaint_Ensure();
+	if ( pMap )
+		pMap->NoteEntityCoat( pEnt, until, type, team );
+	if ( type == SPEED_POWER )
+		PropulsionIceOnly( pEnt, pPlayer, until );
 }
 
 bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt )
@@ -4255,12 +4440,7 @@ bool CTFPaintMap::LaunchPhysicsProp( CBaseEntity *pEnt, IPhysicsObject *pPhys, c
 			return false;
 	}
 
-	const float flMin = ( n.z > 0.7f ) ? tf_paint_bounce_min.GetFloat() : tf_paint_bounce_wall.GetFloat();
-	Vector out = vel - n * into;
-	float away = flMin;
-	if ( into < 0.f && -into > away )
-		away = -into;
-	out += n * away;
+	Vector out = TFPaint_GelObjectBounceVelocity( vel, n );
 
 	// Before the nudge, so a player the prop is already inside stays ignored.
 	TFPaint_WakeProp( pEnt );
@@ -4539,6 +4719,207 @@ void CPaintSphere::Paint( void )
 		}
 	}
 }
+
+#ifdef CLIENT_DLL
+struct ClientGelIce_t
+{
+	EHANDLE ent;
+	int material;
+};
+
+struct ClientGelBounce_t
+{
+	EHANDLE ent;
+	float next;
+};
+
+static CUtlVector< ClientGelIce_t > s_ClientGelIce;
+static CUtlVector< ClientGelBounce_t > s_ClientGelBounce;
+
+static void ClientGelPruneIce( void )
+{
+	for ( int i = s_ClientGelIce.Count() - 1; i >= 0; --i )
+	{
+		if ( !s_ClientGelIce[i].ent.Get() )
+			s_ClientGelIce.FastRemove( i );
+	}
+}
+
+static void ClientGelPruneBounce( void )
+{
+	for ( int i = s_ClientGelBounce.Count() - 1; i >= 0; --i )
+	{
+		if ( !s_ClientGelBounce[i].ent.Get() )
+			s_ClientGelBounce.FastRemove( i );
+	}
+}
+
+static bool ClientGelBounceReady( CBaseEntity *pEnt )
+{
+	ClientGelPruneBounce();
+	for ( int i = 0; i < s_ClientGelBounce.Count(); ++i )
+	{
+		if ( s_ClientGelBounce[i].ent.Get() == pEnt )
+			return gpGlobals->curtime >= s_ClientGelBounce[i].next;
+	}
+	return true;
+}
+
+static void ClientGelBounceNote( CBaseEntity *pEnt )
+{
+	for ( int i = 0; i < s_ClientGelBounce.Count(); ++i )
+	{
+		if ( s_ClientGelBounce[i].ent.Get() == pEnt )
+		{
+			s_ClientGelBounce[i].next = gpGlobals->curtime + 0.12f;
+			return;
+		}
+	}
+	ClientGelBounce_t rec;
+	rec.ent = pEnt;
+	rec.next = gpGlobals->curtime + 0.12f;
+	s_ClientGelBounce.AddToTail( rec );
+}
+
+static void ClientGelSetIce( CBaseEntity *pEnt, IPhysicsObject **ppPhys, int nPhys, bool bIce )
+{
+	if ( !pEnt || nPhys <= 0 )
+		return;
+
+	ClientGelPruneIce();
+	int slot = -1;
+	for ( int i = 0; i < s_ClientGelIce.Count(); ++i )
+	{
+		if ( s_ClientGelIce[i].ent.Get() == pEnt )
+			slot = i;
+	}
+
+	if ( !bIce )
+	{
+		if ( slot < 0 )
+			return;
+		const int mat = s_ClientGelIce[slot].material;
+		for ( int i = 0; i < nPhys; ++i )
+		{
+			if ( ppPhys[i] )
+				ppPhys[i]->SetMaterialIndex( mat );
+		}
+		s_ClientGelIce.FastRemove( slot );
+		return;
+	}
+
+	int ice = physprops ? physprops->GetSurfaceIndex( "ice" ) : -1;
+	if ( ice <= 0 || !ppPhys[0] )
+		return;
+	if ( slot < 0 )
+	{
+		ClientGelIce_t rec;
+		rec.ent = pEnt;
+		rec.material = ppPhys[0]->GetMaterialIndex();
+		slot = s_ClientGelIce.AddToTail( rec );
+	}
+	for ( int i = 0; i < nPhys; ++i )
+	{
+		if ( ppPhys[i] )
+			ppPhys[i]->SetMaterialIndex( ice );
+	}
+}
+
+static bool ClientGelBounceObject( IPhysicsObject *pPhys, const Vector &normal, bool bAllowRest )
+{
+	if ( !pPhys || !pPhys->IsMoveable() )
+		return false;
+	if ( pPhys->GetGameFlags() & FVPHYSICS_PLAYER_HELD )
+		return false;
+
+	Vector n = normal;
+	if ( n.NormalizeInPlace() < 0.1f )
+		return false;
+
+	Vector vel;
+	AngularImpulse ang;
+	pPhys->GetVelocity( &vel, &ang );
+	const float into = DotProduct( vel, n );
+	const bool bImpact = ( into < -40.f );
+	const bool bResting = ( vel.LengthSqr() < 90.f * 90.f );
+	// A ragdoll always has a slow bone. Resting hops are for a single gib or hat.
+	if ( !bImpact && !( bAllowRest && bResting ) )
+		return false;
+
+	Vector out = TFPaint_GelObjectBounceVelocity( vel, n );
+	pPhys->SetVelocity( &out, &ang );
+	return true;
+}
+
+void TFPaint_ClientCoatTick( CBaseEntity *pEnt, IRagdoll *pRagdoll, const CGameTrace *pContact )
+{
+	if ( !pEnt || !tf_paint_enabled.GetBool() )
+		return;
+
+	IPhysicsObject *objs[32];
+	int nObj = 0;
+	if ( IPhysicsObject *pSelf = pEnt->VPhysicsGetObject() )
+		objs[nObj++] = pSelf;
+	if ( pRagdoll )
+	{
+		const int nBones = pRagdoll->RagdollBoneCount();
+		for ( int i = 0; i < nBones && nObj < 32; ++i )
+		{
+			IPhysicsObject *pBone = pRagdoll->GetElement( i );
+			if ( pBone )
+				objs[nObj++] = pBone;
+		}
+	}
+	if ( nObj <= 0 )
+		return;
+
+	int type = NO_POWER;
+	int team = 0;
+	const bool bCoat = TFPaint_QueryGelCoat( pEnt, type, team );
+	ClientGelSetIce( pEnt, objs, nObj, bCoat && type == SPEED_POWER );
+	if ( !bCoat || type != BOUNCE_POWER || !ClientGelBounceReady( pEnt ) )
+		return;
+
+	bool bBounced = false;
+	const bool bAllowRest = ( pRagdoll == NULL );
+	if ( pContact && pContact->fraction < 1.f && !pContact->startsolid )
+	{
+		bBounced = ClientGelBounceObject( objs[0], pContact->plane.normal, bAllowRest );
+	}
+	else
+	{
+		for ( int i = 0; i < nObj && !bBounced; ++i )
+		{
+			IPhysicsObject *pPhys = objs[i];
+			if ( !pPhys )
+				continue;
+			IPhysicsFrictionSnapshot *pSnap = pPhys->CreateFrictionSnapshot();
+			if ( !pSnap )
+				continue;
+			while ( pSnap->IsValid() )
+			{
+				Vector n;
+				pSnap->GetSurfaceNormal( n );
+				n = -n;
+				if ( ClientGelBounceObject( pPhys, n, bAllowRest ) )
+				{
+					bBounced = true;
+					break;
+				}
+				pSnap->NextFrictionData();
+			}
+			pPhys->DestroyFrictionSnapshot( pSnap );
+		}
+	}
+
+	if ( bBounced )
+	{
+		ClientGelBounceNote( pEnt );
+		pEnt->SetGroundEntity( NULL );
+	}
+}
+#endif
+
 
 void CPaintSphere::InputPaint( inputdata_t &inputdata )
 {

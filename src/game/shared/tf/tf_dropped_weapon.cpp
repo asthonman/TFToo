@@ -23,6 +23,8 @@
 #include "tf_weapon_bottle.h"
 #include "tf_projectile_rocket.h"
 #include "particle_parse.h"
+#include "tf_paint.h"
+#include "physics.h"
 #endif // GAME_DLL
 
 
@@ -537,6 +539,28 @@ CTFDroppedWeapon *CTFDroppedWeapon::Create( CTFPlayer *pLastOwner, const Vector 
 	}
 
 	return pDroppedWeapon;
+}
+
+//-----------------------------------------------------------------------------
+void CTFDroppedWeapon::VPhysicsCollision( int index, gamevcollisionevent_t *pEvent )
+{
+	BaseClass::VPhysicsCollision( index, pEvent );
+
+	IPhysicsObject *pSelf = VPhysicsGetObject();
+	if ( !pSelf || !pSelf->IsMoveable() || !pEvent || !pEvent->pInternalData )
+		return;
+	if ( pSelf->GetGameFlags() & FVPHYSICS_PLAYER_HELD )
+		return;
+	if ( !TFPaint_IsRepulsionCoated( this ) )
+		return;
+
+	Vector n;
+	pEvent->pInternalData->GetSurfaceNormal( n );
+	if ( index == 0 )
+		n.Negate();
+	Vector contact;
+	pEvent->pInternalData->GetContactPoint( contact );
+	TFPaint_BouncePhysicsObject( this, contact, n, pEvent->preVelocity[index], true );
 }
 
 //-----------------------------------------------------------------------------

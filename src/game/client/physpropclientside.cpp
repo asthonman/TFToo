@@ -15,6 +15,10 @@
 #include "view.h"
 #include "tier0/vprof.h"
 
+#ifdef TF_CLIENT_DLL
+#include "tf_paint.h"
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -173,6 +177,12 @@ void C_PhysPropClientside::HitSurface( C_BaseEntity *pOther )
 			UTIL_BloodDecalTrace( &tr, BLOOD_COLOR_RED );
 		}
 	}
+
+#ifdef TF_CLIENT_DLL
+	trace_t trGel = BaseClass::GetTouchTrace();
+	TFPaint_ClientCoatTick( this, NULL, &trGel );
+#endif
+	(void)pOther;
 }
 
 void C_PhysPropClientside::RecreateAll()

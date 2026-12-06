@@ -2954,6 +2954,20 @@ static void LiftGelCollision( const Vector &start, const Vector &end, trace_t &p
 //-----------------------------------------------------------------------------
 // Traces player movement + position
 //-----------------------------------------------------------------------------
+static void NoteGelBlastJump( CTFPlayer *pPlayer, const Vector &vel, float flNormalZ )
+{
+#ifdef GAME_DLL
+	// Weapon attributes read TF_COND_BLASTJUMPING / InAirDueToExplosion.
+	// LAUNCHED is not a rocket or a sticky, so those events stay quiet.
+	if ( pPlayer && ( flNormalZ > 0.7f || vel.z > 250.f ) )
+		pPlayer->SetBlastJumpState( TF_PLAYER_LAUNCHED );
+#else
+	(void)pPlayer;
+	(void)vel;
+	(void)flNormalZ;
+#endif
+}
+
 void CTFGameMovement::TracePlayerBBox( const Vector& start, const Vector& end, unsigned int fMask, int collisionGroup, trace_t& pm )
 {
 	if( tf_solidobjects.GetBool() == false )
@@ -3005,7 +3019,12 @@ int CTFGameMovement::TryPlayerMove( Vector *pFirstDest, trace_t *pFirstTrace, fl
 	TracePlayerBBox( mv->GetAbsOrigin(), mv->GetAbsOrigin() + dir * flProbe, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, tr );
 	s_nGelLiftDisabled--;
 
-	if ( tr.fraction >= 1.f || tr.startsolid || tr.allsolid || !GelCoating( tr, true ) )
+	if ( tr.fraction >= 1.f || tr.startsolid || tr.allsolid )
+		return blocked;
+
+	const bool bWorldGel = GelCoating( tr, true );
+	const bool bBodyCoat = !bWorldGel && TFPaint_WearsEnemyRepulsion( player );
+	if ( !bWorldGel && !bBodyCoat )
 		return blocked;
 
 	Vector n = tr.plane.normal;
@@ -3025,26 +3044,35 @@ int CTFGameMovement::TryPlayerMove( Vector *pFirstDest, trace_t *pFirstTrace, fl
 	if ( into < 80.f )
 		return blocked;
 
-	float scale = 1.f;
-	if ( n.z <= 0.7f )
-	{
-		Vector forward, right;
-		AngleVectors( mv->m_vecViewAngles, &forward, &right, NULL );
-		forward.z = 0.f;
-		right.z = 0.f;
-		VectorNormalize( forward );
-		VectorNormalize( right );
-		const Vector wish = forward * mv->m_flForwardMove + right * mv->m_flSideMove;
-		if ( -DotProduct( wish, n ) > 10.f )
-			scale = 2.f;
-	}
-
 	Vector out = velIn;
-	out -= n * DotProduct( out, n );
-	out += n * ( into * scale );
+	if ( bBodyCoat )
+	{
+		// Coated like a Portal cube: the gel is on the body, so any surface
+		// launches with the prop bounce, not the floor reflect.
+		out = TFPaint_GelObjectBounceVelocity( velIn, n );
+	}
+	else
+	{
+		float scale = 1.f;
+		if ( n.z <= 0.7f )
+		{
+			Vector forward, right;
+			AngleVectors( mv->m_vecViewAngles, &forward, &right, NULL );
+			forward.z = 0.f;
+			right.z = 0.f;
+			VectorNormalize( forward );
+			VectorNormalize( right );
+			const Vector wish = forward * mv->m_flForwardMove + right * mv->m_flSideMove;
+			if ( -DotProduct( wish, n ) > 10.f )
+				scale = 2.f;
+		}
+
+		out -= n * DotProduct( out, n );
+		out += n * ( into * scale );
+	}
 	mv->m_vecVelocity = out;
 
-	if ( n.z > 0.7f )
+	if ( n.z > 0.7f || ( bBodyCoat && out.z > 250.f ) )
 	{
 		SetGroundEntity( NULL );
 		player->m_Local.m_flFallVelocity = 0.f;
@@ -3057,6 +3085,7 @@ int CTFGameMovement::TryPlayerMove( Vector *pFirstDest, trace_t *pFirstTrace, fl
 #ifdef GAME_DLL
 	NotePaintSmashWindow( player );
 #endif
+	NoteGelBlastJump( m_pTFPlayer, out, n.z );
 	TFPaint_PlaySound( m_pTFPlayer, "Player.JumpPowerUse" );
 	return blocked;
 }
@@ -4528,6 +4557,7 @@ void CTFGameMovement::ApplyPaintBounce( float flMin, float flImpactOverride, boo
 #ifdef GAME_DLL
 	NotePaintSmashWindow( player );
 #endif
+	NoteGelBlastJump( m_pTFPlayer, vel, 1.f );
 	TFPaint_PlaySound( m_pTFPlayer, "Player.JumpPowerUse" );
 }
 

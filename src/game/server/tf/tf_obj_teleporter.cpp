@@ -1156,6 +1156,7 @@ void CObjectTeleporter::PadTouch( CTFPlayer *pPlayer )
 		pPlayer->SetGroundEntity( NULL );
 		pPlayer->QueuePadVelocity( vel );
 		pPlayer->SetJumpPadFallResist( true );
+		pPlayer->SetBlastJumpState( TF_PLAYER_LAUNCHED );
 		pPlayer->EmitSound( "Building_JumpPad.Launch" );
 
 		const char *pszPuff = ( GetTeamNumber() == TF_TEAM_RED ) ? "jumppad_jump_puff_red" : "jumppad_jump_puff_blue";

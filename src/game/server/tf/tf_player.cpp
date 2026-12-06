@@ -14138,6 +14138,9 @@ void CTFPlayer::Event_Killed( const CTakeDamageInfo &info )
 
 	// Remove all conditions...
 	m_Shared.RemoveAllCond();
+	// Ragdoll and the dropped weapon already have whatever gel was left.
+	// Clear it here so the respawn is not still coated.
+	m_Shared.ClearMobilityGels();
 
 	// Don't overflow the value for this.
 	m_iHealth = 0;
@@ -14473,6 +14476,7 @@ void CTFPlayer::DropAmmoPack( const CTakeDamageInfo &info, bool bEmpty, bool bDi
 	if ( pDroppedWeapon )
 	{
 		pDroppedWeapon->InitDroppedWeapon( this, pDropWeaponProps, false, bIsSuicide );
+		TFPaint_ApplyDeathGel( pDroppedWeapon, this );
 	}
 
 	// Create the ammo pack.
@@ -17023,6 +17027,7 @@ void CTFPlayer::CreateRagdollEntity( bool bGib, bool bBurning, bool bElectrocute
 		pRagdoll->m_flHeadScale = m_flHeadScale;
 		pRagdoll->m_flTorsoScale = m_flTorsoScale;
 		pRagdoll->m_flHandScale = m_flHandScale;
+		TFPaint_ApplyDeathGel( pRagdoll, this );
 	}
 
 	// Turn off the player.
@@ -17217,6 +17222,7 @@ void CTFPlayer::CreateFeignDeathRagdoll( const CTakeDamageInfo& info, bool bGib,
 		pRagdoll->m_flHeadScale = m_flHeadScale;
 		pRagdoll->m_flTorsoScale = m_flTorsoScale;
 		pRagdoll->m_flHandScale = m_flHandScale;
+		TFPaint_ApplyDeathGel( pRagdoll, this );
 
 		{
 			int iGoldRagdoll = 0;

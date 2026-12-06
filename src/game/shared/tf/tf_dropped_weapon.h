@@ -56,6 +56,8 @@ public:
 	void ChargeLevelDegradeThink();
 	// Beggar's Bazooka dumps whatever was still loaded when the soldier died.
 	void LoadedRocketThink();
+
+	virtual void VPhysicsCollision( int index, gamevcollisionevent_t *pEvent );
 #endif // GAME_DLL
 
 	CEconItemView *GetItem() { return &m_Item; }

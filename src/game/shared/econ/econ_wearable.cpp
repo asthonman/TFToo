@@ -18,6 +18,7 @@
 #include "tf_shareddefs.h"
 #include "tf_weapon_jar.h"
 #include "c_tf_player.h"
+#include "tf_paint.h"
 #endif // TF_CLIENT_DLL
 
 #ifdef TF_DLL
@@ -713,6 +714,9 @@ bool C_EconWearableGib::UpdateThinkState( void )
 //-----------------------------------------------------------------------------
 void C_EconWearableGib::ClientThink( void )
 {
+#ifdef TF_CLIENT_DLL
+	TFPaint_ClientCoatTick( this, NULL, NULL );
+#endif
 	if ( (m_fDeathTime > 0) && ((m_fDeathTime - gpGlobals->curtime) <= WEARABLE_FADEOUT_TIME) )
 	{
 		if ( m_fDeathTime <= gpGlobals->curtime )
@@ -728,6 +732,11 @@ void C_EconWearableGib::ClientThink( void )
 	}
 
 	UpdateThinkState();
+#ifdef TF_CLIENT_DLL
+	// UpdateThinkState sleeps until the fade. Hats and gibs stay awake so a
+	// gel coat can ice them and bounce them for whatever time is left.
+	SetNextClientThink( CLIENT_THINK_ALWAYS );
+#endif
 }
 
 //-----------------------------------------------------------------------------

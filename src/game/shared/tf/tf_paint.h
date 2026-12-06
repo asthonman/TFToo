@@ -151,6 +151,23 @@ bool TFPaint_IsRepulsionCoated( CBaseEntity *pEnt );
 // cosmetics, viewmodels). type is SPEED_POWER or BOUNCE_POWER. team is the painter.
 bool TFPaint_QueryGelCoat( CBaseEntity *pEnt, int &type, int &team );
 
+// Enemy repulsion coat. Allies and a Brick's friendly buff are not trampolines.
+bool TFPaint_WearsEnemyRepulsion( CBaseEntity *pEnt );
+
+// Portal 2 PropPaintPowerUser::ActivateBouncePower. No new cvars: trade 0.73,
+// wall-up 275, and tf_paint_bounce_min (500). The player wall-jump helper is not
+// copied; that is aim assist, not how a coated cube leaves a surface.
+Vector TFPaint_GelObjectBounceVelocity( const Vector &preVelocity, const Vector &surfaceNormal );
+
+#ifdef CLIENT_DLL
+class IRagdoll;
+class CGameTrace;
+// Gibs, dropped hats, and the client ragdoll. Ice while propulsion remains,
+// and the cube bounce while repulsion remains. pContact is a touch trace, or
+// NULL to read the friction snapshot.
+void TFPaint_ClientCoatTick( CBaseEntity *pEnt, IRagdoll *pRagdoll, const CGameTrace *pContact );
+#endif
+
 #ifdef CLIENT_DLL
 class IMaterial;
 // Nitric coats. NULL if the PBR material failed to load.
@@ -189,6 +206,13 @@ bool TFPaint_InPropulsionIce( const CBaseEntity *pEnt );
 // surface. preVelocity is the incoming speed (zero uses the object's current
 // velocity). bForce skips the world-gel test for a coated prop or coated body.
 bool TFPaint_BouncePhysicsObject( CBaseEntity *pProp, const Vector &contact, const Vector &nOutward, const Vector &preVelocity, bool bForce = false );
+
+// The gel still on pPlayer at death. Repulsion wins over propulsion. Grease ice
+// is not propulsion. until is an absolute curtime.
+bool TFPaint_ReadDeathGel( CBaseEntity *pPlayer, int &type, int &team, float &until );
+// Same coat, for the time still left. Propulsion ices a moveable object and does
+// not shove it again.
+void TFPaint_ApplyDeathGel( CBaseEntity *pEnt, CBaseEntity *pPlayer );
 
 // Repair node. Puddles, chem coats, and teammate coats inside flRadius gain
 // flAdd seconds on their deadline, and not past the length they were given.

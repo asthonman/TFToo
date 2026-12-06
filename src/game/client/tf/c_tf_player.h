@@ -225,9 +225,9 @@ public:
 	// Gibs.
 	void InitPlayerGibs( void );
 	void CheckAndUpdateGibType( void );
-	void CreatePlayerGibs( const Vector &vecOrigin, const Vector &vecVelocity, float flImpactScale, bool bBurning, bool bWearableGibs=false, bool bOnlyHead=false, bool bDisguiseGibs=false );
+	void CreatePlayerGibs( const Vector &vecOrigin, const Vector &vecVelocity, float flImpactScale, bool bBurning, bool bWearableGibs=false, bool bOnlyHead=false, bool bDisguiseGibs=false, CBaseEntity *pCoatFrom=NULL );
 	void DropPartyHat( breakablepropparams_t &breakParams, Vector &vecBreakVelocity );
-	void DropWearable( C_TFWearable *pItem, const breakablepropparams_t &params );
+	void DropWearable( C_TFWearable *pItem, const breakablepropparams_t &params, CBaseEntity *pCoatFrom=NULL );
 
 	int	GetObjectCount( void );
 	C_BaseObject *GetObject( int index );

@@ -15586,6 +15586,24 @@ void CTFPlayerShared::ResetChemist( void )
 #endif
 }
 
+void CTFPlayerShared::ClearMobilityGels( void )
+{
+	m_flPropulsionSpeedUntil = 0.f;
+	m_bRepulseBuff = false;
+	m_flRepulseUntil = 0.f;
+	// Grease uses the same ice timer. Leave that one alone.
+	if ( !InGreaseDebuff() )
+		m_flIceUntil = 0.f;
+#ifdef GAME_DLL
+	m_hPropulsionProvider = NULL;
+	m_hRepulseProvider = NULL;
+	if ( !InGreaseDebuff() )
+		m_hIceProvider = NULL;
+	if ( m_pOuter )
+		TFPaint_ClearDebuffCoat( m_pOuter );
+#endif
+}
+
 void CTFPlayerShared::WashChemicalBuffs( void )
 {
 	m_flPropulsionSpeedUntil = 0.f;

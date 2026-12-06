@@ -936,6 +936,9 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 				vel.z += 450.f;
 				pEnemy->SetAbsVelocity( vel );
 				pEnemy->SetGroundEntity( NULL );
+#ifdef GAME_DLL
+				pEnemy->SetBlastJumpState( TF_PLAYER_LAUNCHED );
+#endif
 			}
 		}
 	}

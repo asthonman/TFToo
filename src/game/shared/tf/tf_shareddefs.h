@@ -2135,6 +2135,8 @@ extern const char *TranslateWeaponEntForClass( const char *pszName, int iClass )
 #define TF_PLAYER_ROCKET_JUMPED		( 1 << 0 )
 #define TF_PLAYER_STICKY_JUMPED		( 1 << 1 )
 #define TF_PLAYER_ENEMY_BLASTED_ME	( 1 << 2 )
+// Jump pads and repulsion gel. Not a rocket or sticky, so no rocket_jump event.
+#define TF_PLAYER_LAUNCHED			( 1 << 3 )
 
 enum taunts_t
 {

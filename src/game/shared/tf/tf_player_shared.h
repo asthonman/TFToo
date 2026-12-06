@@ -546,6 +546,11 @@ public:
 	bool	InRepulseGel( void ) const;
 	bool	HasRepulseBuff( void ) const;
 	float	GetRepulseGelUntil( void ) const { return m_flRepulseUntil; }
+	float	GetPropulsionSpeedUntil( void ) const { return m_flPropulsionSpeedUntil; }
+	float	GetIceUntil( void ) const { return m_flIceUntil; }
+	// Death. The leftovers already copied the gel. This takes it off the player
+	// so a respawn is not still coated. Grease ice is left for its own timer.
+	void	ClearMobilityGels( void );
 	int		GetChemSelected( void ) const;
 	void	SetChemSelected( int slot );
 	int		GetChemInSlot( int slot ) const;
