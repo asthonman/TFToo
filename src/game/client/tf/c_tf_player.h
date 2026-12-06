@@ -779,7 +779,8 @@ public:
 	// Gas
 	HPARTICLEFFECT		m_pGasEffect;
 
-	// Chemist liquid running off the body. Color is control point 2.
+	// Chemist liquid running off the body. Nitric uses the gas passer drip.
+	// Other concoctions tint chemist_drips from control point 2.
 	HPARTICLEFFECT		m_pChemDrip;
 	int					m_nChemDrip;
 

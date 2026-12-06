@@ -286,6 +286,8 @@ void CTFProjectile_Jar::Precache()
 	PrecacheModel( TF_WEAPON_CHEMIST_VIAL_MODEL );
 	PrecacheParticleSystem( "chemist_splash" );
 	PrecacheParticleSystem( "chemist_drips" );
+	PrecacheParticleSystem( "gas_can_drips_red" );
+	PrecacheParticleSystem( "gas_can_drips_blue" );
 
 	PrecacheScriptSound( TF_WEAPON_PEEJAR_EXPLODE_SOUND );
 	BaseClass::Precache();

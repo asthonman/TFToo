@@ -7088,8 +7088,9 @@ void C_TFPlayer::UpdatePuttyParticles( void )
 }
 
 // Which concoction is running off this body, or -1. Jarate and Mad Milk keep
-// their own drips. Grease ice is not propulsion, so a wet slip only drips when
-// the paint map says the coat is the orange gel.
+// their own drips. Repulsion has no drip. Propulsion leaves the same puddles
+// the thrown vial does, not this particle. Nitric uses the gas passer drip.
+// Grease ice is not propulsion, so a wet slip only drips when it is not gel.
 static int ChemDripSlot( C_TFPlayer *pPlayer )
 {
 	if ( !pPlayer )
@@ -7100,19 +7101,17 @@ static int ChemDripSlot( C_TFPlayer *pPlayer )
 	if ( shared.IsNitricCoated() )
 		return CHEM_NITRIC;
 	if ( shared.InRepulseGel() )
-		return CHEM_REPULSION;
+		return -1;
 
 	int gel = NO_POWER;
 	int team = 0;
 	if ( TFPaint_QueryGelCoat( pPlayer, gel, team ) )
 	{
-		if ( gel == BOUNCE_POWER )
-			return CHEM_REPULSION;
-		if ( gel == SPEED_POWER )
-			return CHEM_PROPULSION;
+		if ( gel == BOUNCE_POWER || gel == SPEED_POWER )
+			return -1;
 	}
 	if ( shared.InPropulsionSpeed() )
-		return CHEM_PROPULSION;
+		return -1;
 	if ( shared.InCond( TF_COND_POWER_PUTTY ) )
 		return CHEM_PUTTY;
 	if ( shared.InCond( TF_COND_HEALING_SALVE ) )
@@ -7139,10 +7138,22 @@ void C_TFPlayer::UpdateChemDrips( void )
 	if ( slot < 0 )
 		return;
 
-	m_pChemDrip = ParticleProp()->Create( "chemist_drips", PATTACH_ABSORIGIN_FOLLOW );
+	// Gas passer: a blue victim drips red gas, and the other way around.
+	const bool bNitric = ( slot == CHEM_NITRIC );
+	const char *pszName = bNitric
+		? ( ( GetTeamNumber() == TF_TEAM_BLUE ) ? "gas_can_drips_red" : "gas_can_drips_blue" )
+		: "chemist_drips";
+
+	m_pChemDrip = ParticleProp()->Create( pszName, PATTACH_ABSORIGIN_FOLLOW );
 	if ( !m_pChemDrip )
 	{
 		m_nChemDrip = -1;
+		return;
+	}
+
+	if ( bNitric )
+	{
+		ParticleProp()->AddControlPoint( m_pChemDrip, 1, this, PATTACH_ABSORIGIN_FOLLOW );
 		return;
 	}
 
