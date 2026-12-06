@@ -640,6 +640,18 @@ static void HudMenu_DisableInput( vgui::Panel *pPanel )
 	HudMenu_DisableMouse( pPanel );
 }
 
+// Same tip as the engineer PDA and the disguise kit: "Hit '%lastinv%' to Cancel".
+static void HudMenu_SetCancelBinding( vgui::EditablePanel *pPanel )
+{
+	if ( !pPanel )
+		return;
+
+	const char *key = engine->Key_LookupBinding( "lastinv" );
+	if ( !key )
+		key = "< not bound >";
+	pPanel->SetDialogVariable( "lastinv", key );
+}
+
 void CHudMenuSpellbook::ApplySchemeSettings( IScheme *pScheme )
 {
 	LoadControlSettings( "resource/UI/chem_menu/HudMenuChemistry.res" );
@@ -658,6 +670,7 @@ void CHudMenuSpellbook::ApplySchemeSettings( IScheme *pScheme )
 	BaseClass::ApplySchemeSettings( pScheme );
 	PlaceOnScreen();
 	UpdateSlots();
+	HudMenu_SetCancelBinding( this );
 	HudMenu_DisableInput( this );
 }
 
@@ -692,6 +705,7 @@ void CHudMenuSpellbook::UpdateSlots( void )
 void CHudMenuSpellbook::OnTick( void )
 {
 	HudMenu_DisableInput( this );
+	HudMenu_SetCancelBinding( this );
 	if ( !ShouldDraw() )
 		return;
 	PlaceOnScreen();
@@ -759,6 +773,7 @@ void CHudMenuSpellbook::SetVisible( bool state )
 		PlaceOnScreen();
 		engine->ClientCmd( "cancelselect" );
 		HideLowerPriorityHudElementsInGroup( "mid" );
+		HudMenu_SetCancelBinding( this );
 		UpdateSlots();
 	}
 	else
@@ -870,6 +885,7 @@ void CHudMenuChemistry::ApplySchemeSettings( IScheme *pScheme )
 
 	BaseClass::ApplySchemeSettings( pScheme );
 	PlaceOnScreen();
+	HudMenu_SetCancelBinding( this );
 	HudMenu_DisableInput( this );
 }
 
@@ -936,6 +952,7 @@ void CHudMenuChemistry::UpdateSlots( void )
 void CHudMenuChemistry::OnTick( void )
 {
 	HudMenu_DisableInput( this );
+	HudMenu_SetCancelBinding( this );
 	if ( !ShouldDraw() )
 		return;
 	PlaceOnScreen();

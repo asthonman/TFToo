@@ -49,6 +49,23 @@
 		"fgcolor"		"255 255 255 255"
 	}
 
+	"CancelLabel"
+	{
+		"ControlName"	"CExLabel"
+		"fieldName"		"CancelLabel"
+		"font"			"SpectatorKeyHints"
+		"xpos"			"220"
+		"ypos"			"12"
+		"zpos"			"3"
+		"wide"			"210"
+		"tall"			"16"
+		"visible"		"1"
+		"enabled"		"1"
+		"labelText"		"#Hud_Menu_Build_Cancel"
+		"textAlignment"	"east"
+		"fgcolor"		"TanLight"
+	}
+
 	"SelectedLabel"
 	{
 		"ControlName"	"CExLabel"
