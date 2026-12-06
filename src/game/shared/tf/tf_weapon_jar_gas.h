@@ -102,6 +102,7 @@ struct gas_particle_t
 	~gas_particle_t();
 
 	int								m_nUniqueID;
+	float							m_flSpawn;
 	CSmartPtr<CNewParticleEffect>	m_hParticleEffect;
 	EHANDLE							m_hParticleOwner;
 };
@@ -154,8 +155,10 @@ private:
 	bool m_bKeepMovingPoints;
 };
 
-// Poison cloud. Same gas passer projectile and particles. Pyro is immune and
-// airblast removes the cloud. The debuff is a timer on the player, not TF_COND_GAS.
+// Poison spray. The jar stays where it lands and emits hurtboxes for
+// TF_GAS_LIFETIME. Each hurtbox lives as long as a flame particle.
+// Pyro is immune and airblast removes the spray. The debuff is a timer
+// on the player, not TF_COND_GAS.
 class CTFPoisonGas : public CTFGasManager
 {
 	DECLARE_CLASS( CTFPoisonGas, CTFGasManager );
@@ -163,23 +166,50 @@ public:
 	DECLARE_NETWORKCLASS();
 	DECLARE_DATADESC();
 
-#ifdef GAME_DLL
 	CTFPoisonGas();
+
+	virtual void Update( void ) OVERRIDE;
+
+	virtual Vector	GetInitialPosition() const OVERRIDE;
+	virtual Vector	GetInitialVelocity() const OVERRIDE;
+	virtual float	GetLifeTime() const OVERRIDE;
+	virtual float	GetGravity() const OVERRIDE { return 0.f; }
+	virtual float	GetDrag() const OVERRIDE { return 8.5f; }
+	virtual float	GetRadius( const tf_point_t *pPoint ) const OVERRIDE;
+	virtual int		GetMaxPoints() const OVERRIDE { return 30; }
+	virtual bool	ShouldIgnoreStartSolid( void ) OVERRIDE { return true; }
+	virtual bool	OnPointHitWall( tf_point_t *pPoint, Vector &vecNewPos, Vector &vecNewVelocity, const trace_t& tr, float flDT ) OVERRIDE;
+
+#ifdef GAME_DLL
 	static CTFPoisonGas *Create( CBaseEntity *pOwner, const Vector &vPos );
+	void BeginEmit( CBaseEntity *pJar );
 	virtual void OnCollide( CBaseEntity *pEnt, int iPointIndex ) OVERRIDE;
 	virtual bool ShouldCollide( CBaseEntity *pEnt ) const OVERRIDE;
-	virtual void Update( void ) OVERRIDE;
 	virtual void UpdateOnRemove( void ) OVERRIDE;
 	void IgniteFromNitric( void );
 	bool Touches( const Vector &pos, float radius ) const;
+#else
+	virtual void PostDataUpdate( DataUpdateType_t updateType ) OVERRIDE;
 #endif
 private:
+	void BumpPoints( void );
+
+	// Where the jar is sitting. The manager origin follows the hurtboxes.
+	CNetworkVector( m_vecEmitOrigin );
+
 #ifdef GAME_DLL
+	void Emit( void );
 	void BurnCloud( void );
 	bool PlayerInGas( CBaseEntity *pEnt ) const;
 	bool m_bIgnited;
 	float m_flNextBurn;
+	float m_flEmitUntil;
+	float m_flNextEmit;
+	EHANDLE m_hJar;
 	EHANDLE m_hFlames[30];
+#else
+	void UpdateFumes( void );
+	GasParticle_t m_hFumes;
 #endif
 };
 

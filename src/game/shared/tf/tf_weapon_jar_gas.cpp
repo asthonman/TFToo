@@ -72,6 +72,7 @@ LINK_ENTITY_TO_CLASS( tf_gas_manager, CTFGasManager );
 gas_particle_t::gas_particle_t()
 {
 	m_nUniqueID = 0;
+	m_flSpawn = 0.f;
 	m_hParticleEffect = NULL;
 	m_hParticleOwner = NULL;
 }
@@ -136,6 +137,7 @@ void CTFProjectile_JarGas::Precache()
 	PrecacheModel( TF_WEAPON_CHEMIST_VIAL_MODEL );
 	PrecacheParticleSystem( "gas_can_blue" );
 	PrecacheParticleSystem( "gas_can_red" );
+	PrecacheParticleSystem( "poison_gas_hurtbox" );
 	PrecacheParticleSystem( "chemist_splash" );
 	PrecacheParticleSystem( "chemist_drips" );
 	PrecacheScriptSound( TF_WEAPON_JARGAS_EXPLODE_SOUND );
@@ -183,6 +185,37 @@ void CTFProjectile_JarGas::Explode( trace_t *pTrace, int bitsDamageType )
 	if ( m_takedamage == DAMAGE_NO )
 		return;
 
+	// The vial stays put and sprays. It does not break.
+	if ( m_bPoison )
+	{
+		m_takedamage = DAMAGE_NO;
+		SetTouch( NULL );
+		SetAbsVelocity( vec3_origin );
+		SetLocalAngularVelocity( vec3_angle );
+
+		Vector normal = ( pTrace->fraction != 1.0f ) ? pTrace->plane.normal : Vector( 0, 0, 1 );
+		if ( pTrace->fraction != 1.0f )
+			SetAbsOrigin( pTrace->endpos + ( normal * 8.f ) );
+
+		SetSolid( SOLID_NONE );
+		SetMoveType( MOVETYPE_NONE );
+		SetThink( NULL );
+		VPhysicsDestroyObject();
+
+		CTFPlayer *pThrower = ToTFPlayer( GetThrower() );
+		if ( pThrower )
+		{
+			CTFPoisonGas *pPoison = CTFPoisonGas::Create( pThrower, GetAbsOrigin() );
+			if ( pPoison )
+				pPoison->BeginEmit( this );
+		}
+		else
+		{
+			SetContextThink( &CBaseGrenade::SUB_Remove, gpGlobals->curtime, "RemoveThink" );
+		}
+		return;
+	}
+
 	BaseClass::Explode( pTrace, bitsDamageType );
 
 	SetModelName( NULL_STRING );//invisible
@@ -197,7 +230,7 @@ void CTFProjectile_JarGas::Explode( trace_t *pTrace, int bitsDamageType )
 	}
 
 	CTFPlayer *pThrower = ToTFPlayer( GetThrower() );
-	if ( pThrower && !m_bPoison )
+	if ( pThrower )
 	{
 		Vector vecAbsOrigin = GetAbsOrigin();
 		Vector vecManagerPos = vecAbsOrigin + Vector( 0, 0, TF_GAS_POINT_RADIUS * 1.2 );
@@ -211,30 +244,6 @@ void CTFProjectile_JarGas::Explode( trace_t *pTrace, int bitsDamageType )
 		CTFGasManager *pGasManager = CTFGasManager::Create( pThrower, vecManagerPos );
 		if ( pGasManager )
 			pGasManager->AddGas();
-	}
-	else if ( m_bPoison )
-	{
-		if ( pThrower )
-		{
-			Vector vecAbsOrigin = GetAbsOrigin();
-			Vector vecManagerPos = vecAbsOrigin + Vector( 0, 0, TF_GAS_POINT_RADIUS * 1.2 );
-
-			trace_t	tr;
-			UTIL_TraceLine( vecAbsOrigin, vecManagerPos, MASK_SOLID_BRUSHONLY, this, COLLISION_GROUP_NONE, &tr );
-			if ( tr.fraction != 1.0f )
-			{
-				vecManagerPos = vecAbsOrigin;
-			}
-			CTFPoisonGas *pPoison = CTFPoisonGas::Create( pThrower, vecManagerPos );
-			if ( pPoison )
-				pPoison->AddGas();
-		}
-
-		Vector normal = ( pTrace->fraction != 1.0f ) ? pTrace->plane.normal : Vector( 0, 0, 1 );
-		CBroadcastRecipientFilter soundFilter;
-		Vector vecOrigin = GetAbsOrigin();
-		EmitSound( soundFilter, entindex(), GetExplodeSound(), &vecOrigin );
-		Chemist_Impact( pThrower, GetAbsOrigin(), normal, CHEM_POISON );
 	}
 
 	SetContextThink( &CBaseGrenade::SUB_Remove, gpGlobals->curtime, "RemoveThink" );
@@ -433,6 +442,11 @@ void CTFGasManager::OnCollide( CBaseEntity *pEnt, int iPointIndex )
 IMPLEMENT_NETWORKCLASS_ALIASED( TFPoisonGas, DT_TFPoisonGas );
 
 BEGIN_NETWORK_TABLE( CTFPoisonGas, DT_TFPoisonGas )
+#ifdef GAME_DLL
+	SendPropVector( SENDINFO( m_vecEmitOrigin ), -1, SPROP_COORD ),
+#else
+	RecvPropVector( RECVINFO( m_vecEmitOrigin ) ),
+#endif
 END_NETWORK_TABLE()
 
 BEGIN_DATADESC( CTFPoisonGas )
@@ -440,15 +454,19 @@ END_DATADESC()
 
 LINK_ENTITY_TO_CLASS( tf_poison_gas, CTFPoisonGas );
 
-#ifdef GAME_DLL
 CTFPoisonGas::CTFPoisonGas()
 {
+#ifdef GAME_DLL
 	m_bIgnited = false;
 	m_flNextBurn = 0.f;
+	m_flEmitUntil = 0.f;
+	m_flNextEmit = 0.f;
 	for ( int i = 0; i < 30; ++i )
 		m_hFlames[i] = NULL;
+#endif
 }
 
+#ifdef GAME_DLL
 CTFPoisonGas *CTFPoisonGas::Create( CBaseEntity *pOwner, const Vector &vPos )
 {
 	CTFPoisonGas *pGas = static_cast< CTFPoisonGas * >( CBaseEntity::Create( "tf_poison_gas", vPos, vec3_angle, pOwner ) );
@@ -458,6 +476,14 @@ CTFPoisonGas *CTFPoisonGas::Create( CBaseEntity *pOwner, const Vector &vPos )
 		pGas->ChangeTeam( pOwner->GetTeamNumber() );
 	}
 	return pGas;
+}
+
+void CTFPoisonGas::BeginEmit( CBaseEntity *pJar )
+{
+	m_hJar = pJar;
+	m_vecEmitOrigin = GetAbsOrigin();
+	m_flEmitUntil = gpGlobals->curtime + TF_GAS_LIFETIME;
+	m_flNextEmit = gpGlobals->curtime;
 }
 
 bool CTFPoisonGas::ShouldCollide( CBaseEntity *pEnt ) const
@@ -597,19 +623,32 @@ void CTFPoisonGas::BurnCloud( void )
 	}
 }
 
-void CTFPoisonGas::Update( void )
+void CTFPoisonGas::Emit( void )
 {
-	BaseClass::Update();
+	if ( m_flEmitUntil <= 0.f )
+		return;
 
-	CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
-	if ( pOwner && pOwner->IsAlive() && !pOwner->IsPlayerClass( TF_CLASS_PYRO ) && PlayerInGas( pOwner ) )
+	if ( gpGlobals->curtime >= m_flEmitUntil )
 	{
-		if ( !pOwner->m_Shared.IsInvulnerable() && !pOwner->m_Shared.InCond( TF_COND_PHASE ) && pOwner->CanGetWet() )
-			pOwner->m_Shared.ApplyPoison( pOwner, 5.0f );
+		if ( m_hJar )
+		{
+			UTIL_Remove( m_hJar );
+			m_hJar = NULL;
+		}
+		return;
 	}
 
-	if ( m_bIgnited )
-		BurnCloud();
+	// Same cadence as the flamethrower. Stop if every slot is still alive.
+	int nGuard = 0;
+	while ( gpGlobals->curtime >= m_flNextEmit && nGuard < 3 )
+	{
+		if ( !CanAddPoint() )
+			break;
+		if ( !AddPoint( TIME_TO_TICKS( gpGlobals->curtime ) ) )
+			break;
+		m_flNextEmit += 0.02f;
+		++nGuard;
+	}
 }
 
 void CTFPoisonGas::UpdateOnRemove( void )
@@ -619,6 +658,11 @@ void CTFPoisonGas::UpdateOnRemove( void )
 		if ( m_hFlames[i].Get() )
 			UTIL_Remove( m_hFlames[i] );
 		m_hFlames[i] = NULL;
+	}
+	if ( m_hJar )
+	{
+		UTIL_Remove( m_hJar );
+		m_hJar = NULL;
 	}
 	BaseClass::UpdateOnRemove();
 }
@@ -1108,6 +1152,181 @@ void Chemist_AirblastDispel( CTFPlayer *pPyro )
 	TFPaint_IgniteNitricSegment( vecStart, vecEnd );
 }
 #endif // GAME_DLL
+
+extern ConVar tf_flamethrower_boxsize;
+
+// weapon_newflame. Hurtboxes travel and live like flame particles.
+static const float TF_POISON_FLAME_SPEED = 2450.f;
+static const float TF_POISON_FLAME_LIFE = 0.6f;
+static const float TF_POISON_FLAME_LIFE_RAND = 0.1f;
+
+Vector CTFPoisonGas::GetInitialPosition() const
+{
+	return m_vecEmitOrigin;
+}
+
+Vector CTFPoisonGas::GetInitialVelocity() const
+{
+	const float flZ = m_randomStream.RandomFloat( -1.f, 1.f );
+	const float flYaw = m_randomStream.RandomFloat( -3.14159265f, 3.14159265f );
+	const float flRing = sqrtf( Max( 0.f, 1.f - ( flZ * flZ ) ) );
+	float flSin, flCos;
+	SinCos( flYaw, &flSin, &flCos );
+	return TF_POISON_FLAME_SPEED * Vector( flRing * flCos, flRing * flSin, flZ );
+}
+
+float CTFPoisonGas::GetLifeTime() const
+{
+	return TF_POISON_FLAME_LIFE + m_randomStream.RandomFloat( -TF_POISON_FLAME_LIFE_RAND, TF_POISON_FLAME_LIFE_RAND );
+}
+
+float CTFPoisonGas::GetRadius( const tf_point_t *pPoint ) const
+{
+	(void)pPoint;
+	return tf_flamethrower_boxsize.GetFloat();
+}
+
+bool CTFPoisonGas::OnPointHitWall( tf_point_t *pPoint, Vector &vecNewPos, Vector &vecNewVelocity, const trace_t& tr, float flDT )
+{
+	const Vector vecSlide = vecNewVelocity - DotProduct( tr.plane.normal, vecNewVelocity ) * tr.plane.normal;
+	const Vector vecBounce = ( 2.f * vecSlide ) - vecNewVelocity;
+	vecNewVelocity = vecBounce;
+	vecNewPos = tr.endpos + GetRadius( pPoint ) * tr.plane.normal;
+	vecNewPos += ( 1.f - tr.fraction ) * flDT * vecBounce;
+	return false;
+}
+
+void CTFPoisonGas::BumpPoints( void )
+{
+	const TFPointVec_t &pts = GetPointVec();
+	const int n = pts.Count();
+	for ( int i = 0; i < n; ++i )
+	{
+		for ( int j = i + 1; j < n; ++j )
+		{
+			tf_point_t *a = pts[i];
+			tf_point_t *b = pts[j];
+			const Vector d = b->m_vecPosition - a->m_vecPosition;
+			const float dist = d.Length();
+			const float minDist = GetRadius( a ) + GetRadius( b );
+			if ( dist >= minDist )
+				continue;
+
+			Vector nrm;
+			if ( dist > 0.01f )
+				nrm = d / dist;
+			else
+				nrm.Init( 0.f, 0.f, 1.f );
+
+			const float push = ( minDist - dist ) * 0.5f;
+			a->m_vecPosition -= nrm * push;
+			b->m_vecPosition += nrm * push;
+
+			const float rel = DotProduct( b->m_vecVelocity - a->m_vecVelocity, nrm );
+			if ( rel < 0.f )
+			{
+				a->m_vecVelocity += nrm * rel;
+				b->m_vecVelocity -= nrm * rel;
+			}
+		}
+	}
+}
+
+#ifdef CLIENT_DLL
+void CTFPoisonGas::PostDataUpdate( DataUpdateType_t updateType )
+{
+	// Gas clouds skip this after creation. The spray keeps adding hurtboxes.
+	CTFPointManager::PostDataUpdate( updateType );
+}
+
+void CTFPoisonGas::UpdateFumes( void )
+{
+	FOR_EACH_VEC_BACK( m_hFumes, nIndex )
+	{
+		const int nUniqueID = m_hFumes[nIndex].m_nUniqueID;
+		const float flSpawn = m_hFumes[nIndex].m_flSpawn;
+		bool bFound = false;
+		FOR_EACH_VEC( GetPointVec(), i )
+		{
+			if ( GetPointVec()[i]->m_nPointIndex == nUniqueID && GetPointVec()[i]->m_flSpawnTime == flSpawn )
+			{
+				bFound = true;
+				break;
+			}
+		}
+
+		if ( !bFound )
+		{
+			if ( m_hFumes[nIndex].m_hParticleEffect.GetObject() && m_hFumes[nIndex].m_hParticleOwner )
+			{
+				m_hFumes[nIndex].m_hParticleOwner->ParticleProp()->StopEmissionAndDestroyImmediately( m_hFumes[nIndex].m_hParticleEffect.GetObject() );
+				m_hFumes[nIndex].m_hParticleEffect = NULL;
+			}
+			m_hFumes.Remove( nIndex );
+		}
+	}
+
+	FOR_EACH_VEC( GetPointVec(), i )
+	{
+		tf_point_t *pPoint = GetPointVec()[i];
+		int iFound = -1;
+		FOR_EACH_VEC( m_hFumes, iIndex )
+		{
+			if ( m_hFumes[iIndex].m_nUniqueID == pPoint->m_nPointIndex && m_hFumes[iIndex].m_flSpawn == pPoint->m_flSpawnTime )
+			{
+				iFound = iIndex;
+				break;
+			}
+		}
+
+		if ( iFound == -1 )
+		{
+			CSmartPtr<CNewParticleEffect> pEffect = ParticleProp()->Create( "poison_gas_hurtbox", PATTACH_CUSTOMORIGIN, 0 );
+			if ( pEffect.IsValid() && pEffect->IsValid() )
+			{
+				pEffect->SetControlPoint( 0, pPoint->m_vecPosition );
+				const int nNew = m_hFumes.AddToTail();
+				m_hFumes[nNew].m_hParticleOwner = this;
+				m_hFumes[nNew].m_hParticleEffect = pEffect;
+				m_hFumes[nNew].m_nUniqueID = pPoint->m_nPointIndex;
+				m_hFumes[nNew].m_flSpawn = pPoint->m_flSpawnTime;
+			}
+		}
+		else if ( m_hFumes[iFound].m_hParticleEffect.GetObject() )
+		{
+			m_hFumes[iFound].m_hParticleEffect->SetControlPoint( 0, pPoint->m_vecPosition );
+		}
+	}
+}
+#endif // CLIENT_DLL
+
+void CTFPoisonGas::Update( void )
+{
+#ifdef GAME_DLL
+	Emit();
+#endif
+
+	// Flame-style movement. Not the gas cloud's drift.
+	CTFPointManager::Update();
+	if ( IsMarkedForDeletion() )
+		return;
+
+	BumpPoints();
+
+#ifdef GAME_DLL
+	CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
+	if ( pOwner && pOwner->IsAlive() && !pOwner->IsPlayerClass( TF_CLASS_PYRO ) && PlayerInGas( pOwner ) )
+	{
+		if ( !pOwner->m_Shared.IsInvulnerable() && !pOwner->m_Shared.InCond( TF_COND_PHASE ) && pOwner->CanGetWet() )
+			pOwner->m_Shared.ApplyPoison( pOwner, 5.0f );
+	}
+
+	if ( m_bIgnited )
+		BurnCloud();
+#else
+	UpdateFumes();
+#endif
+}
 
 //-----------------------------------------------------------------------------
 // Purpose:
