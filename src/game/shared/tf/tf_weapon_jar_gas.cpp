@@ -698,8 +698,8 @@ static void Chemist_SplashNeutral( CTFPlayer *pPlayer, const Vector &pos )
 
 static void Chemist_CoatProps( CTFPlayer *pPlayer, const Vector &pos, const Vector &src, float r2, bool bRepulse )
 {
-	// Same distance and line of sight as a splashed player. The coat is recorded
-	// on the prop the client draws, which is what the detail2 gel proxy reads.
+	// Same distance and line of sight as a splashed player. The coat is what
+	// the client reads when it hangs propulsion blobs on the model.
 	for ( CBaseEntity *pProp = NULL; ( pProp = gEntList.FindEntityByClassname( pProp, "prop_physics*" ) ) != NULL; )
 	{
 		if ( Chemist_DistSqr( pProp, pos ) > r2 )
@@ -710,6 +710,17 @@ static void Chemist_CoatProps( CTFPlayer *pPlayer, const Vector &pos, const Vect
 			TFPaint_CoatWithRepulsion( pProp, pPlayer );
 		else
 			TFPaint_CoatWithPropulsion( pProp, pPlayer );
+	}
+	for ( CBaseEntity *pWpn = NULL; ( pWpn = gEntList.FindEntityByClassname( pWpn, "tf_dropped_weapon" ) ) != NULL; )
+	{
+		if ( Chemist_DistSqr( pWpn, pos ) > r2 )
+			continue;
+		if ( Chemist_Blocked( src, pWpn->WorldSpaceCenter() ) )
+			continue;
+		if ( bRepulse )
+			TFPaint_CoatWithRepulsion( pWpn, pPlayer );
+		else
+			TFPaint_CoatWithPropulsion( pWpn, pPlayer );
 	}
 }
 

@@ -1,10 +1,5 @@
-"VertexLitGeneric2"
+"VertexLitGeneric"
 {
-	"$detail2" "paint/prop_paint"
-	"$detailScale2" "1"
-	"$detailblendmode2" "2"
-	"$detailtint2" "[ 0 0 0 ]"
-	"$detailblendfactor2" "0"
 
 	"$baseTexture" "models\player\locker_lady/locker_lady_red"
 	"$basemapalphaphongmask" "1"
@@ -13,16 +8,5 @@
 	"$phongboost" ".5"	
 	"$phongfresnelranges"	"[.7 15 20]"
 
-	"Proxies"
-	{
-		"GelCoatAlpha"
-		{
-			"resultVar" "$detailblendfactor2"
-		}
-		"GelCoatTint"
-		{
-			"resultVar" "$detailtint2"
-		}
-	}
 }
 

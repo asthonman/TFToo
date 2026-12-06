@@ -1,10 +1,5 @@
-VertexLitGeneric2
+VertexLitGeneric
 {
-	"$detail2" "paint/prop_paint"
-	"$detailScale2" "1"
-	"$detailblendmode2" "2"
-	"$detailtint2" "[ 0 0 0 ]"
-	"$detailblendfactor2" "0"
 	"$baseTexture" "models\weapons\v_grenade_gas/v_grenade_gas_red"
 	"$bumpmap" "models/weapons/v_grenade_gas/v_grenade_gas_normal"
 
@@ -20,15 +15,7 @@ VertexLitGeneric2
 	"$cloakPassEnabled" "1"
     "Proxies"
     {
-		"GelCoatAlpha"
-		{
-			"resultVar" "$detailblendfactor2"
-		}
-		"GelCoatTint"
-		{
-			"resultVar" "$detailtint2"
-		}
-		"vm_invis"
+						"vm_invis"
 		{
 		}
 	}

@@ -1,10 +1,5 @@
-"VertexLitGeneric2"
+"VertexLitGeneric"
 {
-	"$detail2" "paint/prop_paint"
-	"$detailScale2" "1"
-	"$detailblendmode2" "2"
-	"$detailtint2" "[ 0 0 0 ]"
-	"$detailblendfactor2" "0"
 	"$basetexture" "models\alaxe\tf2\actors\heavy_rock/heavy_rock"
 	"$bumpmap" "models\alaxe\tf2\actors\heavy_rock/heavy_rock_nm" 
 	"$bumpalphaphongmask" "1"
@@ -34,15 +29,7 @@
 	"$cloakPassEnabled" "1"
 	"Proxies"
 	{
-		"GelCoatAlpha"
-		{
-			"resultVar" "$detailblendfactor2"
-		}
-		"GelCoatTint"
-		{
-			"resultVar" "$detailtint2"
-		}
-		"spy_invis"
+						"spy_invis"
 		{
 		}
 		"invis"

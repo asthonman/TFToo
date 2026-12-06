@@ -1088,6 +1088,9 @@ bool CParticleMgr::Init(unsigned long count, IMaterialSystem *pMaterials)
 	// is not in the builtin set. Register it before the manifests are parsed.
 	extern void AddTFBlobRenderer( void );
 	AddTFBlobRenderer();
+	// Same library build has no Movement Lerp to Hitbox. Register it before manifests parse.
+	extern void AddTFLerpToHitbox( void );
+	AddTFLerpToHitbox();
 #endif
 
 	// Send true to load the sheets

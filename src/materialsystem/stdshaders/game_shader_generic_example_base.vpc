@@ -56,9 +56,6 @@ $Project
 
 		$File	"pbr_dx9.cpp"
 		$File	"paintgel_dx9.cpp"
-		$File	"vertexlitgeneric2_dx9.cpp"
-		$File	"vertexlitgeneric2_dx9_helper.cpp"
-		$File	"vertexlitgeneric2_skin_dx9_helper.cpp"
 		$File	"cloak_blended_pass_helper.cpp"
 		$File	"weapon_sheen_pass_helper.cpp"
 		$File	"emissive_scroll_blended_pass_helper.cpp"
@@ -77,8 +74,6 @@ $Project
 
 		$File	"example_model_dx9_helper.h"
 		$File	"pbr_common_ps2_3_x.h"
-		$File	"vertexlitgeneric2_dx9_helper.h"
-		$File	"vertexlitgeneric2_skin_dx9_helper.h"
 	}
 
 	$Folder "Link Libraries"

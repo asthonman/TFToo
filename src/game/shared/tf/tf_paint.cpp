@@ -26,6 +26,10 @@
 #include "materialsystem/imaterial.h"
 #include "texture_group_names.h"
 #include "cliententitylist.h"
+#include "c_baseanimating.h"
+#include "baseviewmodel_shared.h"
+#include "econ_wearable.h"
+#include "physpropclientside.h"
 #include "iefx.h"
 #include "particle_parse.h"
 #include "particles_new.h"
@@ -503,6 +507,7 @@ void CTFPaintMap::Spawn( void )
 	PrecacheParticleSystem( "gooped_brick" );
 	PrecacheParticleSystem( "gooped_resupply" );
 	PrecacheParticleSystem( "gooped_guarddog" );
+	PrecacheParticleSystem( "propulsion_gel_coat" );
 
 	SetSolid( SOLID_NONE );
 	SetMoveType( MOVETYPE_NONE );
@@ -1155,6 +1160,274 @@ void CTFPaintMap::ProjectRepulsionDecals( void )
 	}
 }
 
+// Propulsion gel on props, buildings, weapons, dropped hats, and the corpse.
+// Living players keep their own particles. Worn cosmetics stay clean until the
+// hat falls off. CP1 scales the blob count by hitbox area. CP2 is the gel color.
+static const char *const s_pszPropulsionBlobs = "propulsion_gel_coat";
+
+struct PropulsionBlob_t
+{
+	EHANDLE ent;
+	HPARTICLEFFECT fx;
+	int model;
+	bool touched;
+};
+
+static CUtlVector< PropulsionBlob_t > s_PropulsionBlobs;
+
+static float PropulsionBlobScale( C_BaseAnimating *pAnim )
+{
+	// A small bottle is about this much hitbox surface. Bigger models emit more
+	// blobs of the same size, so a sentry reads as the same coat as a vial.
+	const float kBottle = 120.f;
+	float area = 0.f;
+	if ( pAnim )
+	{
+		CStudioHdr *pHdr = pAnim->GetModelPtr();
+		if ( pHdr && pHdr->IsValid() && pHdr->numhitboxsets() > 0 )
+		{
+			int set = pAnim->GetHitboxSet();
+			if ( set < 0 || set >= pHdr->numhitboxsets() )
+				set = 0;
+			mstudiohitboxset_t *pSet = pHdr->pHitboxSet( set );
+			if ( pSet )
+			{
+				for ( int i = 0; i < pSet->numhitboxes; ++i )
+				{
+					mstudiobbox_t *pBox = pSet->pHitbox( i );
+					if ( !pBox )
+						continue;
+					Vector ext = pBox->bbmax - pBox->bbmin;
+					ext.x = fabsf( ext.x );
+					ext.y = fabsf( ext.y );
+					ext.z = fabsf( ext.z );
+					area += 2.f * ( ext.x * ext.y + ext.y * ext.z + ext.z * ext.x );
+				}
+			}
+		}
+		if ( area < 1.f )
+		{
+			Vector mins, maxs;
+			pAnim->GetRenderBounds( mins, maxs );
+			Vector ext = maxs - mins;
+			ext.x = fabsf( ext.x );
+			ext.y = fabsf( ext.y );
+			ext.z = fabsf( ext.z );
+			area = 2.f * ( ext.x * ext.y + ext.y * ext.z + ext.z * ext.x );
+		}
+	}
+	float scale = ( area > 1.f ) ? ( area / kBottle ) : 1.f;
+	if ( scale < 0.5f )
+		scale = 0.5f;
+	if ( scale > 16.f )
+		scale = 16.f;
+	return scale;
+}
+
+static bool PropulsionBlob_WornCosmetic( const char *cls )
+{
+	if ( !cls || !cls[0] )
+		return false;
+	if ( !V_stricmp( cls, "wearable_item" ) )
+		return true;
+	if ( V_strnicmp( cls, "tf_wearable", 11 ) )
+		return false;
+	if ( !V_strnicmp( cls, "tf_wearable_demoshield", 22 ) )
+		return false;
+	if ( !V_strnicmp( cls, "tf_wearable_razorback", 21 ) )
+		return false;
+	if ( !V_strnicmp( cls, "tf_wearable_robot_arm", 21 ) )
+		return false;
+	return true;
+}
+
+// Coat stored on this entity. Does not walk to the owner, so a coated engineer
+// does not paint every building they own.
+static bool PropulsionOnEntity( CBaseEntity *pEnt, int &team )
+{
+	team = 0;
+	CTFPaintMap *pMap = CTFPaintMap::Get();
+	if ( !pMap || !pEnt )
+		return false;
+	const int idx = pEnt->entindex();
+	if ( idx <= 0 )
+		return false;
+	for ( int i = 0; i < TF_PAINT_ENTITY_COAT_MAX; ++i )
+	{
+		if ( pMap->CoatEntIndex( i ) != idx || pMap->CoatDie( i ) <= gpGlobals->curtime )
+			continue;
+		if ( pMap->CoatType( i ) != SPEED_POWER )
+			continue;
+		team = pMap->CoatTeam( i );
+		return true;
+	}
+	return false;
+}
+
+static bool PropulsionBlob_Want( C_BaseEntity *pEnt, int &team )
+{
+	team = 0;
+	if ( !pEnt || pEnt->IsPlayer() || pEnt->IsDormant() || !pEnt->GetModel() )
+		return false;
+	if ( pEnt->IsEffectActive( EF_NODRAW ) )
+		return false;
+
+	const char *cls = pEnt->GetClassname();
+	if ( PropulsionBlob_WornCosmetic( cls ) )
+		return false;
+
+	C_BaseEntity *pGel = pEnt;
+	C_TFPlayer *pLocal = C_TFPlayer::GetLocalTFPlayer();
+	const bool bViewModel = cls && !V_stricmp( cls, "tf_viewmodel" );
+	if ( bViewModel )
+	{
+		CBaseViewModel *pVM = static_cast< CBaseViewModel * >( pEnt );
+		pGel = pVM->GetOwner();
+		if ( !pLocal || pGel != pLocal || pLocal->ShouldDraw() )
+			return false;
+	}
+
+	const bool bWeaponWearable = cls && ( !V_strnicmp( cls, "tf_wearable_demoshield", 22 ) || !V_strnicmp( cls, "tf_wearable_razorback", 21 ) || !V_strnicmp( cls, "tf_wearable_robot_arm", 21 ) );
+	const bool bInherit = bViewModel || pEnt->IsBaseCombatWeapon() || bWeaponWearable
+		|| dynamic_cast< C_EconWearableGib * >( pEnt ) || dynamic_cast< C_PhysPropClientside * >( pEnt );
+
+	int type = NO_POWER;
+	if ( bInherit )
+	{
+		if ( !TFPaint_QueryGelCoat( pGel, type, team ) || type != SPEED_POWER )
+			return false;
+	}
+	else if ( !PropulsionOnEntity( pEnt, team ) )
+	{
+		return false;
+	}
+
+	if ( bViewModel )
+		return true;
+
+	if ( pEnt->IsBaseCombatWeapon() )
+	{
+		C_TFPlayer *pOwner = ToTFPlayer( pEnt->GetOwnerEntity() );
+		if ( pOwner )
+		{
+			if ( pOwner->GetActiveWeapon() != pEnt )
+				return false;
+			if ( pOwner == pLocal && !pOwner->ShouldDraw() )
+				return false;
+		}
+		return true;
+	}
+
+	if ( pEnt->IsBaseObject() )
+		return true;
+	if ( cls && !V_strnicmp( cls, "prop_physics", 12 ) )
+		return true;
+	if ( cls && ( !V_stricmp( cls, "tf_dropped_weapon" ) || !V_stricmp( cls, "tf_ragdoll" ) ) )
+		return true;
+	if ( cls && ( !V_strnicmp( cls, "tf_wearable_demoshield", 22 ) || !V_strnicmp( cls, "tf_wearable_razorback", 21 ) || !V_strnicmp( cls, "tf_wearable_robot_arm", 21 ) ) )
+		return true;
+	if ( dynamic_cast< C_EconWearableGib * >( pEnt ) )
+		return true;
+	if ( dynamic_cast< C_PhysPropClientside * >( pEnt ) )
+		return true;
+	return false;
+}
+
+static void PropulsionBlob_Stop( PropulsionBlob_t &rec )
+{
+	CNewParticleEffect *pEffect = rec.fx;
+	if ( pEffect )
+	{
+		C_BaseEntity *pOwner = pEffect->GetOwner();
+		if ( pOwner )
+			pOwner->ParticleProp()->StopEmissionAndDestroyImmediately( pEffect );
+		else
+			pEffect->StopEmission( false, true );
+	}
+	rec.fx = NULL;
+	rec.ent = NULL;
+}
+
+static void UpdatePropulsionBlobs( void )
+{
+	if ( !tf_paint_enabled.GetBool() )
+	{
+		for ( int i = s_PropulsionBlobs.Count() - 1; i >= 0; --i )
+		{
+			PropulsionBlob_Stop( s_PropulsionBlobs[i] );
+			s_PropulsionBlobs.FastRemove( i );
+		}
+		return;
+	}
+
+	for ( int i = 0; i < s_PropulsionBlobs.Count(); ++i )
+		s_PropulsionBlobs[i].touched = false;
+
+	C_BaseEntityIterator it;
+	for ( C_BaseEntity *pEnt = it.Next(); pEnt; pEnt = it.Next() )
+	{
+		int team = 0;
+		if ( !PropulsionBlob_Want( pEnt, team ) )
+			continue;
+
+		int slot = -1;
+		for ( int i = 0; i < s_PropulsionBlobs.Count(); ++i )
+		{
+			if ( s_PropulsionBlobs[i].ent.Get() == pEnt )
+			{
+				slot = i;
+				break;
+			}
+		}
+		if ( slot < 0 )
+		{
+			PropulsionBlob_t rec;
+			rec.ent = pEnt;
+			rec.fx = NULL;
+			rec.model = -1;
+			rec.touched = false;
+			slot = s_PropulsionBlobs.AddToTail( rec );
+		}
+
+		PropulsionBlob_t &rec = s_PropulsionBlobs[slot];
+		rec.touched = true;
+
+		const int model = pEnt->GetModelIndex();
+		CNewParticleEffect *pEffect = rec.fx;
+		if ( pEffect && rec.model != model )
+		{
+			PropulsionBlob_Stop( rec );
+			pEffect = NULL;
+			rec.ent = pEnt;
+		}
+		if ( !pEffect )
+		{
+			rec.fx = pEnt->ParticleProp()->Create( s_pszPropulsionBlobs, PATTACH_ABSORIGIN_FOLLOW );
+			rec.model = model;
+			rec.ent = pEnt;
+			pEffect = rec.fx;
+		}
+		if ( !pEffect )
+			continue;
+
+		C_BaseAnimating *pAnim = dynamic_cast< C_BaseAnimating * >( pEnt );
+		const float scale = PropulsionBlobScale( pAnim );
+		int r, g, b;
+		TFPaint_GetColor( SPEED_POWER, r, g, b, team );
+		// CP1.x is the emitter's count scale. CP2 is the gel color, 0-255.
+		pEffect->SetControlPoint( 1, Vector( scale, scale, scale ) );
+		pEffect->SetControlPoint( 2, Vector( r, g, b ) );
+	}
+
+	for ( int i = s_PropulsionBlobs.Count() - 1; i >= 0; --i )
+	{
+		if ( s_PropulsionBlobs[i].touched )
+			continue;
+		PropulsionBlob_Stop( s_PropulsionBlobs[i] );
+		s_PropulsionBlobs.FastRemove( i );
+	}
+}
+
 void CTFPaintMap::ClientThink( void )
 {
 	SetNextClientThink( CLIENT_THINK_ALWAYS );
@@ -1191,6 +1464,7 @@ void CTFPaintMap::ClientThink( void )
 	UpdateGreaseBlobs();
 	ProjectRepulsionDecals();
 	DecalRepulsionCoats();
+	UpdatePropulsionBlobs();
 }
 
 void CTFPaintMap::OnDataChanged( DataUpdateType_t updateType )
@@ -2383,7 +2657,7 @@ void CTFPaintMap::Think( void )
 					continue;
 				}
 
-				if ( bSpeedShot && TFPaint_IsPhysicsProp( entTr.m_pEnt ) && TFPaint_CoatWithPropulsion( entTr.m_pEnt, pOwner ) )
+				if ( bSpeedShot && !ToTFPlayer( entTr.m_pEnt ) && TFPaint_CoatWithPropulsion( entTr.m_pEnt, pOwner ) )
 				{
 					PlaySplatSound( entTr.endpos );
 					m_nBlobType.Set( i, 0 );
@@ -4017,7 +4291,7 @@ static float PropulsionCoatSeconds( CBaseEntity *pEnt, int painterTeam )
 	}
 
 	const char *pszClass = pEnt->GetClassname();
-	if ( pszClass && !Q_strnicmp( pszClass, "prop_physics", 12 ) )
+	if ( pszClass && ( !Q_strnicmp( pszClass, "prop_physics", 12 ) || !Q_stricmp( pszClass, "tf_dropped_weapon" ) ) )
 		return tf_paint_repulse_ally_time.GetFloat();
 	return 0.f;
 }
