@@ -363,8 +363,8 @@
 			}
 		}
 		// Hatless hat. No mesh. Bodygroup 1 on Hat is the empty submodel,
-		// the same trick as Baseball Bill's Sports Shine. baseitem stays 0
-		// and it is not a weapon, so the loadout list does not offer it.
+		// the same trick as Baseball Bill's Sports Shine. It is not a weapon.
+		// The loadout still offers it: items_mod cosmetics are owned by default.
 		"b6"
 		{
 			"name"				"b6"

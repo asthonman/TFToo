@@ -76,6 +76,49 @@ static bool NewItem_IsChemistPropulsionUnlock( CTFItemDefinition *pDef )
 	return !Q_strnicmp( pszLog, "chem_lubricant", 14 );
 }
 
+// Hats and other misc-slot items. Not taunts, and not a weapon that happens
+// to sit in a wearable slot.
+static bool NewItem_IsCosmetic( CTFItemDefinition *pDef )
+{
+	if ( !pDef || pDef->IsActingAsAWeapon() )
+		return false;
+	if ( pDef->IsActingAsAWearable() )
+		return true;
+
+	const char *pszClass = pDef->GetItemClass();
+	if ( pszClass && !Q_strnicmp( pszClass, "tf_wearable", 11 ) )
+		return true;
+
+	return IsMiscSlot( pDef->GetDefaultLoadoutSlot() );
+}
+
+// items_mod weapons are owned whether or not a prefab remembered act_as_weapon.
+static bool NewItem_IsLoadoutWeapon( CTFItemDefinition *pDef )
+{
+	if ( !pDef )
+		return false;
+	if ( pDef->IsActingAsAWeapon() )
+		return true;
+	if ( pDef->IsBaseItem() )
+		return false;
+
+	const int iSlot = pDef->GetDefaultLoadoutSlot();
+	return iSlot == LOADOUT_POSITION_PRIMARY
+		|| iSlot == LOADOUT_POSITION_SECONDARY
+		|| iSlot == LOADOUT_POSITION_MELEE;
+}
+
+static bool NewItem_NeedsOwnedId( CTFItemDefinition *pDef )
+{
+	if ( !pDef || NewItem_IsFirstStockBaseItem( pDef ) )
+		return false;
+
+	return NewItem_IsLoadoutWeapon( pDef )
+		|| NewItem_IsCosmetic( pDef )
+		|| NewItem_IsChemistPropulsionUnlock( pDef )
+		|| pDef->IsBaseItem();
+}
+
 static CTFItemDefinition *NewItem_Definition( item_definition_index_t iIndex )
 {
 	if ( !IsNewItemDefinitionIndex( iIndex ) )
@@ -109,12 +152,9 @@ CEconItemView *NewItem_AlwaysOwnedView( item_definition_index_t iIndex )
 		return NULL;
 	}
 	// Stock weapons keep INVALID_ITEM_ID so choosing them clears the slot.
-	// An unlock needs an id the local loadout can store. It is not a Steam item.
-	// Wearables that are not base items (the empty Resupply hat) are not unlocks.
-	// A second stock blueprint in the same slot (speed pad, jump pad) also needs
-	// an id, or equipping it would just put the slot back on the first base item.
-	// Propulsion gel is an unlock that is not a weapon, so it needs the same id.
-	if ( ( !pDef->IsBaseItem() && pDef->IsActingAsAWeapon() ) || ( pDef->IsBaseItem() && !NewItem_IsFirstStockBaseItem( pDef ) ) || NewItem_IsChemistPropulsionUnlock( pDef ) )
+	// Every other items_mod weapon or cosmetic needs an id the local loadout
+	// can store. There is no Steam item, and none is required.
+	if ( NewItem_NeedsOwnedId( pDef ) )
 		pView->SetItemID( NewItem_FakeItemID( iIndex ) );
 	s_Views.AddToTail( pView );
 	return pView;
@@ -174,7 +214,7 @@ void NewItem_AddStockItemsForSlot( int iClass, int iSlot, CUtlVector<CEconItemVi
 			if ( NewItem_IsFirstStockBaseItem( pDef ) )
 				continue;
 		}
-		else if ( !pDef->IsActingAsAWeapon() && !NewItem_IsChemistPropulsionUnlock( pDef ) )
+		else if ( !NewItem_IsLoadoutWeapon( pDef ) && !NewItem_IsCosmetic( pDef ) && !NewItem_IsChemistPropulsionUnlock( pDef ) )
 		{
 			continue;
 		}
