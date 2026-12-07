@@ -76,6 +76,8 @@ public:
 	virtual void OnShowPanel( bool bVisible, bool bReturningFromArmory );
 	virtual void PostShowPanel( bool bVisible );
 	virtual void OnKeyCodePressed( vgui::KeyCode code ) OVERRIDE;
+	virtual void OnMouseWheeled( int delta ) OVERRIDE;
+	bool		HandleLoadoutPresetKey( vgui::KeyCode code );
 	virtual void OnNavigateTo( const char* panelName ) OVERRIDE;
 	virtual void OnNavigateFrom( const char* panelName ) OVERRIDE;
 

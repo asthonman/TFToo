@@ -7,6 +7,7 @@
 #include "tf_item_inventory.h"
 #include "econ/econ_item_preset.h"
 #include "econ/econ_item_system.h"
+#include "tf_classmenu.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
@@ -30,6 +31,7 @@ CLoadoutPresetPanel::CLoadoutPresetPanel( vgui::Panel *pParent, const char *pNam
 	m_iClass = TF_CLASS_UNDEFINED;
 	m_pPresetButtonKv = NULL;
 	m_bDisplayVertical = false;
+	m_flLastPresetWheel = -1.f;
 
 	// Create all buttons
 	for ( int i = 0; i < MAX_PRESETS; ++i )
@@ -188,23 +190,48 @@ void CLoadoutPresetPanel::OnTick()
 bool CLoadoutPresetPanel::HandlePresetKeyPressed( vgui::KeyCode code )
 {
 	ButtonCode_t nButtonCode = GetBaseButtonCode( code );
+	const int iCurrent = CurrentPresetIndex();
 
 	if( nButtonCode == KEY_XBUTTON_LEFT_SHOULDER )
 	{
-		if( GetSelectedPresetID() > 0 )
-			LoadPreset( GetSelectedPresetID() - 1 );
+		if( iCurrent > 0 )
+			LoadPreset( iCurrent - 1 );
 		return true;
 	}
 	else if( nButtonCode == KEY_XBUTTON_RIGHT_SHOULDER )
 	{
-		if( GetSelectedPresetID() < MAX_PRESETS - 1 )
-			LoadPreset( GetSelectedPresetID() + 1 );
+		if( iCurrent < MAX_PRESETS - 1 )
+			LoadPreset( iCurrent + 1 );
 		return true;
 	}
-	else
+
+	for ( int i = 0; i < MAX_PRESETS; ++i )
 	{
-		return false;
+		CFmtStr fmtSlot( "slot%d", i + 1 );
+		if ( ClassMenuButtonBoundTo( code, fmtSlot.Access() ) )
+		{
+			LoadPreset( i );
+			return true;
+		}
 	}
+
+	const bool bNext = ClassMenuButtonBoundTo( code, "invnext" );
+	const bool bPrev = ClassMenuButtonBoundTo( code, "invprev" );
+	if ( !bNext && !bPrev )
+		return false;
+
+	// One wheel notch is delivered as both a key and OnMouseWheeled.
+	if ( code == MOUSE_WHEEL_UP || code == MOUSE_WHEEL_DOWN )
+	{
+		const float flNow = Plat_FloatTime();
+		if ( m_flLastPresetWheel >= 0.f && ( flNow - m_flLastPresetWheel ) < 0.1f )
+			return true;
+		m_flLastPresetWheel = flNow;
+	}
+
+	const int iNext = bNext ? ( ( iCurrent + 1 ) % MAX_PRESETS ) : ( ( iCurrent + MAX_PRESETS - 1 ) % MAX_PRESETS );
+	LoadPreset( iNext );
+	return true;
 }
 
 //-----------------------------------------------------------------------------
@@ -227,6 +254,26 @@ equipped_preset_t CLoadoutPresetPanel::GetSelectedPresetID() const
 		return INVALID_PRESET_INDEX;
 
 	return pExistingPerClassData->GetActivePreset();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Same preset the buttons highlight. The GC copy is often missing.
+//-----------------------------------------------------------------------------
+int CLoadoutPresetPanel::CurrentPresetIndex() const
+{
+	int iPreset = GetSelectedPresetID();
+
+	if ( steamapicontext && steamapicontext->SteamUser() )
+	{
+		CSteamID localSteamID = steamapicontext->SteamUser()->GetSteamID();
+		CTFPlayerInventory *pInv = TFInventoryManager()->GetInventoryForPlayer( localSteamID );
+		if ( pInv )
+			iPreset = pInv->GetActiveLocalPreset( m_iClass );
+	}
+
+	if ( iPreset < 0 || iPreset >= MAX_PRESETS )
+		iPreset = 0;
+	return iPreset;
 }
 
 //-----------------------------------------------------------------------------

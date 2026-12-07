@@ -903,7 +903,7 @@ void CClassLoadoutPanel::UpdateEngineerBlueprintIcons( void )
 void CClassLoadoutPanel::OnKeyCodePressed( vgui::KeyCode code )
 {
 	// See if the preset control uses this key. The PDA page has no presets.
-	if( !m_bInPdaLoadoutMode && m_pLoadoutPresetPanel->HandlePresetKeyPressed( code ) )
+	if ( HandleLoadoutPresetKey( code ) )
 	{
 		return;
 	}
@@ -948,6 +948,29 @@ void CClassLoadoutPanel::OnKeyCodePressed( vgui::KeyCode code )
 	{
 		BaseClass::OnKeyCodePressed( code );
 	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: invnext / invprev (including the wheel) cycle presets. slot1-4 select.
+//-----------------------------------------------------------------------------
+bool CClassLoadoutPanel::HandleLoadoutPresetKey( vgui::KeyCode code )
+{
+	if ( m_bInPdaLoadoutMode || !m_pLoadoutPresetPanel || IsInSelectionPanel() )
+		return false;
+
+	return m_pLoadoutPresetPanel->HandlePresetKeyPressed( code );
+}
+
+void CClassLoadoutPanel::OnMouseWheeled( int delta )
+{
+	if ( delta != 0 )
+	{
+		const ButtonCode_t code = ( delta > 0 ) ? MOUSE_WHEEL_UP : MOUSE_WHEEL_DOWN;
+		if ( HandleLoadoutPresetKey( code ) )
+			return;
+	}
+
+	BaseClass::OnMouseWheeled( delta );
 }
 
 

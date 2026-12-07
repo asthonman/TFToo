@@ -1438,6 +1438,11 @@ void CCharInfoLoadoutSubPanel::OnKeyCodePressed(vgui::KeyCode code)
 	// for one class
 	if( m_iCurrentClassIndex != TF_CLASS_UNDEFINED )
 	{
+		// The class page owns invnext / invprev and slot1-4. This panel keeps
+		// focus, so the class loadout never sees the key unless we hand it off.
+		if ( m_pClassLoadoutPanel && m_pClassLoadoutPanel->HandleLoadoutPresetKey( code ) )
+			return;
+
 		// let escape and B (aka "go back") through so we 
 		// can actually get out of the loadout screen
 		if ( nButtonCode == KEY_XBUTTON_B || nButtonCode == STEAMCONTROLLER_B )
@@ -1545,6 +1550,16 @@ void CCharInfoLoadoutSubPanel::OnKeyCodePressed(vgui::KeyCode code)
 //-----------------------------------------------------------------------------
 void CCharInfoLoadoutSubPanel::OnMouseWheeled( int delta )
 {
+	if ( delta != 0 && m_iShowingPanel == CHAP_LOADOUT && m_iCurrentClassIndex != TF_CLASS_UNDEFINED )
+	{
+		const ButtonCode_t code = ( delta > 0 ) ? MOUSE_WHEEL_UP : MOUSE_WHEEL_DOWN;
+		if ( m_pClassLoadoutPanel && m_pClassLoadoutPanel->HandleLoadoutPresetKey( code ) )
+			return;
+
+		BaseClass::OnMouseWheeled( delta );
+		return;
+	}
+
 	if ( m_iShowingPanel != CHAP_LOADOUT || m_iCurrentClassIndex != TF_CLASS_UNDEFINED || delta == 0 )
 	{
 		BaseClass::OnMouseWheeled( delta );

@@ -42,6 +42,7 @@ public:
 
 private:
 	equipped_preset_t	GetSelectedPresetID() const;
+	int					CurrentPresetIndex() const;
 	void				UpdatePresetButtonStates();
 	void				LoadPreset( int iPresetIndex );
 
@@ -54,6 +55,7 @@ private:
 	KeyValues				*m_pPresetButtonKv;
 	CExButton				*m_pPresetButtons[ MAX_PRESETS ];
 	bool					m_bDisplayVertical;
+	float					m_flLastPresetWheel;
 	CClassLoadoutPanel*		m_pClassLoadoutPanel;
 
 	enum PresetButtonColors_t
