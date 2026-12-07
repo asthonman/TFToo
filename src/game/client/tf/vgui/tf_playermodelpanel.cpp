@@ -348,6 +348,8 @@ void CTFPlayerModelPanel::HoldFirstValidItem( bool bPreserveModelOverride /*= fa
 	// No weapon. Stand in the melee idle if the model has one (Resupply),
 	// and if the class menu asked for class_select, play that sequence by
 	// name. She has no stock weapon, so the VCD in SwitchHeldItemTo never starts.
+	// That path is also the only one that equips wearables. Without it the
+	// nurse hat stays on under every hat, including a hatless one.
 	SetWeaponlessIdleSequence();
 	if ( m_pszVCD && V_stricmp( m_pszVCD, "class_select" ) == 0 )
 	{
@@ -357,6 +359,11 @@ void CTFPlayerModelPanel::HoldFirstValidItem( bool bPreserveModelOverride /*= fa
 	{
 		m_flClassSelectSequenceEnd = -1.f;
 		SetSequenceLayers( NULL, 0 );
+	}
+
+	if ( m_RootMDL.m_pStudioHdr )
+	{
+		EquipAllWearables( NULL );
 	}
 }
 

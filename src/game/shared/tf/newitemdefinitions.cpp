@@ -113,10 +113,15 @@ static bool NewItem_NeedsOwnedId( CTFItemDefinition *pDef )
 	if ( !pDef || NewItem_IsFirstStockBaseItem( pDef ) )
 		return false;
 
-	return NewItem_IsLoadoutWeapon( pDef )
+	if ( NewItem_IsLoadoutWeapon( pDef )
 		|| NewItem_IsCosmetic( pDef )
 		|| NewItem_IsChemistPropulsionUnlock( pDef )
-		|| pDef->IsBaseItem();
+		|| pDef->IsBaseItem() )
+		return true;
+
+	// A prefab that failed to fill act_as_weapon still has a slot. It has to
+	// be selectable or the click clears the slot instead of equipping it.
+	return pDef->GetDefaultLoadoutSlot() >= 0;
 }
 
 static CTFItemDefinition *NewItem_Definition( item_definition_index_t iIndex )
@@ -192,6 +197,63 @@ CEconItemView *NewItem_AlwaysOwnedViewForLogName( const char *pszLogOrName )
 	return NULL;
 }
 
+static bool NewItem_RawClassCanUse( CTFItemDefinition *pDef, int iClass )
+{
+	if ( !pDef || !GetItemSchema() )
+		return false;
+
+	const CUtlVector<const char *> &names = GetItemSchema()->GetClassUsabilityStrings();
+	if ( iClass < 0 || iClass >= names.Count() || !names[iClass] || !names[iClass][0] )
+		return false;
+
+	KeyValues *pKV = pDef->GetRawDefinition();
+	KeyValues *pClasses = pKV ? pKV->FindKey( "used_by_classes" ) : NULL;
+	if ( !pClasses )
+		return false;
+
+	for ( KeyValues *pClass = pClasses->GetFirstSubKey(); pClass; pClass = pClass->GetNextKey() )
+	{
+		if ( !Q_stricmp( pClass->GetName(), names[iClass] ) )
+			return true;
+	}
+
+	return false;
+}
+
+// The per-class slot is what the loadout searches. If that bit never got set,
+// the authored class and item_slot are still on the definition.
+static int NewItem_UsableSlot( CTFItemDefinition *pDef, int iClass )
+{
+	if ( !pDef )
+		return LOADOUT_POSITION_INVALID;
+
+	if ( pDef->CanBeUsedByClass( iClass ) )
+	{
+		const int iSlot = pDef->GetLoadoutSlot( iClass );
+		if ( iSlot >= 0 )
+			return iSlot;
+		return pDef->GetDefaultLoadoutSlot();
+	}
+
+	if ( !NewItem_RawClassCanUse( pDef, iClass ) )
+		return LOADOUT_POSITION_INVALID;
+
+	if ( pDef->GetDefaultLoadoutSlot() >= 0 )
+		return pDef->GetDefaultLoadoutSlot();
+
+	KeyValues *pKV = pDef->GetRawDefinition();
+	const char *pszSlot = pKV ? pKV->GetString( "item_slot", "" ) : "";
+	if ( !pszSlot || !pszSlot[0] )
+		return LOADOUT_POSITION_INVALID;
+	if ( !V_strcmp( pszSlot, "head" ) )
+		pszSlot = "misc";
+
+	EEquipType_t eEquip = pDef->GetEquipType();
+	if ( eEquip == EQUIP_TYPE_INVALID )
+		eEquip = EQUIP_TYPE_CLASS;
+	return StringFieldToInt( pszSlot, GetItemSchema()->GetLoadoutStrings( eEquip ), true );
+}
+
 void NewItem_AddStockItemsForSlot( int iClass, int iSlot, CUtlVector<CEconItemView *> *pList )
 {
 	if ( !pList )
@@ -204,24 +266,14 @@ void NewItem_AddStockItemsForSlot( int iClass, int iSlot, CUtlVector<CEconItemVi
 		if ( !pDef || !IsNewItemDefinitionIndex( pDef->GetDefinitionIndex() ) )
 			continue;
 
-		if ( pDef->IsBaseItem() )
-		{
-			// The selection panel appends the first base item itself. Extra
-			// stock blueprints that share the slot (speed pad, jump pad) are
-			// listed here so they can be equipped.
-			if ( !pDef->CanBeUsedByClass( iClass ) || pDef->GetLoadoutSlot( iClass ) != iSlot )
-				continue;
-			if ( NewItem_IsFirstStockBaseItem( pDef ) )
-				continue;
-		}
-		else if ( !NewItem_IsLoadoutWeapon( pDef ) && !NewItem_IsCosmetic( pDef ) && !NewItem_IsChemistPropulsionUnlock( pDef ) )
-		{
+		if ( NewItem_UsableSlot( pDef, iClass ) != iSlot )
 			continue;
-		}
-		else if ( !pDef->CanBeUsedByClass( iClass ) || pDef->GetLoadoutSlot( iClass ) != iSlot )
-		{
+
+		// The selection panel appends the first base item itself. Extra
+		// stock blueprints that share the slot (speed pad, jump pad) are
+		// listed here so they can be equipped.
+		if ( pDef->IsBaseItem() && NewItem_IsFirstStockBaseItem( pDef ) )
 			continue;
-		}
 
 		const item_definition_index_t iIndex = pDef->GetDefinitionIndex();
 		bool bAlready = false;

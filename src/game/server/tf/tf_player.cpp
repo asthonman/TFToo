@@ -38,6 +38,7 @@
 #include "tf_weapon_pda.h"
 #include "tf_chemist.h"
 #include "tf_item_inventory.h"
+#include "newitemdefinitions.h"
 #include "sceneentity.h"
 #include "AI_ResponseSystem.h"
 #include "fmtstr.h"
@@ -5472,8 +5473,12 @@ bool CTFPlayer::ItemsMatch( TFPlayerClassData_t *pData, CEconItemView *pCurWeapo
 
 	// If we already have a weapon in this slot but is not the same type, nuke it (changed classes)
 	// We don't need to do this for non-base items because they've already been verified above.
-	bool bHasNonBaseWeapon = pNewWeaponItem ? pNewWeaponItem->GetItemQuality() != AE_NORMAL : false;
-	if ( bHasNonBaseWeapon )
+	// items_mod entries are not Steam items. A normal-quality one (the dome shine)
+	// has no account id on the loadout view, so the stock-weapon account check
+	// would delete it every time the loadout is applied and the class hat would stay.
+	const bool bNewSchemaItem = IsNewItemDefinitionIndex( pNewWeaponItem->GetItemDefIndex() );
+	bool bHasNonBaseWeapon = pNewWeaponItem->GetItemQuality() != AE_NORMAL;
+	if ( bHasNonBaseWeapon || bNewSchemaItem )
 	{
 		// If the item isn't the one we're supposed to have, nuke it
 		if ( pCurWeaponItem->GetItemID() != pNewWeaponItem->GetItemID() )

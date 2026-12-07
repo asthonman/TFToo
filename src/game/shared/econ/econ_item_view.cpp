@@ -10,6 +10,10 @@
 #include "econ_item_description.h"
 #include "econ_item_inventory.h"
 
+#if defined( TF_CLIENT_DLL ) || defined( TF_DLL )
+#include "newitemdefinitions.h"
+#endif
+
 #include "rtime.h"
 #include "econ_gcmessages.h"
 #include "gamestringpool.h"
@@ -445,15 +449,24 @@ GameItemDefinition_t *CEconItemView::GetStaticData( void ) const
 //-----------------------------------------------------------------------------
 int32 CEconItemView::GetQuality() const
 {
-	return GetSOCData()
-		 ? GetSOCData()->GetQuality()
+	if ( GetSOCData() )
+		return GetSOCData()->GetQuality();
+
 #ifdef TF_CLIENT_DLL
-		 : GetFlags() & kEconItemFlagClient_StoreItem
-		 ? AE_UNIQUE
+	if ( GetFlags() & kEconItemFlagClient_StoreItem )
+		return AE_UNIQUE;
 #endif
-		 : GetOrigin() != kEconItemOrigin_Invalid
-		 ? GetItemQuality()
-		 : AE_NORMAL;
+
+	if ( GetOrigin() != kEconItemOrigin_Invalid )
+		return GetItemQuality();
+
+#if defined( TF_CLIENT_DLL ) || defined( TF_DLL )
+	// No Steam item. The script quality is the one the loadout should show.
+	if ( IsNewItemDefinitionIndex( GetItemDefIndex() ) )
+		return GetItemQuality();
+#endif
+
+	return AE_NORMAL;
 }
 
 //-----------------------------------------------------------------------------

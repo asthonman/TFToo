@@ -309,9 +309,16 @@ void CEconWearable::UpdateWearableBodyGroups( CBasePlayer* pPlayer )
 			continue;
 
 		// On the client, ignore items that aren't valid.
+		// A hat with no mesh (Nurse Nell's Dome Shine) still has to change the
+		// class hat bodygroup. Validation rejects it because it has no model.
 #ifdef TF_CLIENT_DLL
 		if ( pItem->EntityDeemedInvalid() )
-			continue;
+		{
+			const char *pszModel = modelinfo->GetModelName( pItem->GetModel() );
+			const bool bNoModel = !pszModel || !pszModel[0] || pszModel[0] == '?';
+			if ( !bNoModel )
+				continue;
+		}
 #endif
 
 		int nVisibleState = 1;
@@ -320,7 +327,10 @@ void CEconWearable::UpdateWearableBodyGroups( CBasePlayer* pPlayer )
 		{
 			// Items that shouldn't draw (pyro-vision filtered) shouldn't change any body group states
 			// unless they have no model (hatless hats)
-			nVisibleState = 0;
+			const char *pszModel = modelinfo->GetModelName( pItem->GetModel() );
+			const bool bNoModel = !pszModel || !pszModel[0] || pszModel[0] == '?';
+			if ( !bNoModel )
+				nVisibleState = 0;
 		}
 #endif
 

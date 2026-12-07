@@ -3194,13 +3194,14 @@
 		}
 		"b104"
 		{
-			"name"				"The Bouncing Betty"
-			"prefab"			"weapon_stickybomb_launcher"
+			"name"				"b104"
+			"item_class"		"tf_weapon_pipebomblauncher"
 			"item_name"			"#TF_Weapon_BouncingBetty"
 			"item_description"	"#TF_Weapon_BouncingBetty_Desc"
 			"item_type_name"	"#TF_Weapon_PipebombLauncher"
 			"item_logname"		"bouncing_betty"
 			"item_iconname"	"bouncing_betty"
+			"base_item_name"	"TF_WEAPON_PIPEBOMBLAUNCHER"
 			"item_slot"			"secondary"
 			"anim_slot"			"secondary"
 			"item_quality"		"unique"
@@ -3212,10 +3213,20 @@
 			"max_ilevel"		"1"
 			"show_in_armory"	"1"
 			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"particle_suffix"	"stickybomb_launcher"
+			"image_inventory"	"backpack/weapons/w_models/w_stickybomb_launcher"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"82"
 			"model_player"		"models/weapons/c_models/c_bouncingbetty/c_bouncingbetty.mdl"
 			"used_by_classes"
 			{
 				"demoman"		"1"
+			}
+			"static_attrs"
+			{
+				"weapon_stattrak_module_scale"	"0.9"
+				"min_viewmodel_offset"			"10 0 -10"
 			}
 			"attributes"
 			{
