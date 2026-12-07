@@ -1,5 +1,5 @@
 // Puddles on brushes and static props.
-// prop_paint is a white mask. PaintColor tints it per chemical.
+// prop_paint is a white mask. Vertex color tints it per chemical.
 // No $selfillum: that flag spends the texture alpha on the glow mask,
 // so the splat never goes transparent.
 "UnlitGeneric"
@@ -12,11 +12,4 @@
 	"$nocull"				"1"
 	"$nofog"				"1"
 	"$decal"				"1"
-	"Proxies"
-	{
-		"PaintColor"
-		{
-			"resultVar"		"$color"
-		}
-	}
 }

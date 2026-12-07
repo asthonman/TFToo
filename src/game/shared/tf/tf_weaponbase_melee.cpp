@@ -2033,7 +2033,8 @@ void CTFBrickSlamWeapon::SlamDamage( void )
 	const bool bAirborne = !( pPlayer->GetFlags() & FL_ONGROUND ) && pPlayer->GetWaterLevel() < WL_Waist;
 	if ( bAirborne )
 	{
-		const float flFall = Max( pPlayer->m_Local.m_flFallVelocity, -pPlayer->GetAbsVelocity().z );
+		const float flFallVel = pPlayer->m_Local.m_flFallVelocity;
+		const float flFall = Max( flFallVel, -pPlayer->GetAbsVelocity().z );
 		if ( flFall > m_flSlamPeakFall )
 			m_flSlamPeakFall = flFall;
 	}

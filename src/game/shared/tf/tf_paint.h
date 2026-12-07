@@ -174,10 +174,6 @@ class IMaterial;
 IMaterial *TFPaint_NitricSheenMaterial( int team );
 // Portal 2 lightmappedpaint, as PaintGel. NULL until that shader is built.
 IMaterial *TFPaint_PaintGelMaterial( void );
-// One disc at a time. The puddle material's PaintColor proxy reads this
-// because every puddle shares one material.
-void TFPaint_SetProxyColor( int r, int g, int b );
-void TFPaint_ClearProxyColor( void );
 #endif
 
 // Bounce pProj off a coated body. Returns false if pHit is not coated or the

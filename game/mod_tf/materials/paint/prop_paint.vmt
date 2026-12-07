@@ -9,11 +9,4 @@
 	"$nocull"			"1"
 	"$mappingwidth"		"128"
 	"$mappingheight"	"128"
-	"Proxies"
-	{
-		"PaintColor"
-		{
-			"resultVar"		"$color"
-		}
-	}
 }

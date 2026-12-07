@@ -1533,19 +1533,11 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	Vector center = pos + n * 0.6f;
 
 	CMatRenderContextPtr pRenderContext( materials );
-	// Shared puddle material. The proxy tints $color; vertex color stays white
-	// so it is not applied twice. PaintGel reads the gel from the vertex color.
-	// Nitric skips both. The PBR sheen is the team color.
-	if ( !pSheen && !pPaintGel )
-		TFPaint_SetProxyColor( r, g, b );
 	pRenderContext->Bind( pMat );
 	const VertexFormat_t fmt = pMat->GetVertexFormat();
 	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
 	const bool bTangent = ( ( fmt & USER_DATA_SIZE_MASK ) >> USER_DATA_SIZE_BIT ) >= 4;
 	float tangentUser[4] = { tangent.x, tangent.y, tangent.z, 1.f };
-	const int cr = pPaintGel ? r : 255;
-	const int cg = pPaintGel ? g : 255;
-	const int cb = pPaintGel ? b : 255;
 	IMesh *pMesh = pRenderContext->GetDynamicMesh( true, NULL, NULL, pMat );
 	CMeshBuilder mb;
 	mb.Begin( pMesh, MATERIAL_TRIANGLES, segs );
@@ -1560,7 +1552,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( center.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( cr, cg, cb, alpha );
+		mb.Color4ub( r, g, b, alpha );
 		mb.TexCoord2f( 0, 0.5f, 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1569,7 +1561,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( p0.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( cr, cg, cb, 0 );
+		mb.Color4ub( r, g, b, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a0 ) * 0.5f, 0.5f + sinf( a0 ) * 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1578,7 +1570,7 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 		mb.Position3fv( p1.Base() );
 		if ( bNormal )
 			mb.Normal3fv( n.Base() );
-		mb.Color4ub( cr, cg, cb, 0 );
+		mb.Color4ub( r, g, b, 0 );
 		mb.TexCoord2f( 0, 0.5f + cosf( a1 ) * 0.5f, 0.5f + sinf( a1 ) * 0.5f );
 		if ( bTangent )
 			mb.UserData( tangentUser );
@@ -1587,8 +1579,6 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 
 	mb.End();
 	pMesh->Draw();
-	if ( !pSheen && !pPaintGel )
-		TFPaint_ClearProxyColor();
 }
 
 // One soft disc per stamp, pushed out of the surface toward the camera.
