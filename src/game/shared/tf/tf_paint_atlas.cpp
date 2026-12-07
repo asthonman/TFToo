@@ -8,13 +8,11 @@
 // Alpha is solid in the interior and falls off across one luxel, which is
 // the splatter threshold from the talk.
 //
-// The shader on the quads is PaintGel: Portal 2's lightmappedpaint pixel
-// shader (camera-facing bubbles, thick edges, envmap fresnel). Vertex color
-// is the gel and vertex alpha is coverage. TFPaintShader_Eval is only the
-// fallback when that material failed to load, and it is still what nitric
-// coverage is measured with before the PBR sheen replaces the color.
-// TF2 cannot bind the engine paintmap, so the bubbles are generated in
-// the pixel shader instead of sampled from the Portal 2 layout textures.
+// The quads are UnlitGeneric on paint/prop_paint_puddle. Vertex color is
+// TFPaintShader_Eval (camera-facing bubbles, grazing fade). PaintGel never
+// put a coat on screen: its depth bias and vertex shader ate the quads.
+// Nitric still swaps to the PBR sheen and keeps coverage in the alpha.
+// TF2 cannot bind the engine paintmap, so the bubbles stay in the vertex color.
 //
 //=============================================================================
 #include "cbase.h"
@@ -947,18 +945,6 @@ static void TFPaintShader_Eval( const Vector &world, const Vector &normal, const
 		a = 0;
 }
 
-// PaintGel does the bubbles. The vertex is just the gel color and the coverage.
-static void TFPaintShader_Coat( int type, int coverage, int &r, int &g, int &b, int &a )
-{
-	r = g = b = a = 0;
-	if ( coverage < 28 )
-		return;
-	TFPaint_GetColor( type, r, g, b );
-	a = coverage;
-	if ( a > 255 )
-		a = 255;
-}
-
 static Vector PageCenter( const TFPaintPage_t &page, int x, int y )
 {
 	float cu = ( page.u0 + x ) + 0.5f;
@@ -1083,15 +1069,13 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 		return;
 
 	static IMaterial *s_pGel = NULL;
-	static IMaterial *s_pPaintGel = NULL;
 	if ( !s_pGel )
 	{
 		s_pGel = materials->FindMaterial( "paint/prop_paint_puddle", TEXTURE_GROUP_CLIENT_EFFECTS, false );
 		if ( !s_pGel || s_pGel->IsErrorMaterial() )
 			s_pGel = materials->FindMaterial( "tftoo/paint/gel", TEXTURE_GROUP_CLIENT_EFFECTS, false );
-		s_pPaintGel = TFPaint_PaintGelMaterial();
 	}
-	if ( ( !s_pGel || s_pGel->IsErrorMaterial() ) && !s_pPaintGel )
+	if ( !s_pGel || s_pGel->IsErrorMaterial() )
 		return;
 
 	float maxDist = tf_paint_draw_dist.GetFloat();
@@ -1191,7 +1175,7 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 
 				int rgba[4][4];
 				const int gel = type & 0x0F;
-				IMaterial *pMat = s_pPaintGel ? s_pPaintGel : s_pGel;
+				IMaterial *pMat = s_pGel;
 				bool bSheen = false;
 				if ( gel == FIFTH_POWER )
 				{
@@ -1202,16 +1186,12 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 						bSheen = true;
 					}
 				}
-				const bool bPaintGel = ( s_pPaintGel && pMat == s_pPaintGel );
 
 				bool any = false;
 				for ( int k = 0; k < 4; ++k )
 				{
 					int rr, gg, bb, aa;
-					if ( bPaintGel )
-						TFPaintShader_Coat( type, coverage, rr, gg, bb, aa );
-					else
-						TFPaintShader_Eval( c[k], page.normal, page.tangent, page.bitangent, eye, type, coverage, rr, gg, bb, aa );
+					TFPaintShader_Eval( c[k], page.normal, page.tangent, page.bitangent, eye, type, coverage, rr, gg, bb, aa );
 					rgba[k][0] = rr;
 					rgba[k][1] = gg;
 					rgba[k][2] = bb;

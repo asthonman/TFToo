@@ -1,10 +1,14 @@
-// Portal 2 lightmappedpaint, run on the gel quads.
-// Vertex color is the gel. The shader does the bubbles and the fresnel.
-"PaintGel"
+// Same puddle material as paint/prop_paint_puddle.
+// The PaintGel shader's depth bias and vertex shader never put a coat on screen.
+// Vertex color tints the white mask. $color stays white; there is no color proxy.
+"UnlitGeneric"
 {
-	"$envmap"		"env_cubemap"
-	"$translucent"	"1"
-	"$nocull"		"1"
-	"$nofog"		"1"
-	"$decal"		"1"
+	"$basetexture"			"paint/prop_paint"
+	"$color"				"[1 1 1]"
+	"$vertexcolor"			"1"
+	"$vertexalpha"			"1"
+	"$translucent"			"1"
+	"$nocull"				"1"
+	"$nofog"				"1"
+	"$decal"				"1"
 }

@@ -2,11 +2,8 @@
 //
 // Game-side replacement for Emulsion's engine paintmap and blob stream.
 // Stamps are a networked log (80 events). The coat itself is a luxel atlas,
-// one chart per plane. Non-nitric luxels and stamp discs draw with PaintGel,
-// the Portal 2 lightmappedpaint algorithm (bubbles, thickness, envmap fresnel).
-// Nitric stays on the PBR sheen. If PaintGel failed to load, the atlas falls
-// back to the CPU gel shader on paint/prop_paint_puddle.
-// Flying blobs are the render_blobs isosurface. Stamp discs are pops.
+// one chart per plane. Luxels draw with vertex color on paint/prop_paint_puddle.
+// Nitric stays on the PBR sheen. Flying blobs are the render_blobs isosurface.
 // The coat you see is the luxel atlas.
 //
 //=============================================================================
@@ -1498,17 +1495,10 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 	}
 	IMaterial *pMat = additive ? s_pBlob : s_pSplat;
 	IMaterial *pSheen = NULL;
-	IMaterial *pPaintGel = NULL;
 	if ( !additive && ( type & 0x0F ) == FIFTH_POWER )
 		pSheen = TFPaint_NitricSheenMaterial( ( type >> 4 ) & 0x0F );
 	if ( pSheen )
 		pMat = pSheen;
-	else if ( !additive )
-	{
-		pPaintGel = TFPaint_PaintGelMaterial();
-		if ( pPaintGel )
-			pMat = pPaintGel;
-	}
 	if ( !pMat || pMat->IsErrorMaterial() )
 		return;
 
