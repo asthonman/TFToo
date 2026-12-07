@@ -6,7 +6,8 @@
 // the Portal 2 lightmappedpaint algorithm (bubbles, thickness, envmap fresnel).
 // Nitric stays on the PBR sheen. If PaintGel failed to load, the atlas falls
 // back to the CPU gel shader on paint/prop_paint_puddle.
-// Flying blobs stay soft discs. The blobulator is not in this SDK.
+// Flying blobs are the render_blobs isosurface. Stamp discs are pops.
+// The coat you see is the luxel atlas.
 //
 //=============================================================================
 #include "cbase.h"
@@ -1534,6 +1535,12 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 
 	CMatRenderContextPtr pRenderContext( materials );
 	pRenderContext->Bind( pMat );
+	pRenderContext->MatrixMode( MATERIAL_MODEL );
+	pRenderContext->PushMatrix();
+	pRenderContext->LoadIdentity();
+	matrix3x4_t ident;
+	SetIdentityMatrix( ident );
+	pRenderContext->LoadBoneMatrix( 0, ident );
 	const VertexFormat_t fmt = pMat->GetVertexFormat();
 	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
 	const bool bTangent = ( ( fmt & USER_DATA_SIZE_MASK ) >> USER_DATA_SIZE_BIT ) >= 4;
@@ -1579,6 +1586,8 @@ void CTFPaintMap::DrawDisc( const Vector &pos, const Vector &normal, float radiu
 
 	mb.End();
 	pMesh->Draw();
+	pRenderContext->MatrixMode( MATERIAL_MODEL );
+	pRenderContext->PopMatrix();
 }
 
 // One soft disc per stamp, pushed out of the surface toward the camera.
@@ -1662,6 +1671,12 @@ int CTFPaintMap::DrawModel( int flags )
 	{
 		CMatRenderContextPtr pRenderContext( materials );
 		pRenderContext->Bind( pBlob );
+		pRenderContext->MatrixMode( MATERIAL_MODEL );
+		pRenderContext->PushMatrix();
+		pRenderContext->LoadIdentity();
+		matrix3x4_t ident;
+		SetIdentityMatrix( ident );
+		pRenderContext->LoadBoneMatrix( 0, ident );
 		for ( int i = 0; i < TF_PAINT_BLOB_MAX; ++i )
 		{
 			if ( m_nBlobType[i] <= 0 )
@@ -1693,6 +1708,8 @@ int CTFPaintMap::DrawModel( int flags )
 			mb.End();
 			pMesh->Draw();
 		}
+		pRenderContext->MatrixMode( MATERIAL_MODEL );
+		pRenderContext->PopMatrix();
 	}
 
 	for ( int i = 0; i < 16; ++i )

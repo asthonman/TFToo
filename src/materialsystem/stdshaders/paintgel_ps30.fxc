@@ -48,9 +48,12 @@ float4 main( const PS_INPUT i ) : COLOR
 	float3 eyeDir = ( eyeLen2 > 1e-6f ) ? toEye * rsqrt( eyeLen2 ) : float3( 0.0f, 0.0f, 1.0f );
 	float3 viewTS = Vec3WorldToTangentNormalized( eyeDir, n, t, b );
 
-	// Vertex alpha is the coat. Portal's paintmap is nearly binary; our discs feather,
-	// so the hard 0.40 smoothstep would eat the rim. Thickness still uses that curve.
-	float coat = saturate( i.vColor.a );
+	// Vertex alpha is the coat. A 0-255 channel that was not normalized still
+	// has to pass the clip, or the whole puddle disappears.
+	float coat = i.vColor.a;
+	if ( coat > 1.0f )
+		coat *= ( 1.0f / 255.0f );
+	coat = saturate( coat );
 	clip( coat - 0.02f );
 
 	// paintCoord * 40, then .y *= 0.5, in world units. One cycle is about 4 units.

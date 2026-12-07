@@ -52,7 +52,8 @@ BEGIN_VS_SHADER( PaintGel, "Portal 2 gel coat" )
 			pShaderShadow->EnableBlending( true );
 			pShaderShadow->BlendFunc( SHADER_BLEND_SRC_ALPHA, SHADER_BLEND_ONE_MINUS_SRC_ALPHA );
 			pShaderShadow->EnableAlphaWrites( false );
-			pShaderShadow->EnablePolyOffset( SHADER_POLYOFFSET_DECAL );
+			// The mesh is already lifted off the face. Decal slope bias on top
+			// of that pushed the coat through the brush.
 
 			pShaderShadow->EnableTexture( SHADER_SAMPLER0, true );
 			if ( bHasEnv && g_pHardwareConfig->GetHDRType() == HDR_TYPE_NONE )

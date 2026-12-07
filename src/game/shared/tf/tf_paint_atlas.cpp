@@ -334,8 +334,26 @@ static bool TFPaint_SkipSurface( const csurface_t &surf )
 }
 
 // A luxel is kept only when the splash can see it without crossing a wall,
-// and a real visible surface is within a few units of that spot. A long
-// probe was accepting clip brushes and the empty part of the plane.
+// and a real visible surface is near that spot. A probe that starts inside
+// a displacement used to reject the whole splat, so the coat never drew.
+static bool TFPaint_AcceptLuxelFace( const trace_t &tr, const Vector &n, const Vector &world, float maxSnap, float &outSnap )
+{
+	if ( tr.startsolid || tr.fraction >= 1.f )
+		return false;
+	if ( TFPaint_SkipSurface( tr.surface ) )
+		return false;
+	Vector hn = tr.plane.normal;
+	if ( hn.NormalizeInPlace() < 0.1f )
+		return false;
+	if ( DotProduct( hn, n ) < 0.45f )
+		return false;
+	const float snap = DotProduct( tr.endpos - world, n );
+	if ( fabsf( snap ) > maxSnap )
+		return false;
+	outSnap = snap;
+	return true;
+}
+
 static bool TFPaint_PlaceLuxel( const Vector &impact, const Vector &world, const Vector &normal, bool bHitWater, float &outSnap )
 {
 	Vector n = normal;
@@ -360,20 +378,27 @@ static bool TFPaint_PlaceLuxel( const Vector &impact, const Vector &world, const
 	}
 
 	trace_t tr;
-	UTIL_TraceLine( world + n * 6.f, world - n * 10.f, mask, &filter, &tr );
-	if ( tr.startsolid || tr.fraction >= 1.f )
-		return false;
-	if ( TFPaint_SkipSurface( tr.surface ) )
-		return false;
+	UTIL_TraceLine( world + n * 6.f, world - n * 12.f, mask, &filter, &tr );
+	if ( TFPaint_AcceptLuxelFace( tr, n, world, 12.f, outSnap ) )
+		return true;
 
+	// The chart can sit a little inside the brush. Start further out and
+	// snap onto the face instead of dropping the cell.
+	UTIL_TraceLine( world + n * 32.f, world - n * 40.f, mask, &filter, &tr );
+	if ( TFPaint_AcceptLuxelFace( tr, n, world, 40.f, outSnap ) )
+		return true;
+
+	// A normal that points into the solid never leaves the brush above.
+	UTIL_TraceLine( world - n * 8.f, world + n * 40.f, mask, &filter, &tr );
+	if ( tr.startsolid || tr.fraction >= 1.f || TFPaint_SkipSurface( tr.surface ) )
+		return false;
 	Vector hn = tr.plane.normal;
 	if ( hn.NormalizeInPlace() < 0.1f )
 		return false;
-	if ( DotProduct( hn, n ) < 0.45f )
+	if ( fabsf( DotProduct( hn, n ) ) < 0.45f )
 		return false;
-
 	const float snap = DotProduct( tr.endpos - world, n );
-	if ( fabsf( snap ) > 10.f )
+	if ( fabsf( snap ) > 40.f )
 		return false;
 	outSnap = snap;
 	return true;
@@ -959,6 +984,26 @@ struct GelVert_t
 // exact quad count.
 static const int kGelBatchQuads = 180;
 
+// Quads are already in world space. The paint entity is a studio model, so the
+// current model matrix and bone 0 are not that space. PaintGel projects with
+// the model matrix. The nitric decal shader projects with bone 0. Either one
+// being wrong throws the coat off the map.
+static void GelBeginWorldMesh( CMatRenderContextPtr &ctx )
+{
+	ctx->MatrixMode( MATERIAL_MODEL );
+	ctx->PushMatrix();
+	ctx->LoadIdentity();
+	matrix3x4_t ident;
+	SetIdentityMatrix( ident );
+	ctx->LoadBoneMatrix( 0, ident );
+}
+
+static void GelEndWorldMesh( CMatRenderContextPtr &ctx )
+{
+	ctx->MatrixMode( MATERIAL_MODEL );
+	ctx->PopMatrix();
+}
+
 static void GelFlush( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *verts, int &quads )
 {
 	if ( quads <= 0 || !mat )
@@ -968,6 +1013,7 @@ static void GelFlush( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *vert
 	}
 
 	ctx->Bind( mat );
+	GelBeginWorldMesh( ctx );
 	const VertexFormat_t fmt = mat->GetVertexFormat();
 	const bool bNormal = ( fmt & VERTEX_NORMAL ) != 0;
 	const bool bTangent = ( ( fmt & USER_DATA_SIZE_MASK ) >> USER_DATA_SIZE_BIT ) >= 4;
@@ -991,6 +1037,7 @@ static void GelFlush( CMatRenderContextPtr &ctx, IMaterial *mat, GelVert_t *vert
 	}
 	mb.End();
 	mesh->Draw();
+	GelEndWorldMesh( ctx );
 	quads = 0;
 }
 

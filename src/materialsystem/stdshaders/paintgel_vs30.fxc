@@ -4,8 +4,10 @@
 
 #include "common_fxc.h"
 
-const float4x4 cModelViewProj : register( c4 );
-const float4x3 cModel0 : register( c58 );
+// Gel quads are world-space dynamic meshes. Do not skin them by cModel0:
+// the paint entity's bone matrix is not the world, and that threw the coat
+// off the brush.
+const float4x4 cViewProj : register( c8 );
 
 struct VS_INPUT
 {
@@ -30,14 +32,10 @@ VS_OUTPUT main( const VS_INPUT i )
 {
 	VS_OUTPUT o = (VS_OUTPUT)0;
 
-	float3 worldPos = mul4x3( float4( i.vPos.xyz, 1.0f ), cModel0 );
-	float3 worldNormal = mul3x3( i.vNormal, (const float3x3)cModel0 );
-	float3 worldTangent = mul3x3( i.vTangent.xyz, (const float3x3)cModel0 );
-
-	o.projPos = mul( float4( i.vPos.xyz, 1.0f ), cModelViewProj );
-	o.worldPos = worldPos;
-	o.worldNormal = worldNormal;
-	o.tangent = float4( worldTangent, i.vTangent.w );
+	o.projPos = mul( float4( i.vPos.xyz, 1.0f ), cViewProj );
+	o.worldPos = i.vPos.xyz;
+	o.worldNormal = i.vNormal;
+	o.tangent = float4( i.vTangent.xyz, i.vTangent.w );
 	o.uv = i.vTexCoord0;
 	o.vColor = i.vColor;
 	return o;

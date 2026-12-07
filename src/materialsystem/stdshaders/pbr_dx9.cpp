@@ -386,7 +386,7 @@ BEGIN_VS_SHADER(PBR, "PBR shader")
                 pShaderShadow->EnableBlending(true);
                 pShaderShadow->BlendFunc(SHADER_BLEND_SRC_ALPHA, SHADER_BLEND_ONE_MINUS_SRC_ALPHA);
                 pShaderShadow->EnableAlphaWrites(false);
-                pShaderShadow->EnablePolyOffset(SHADER_POLYOFFSET_DECAL);
+                // World-space puddle quads are already off the face.
             }
             else
             {

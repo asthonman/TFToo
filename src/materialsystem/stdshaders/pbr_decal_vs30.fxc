@@ -1,13 +1,9 @@
 // Overlay / decal vertex shader for the puddle mesh.
-// Same inputs as PaintGel: position, normal, color, one UV, tangent userdata.
-// Outputs match pbr_ps30.fxc. The tangent goes out through the lightmap
-// interpolator, which the model path leaves at zero.
-
+// Positions are already world space. Skinning by cModel0 parked every nitric
+// puddle on the paint entity's bone instead of the brush.
 #include "common_fxc.h"
 
 const float4x4 cViewProj				: register( c8 );
-const float4 cBaseTexCoordTransform[2]	: register( c48 );
-const float4x3 cModel0					: register( c58 );
 
 struct VS_INPUT
 {
@@ -35,21 +31,15 @@ VS_OUTPUT main( const VS_INPUT v )
 {
 	VS_OUTPUT o = (VS_OUTPUT)0;
 
-	float3 worldPos = mul4x3( float4( v.vPos.xyz, 1.0f ), cModel0 );
-	float3 worldNormal = mul3x3( v.vNormal, (const float3x3)cModel0 );
-	float3 worldTangent = mul3x3( v.vTangent.xyz, (const float3x3)cModel0 );
-
-	float4 vProjPos = mul( float4( worldPos, 1.0f ), cViewProj );
+	float4 vProjPos = mul( float4( v.vPos.xyz, 1.0f ), cViewProj );
 	o.projPosSetup = vProjPos;
 	o.projPos_wrinkleWeight.xyz = vProjPos.xyz;
 
-	o.worldPos = worldPos;
-	o.worldNormal = worldNormal;
-	// Nonzero xyz tells the pixel shader to use this tangent instead of ddx.
-	o.lightmapTexCoord1And2 = float4( worldTangent, v.vTangent.w );
+	o.worldPos = v.vPos.xyz;
+	o.worldNormal = v.vNormal;
+	o.lightmapTexCoord1And2 = float4( v.vTangent.xyz, v.vTangent.w );
 
-	o.baseTexCoord.x = dot( v.vTexCoord0, cBaseTexCoordTransform[0].xy );
-	o.baseTexCoord.y = dot( v.vTexCoord0, cBaseTexCoordTransform[1].xy );
+	o.baseTexCoord = v.vTexCoord0;
 	o.vertexColor = v.vColor;
 
 	return o;
