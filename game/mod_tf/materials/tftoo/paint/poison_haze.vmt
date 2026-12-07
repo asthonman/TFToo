@@ -1,11 +1,11 @@
 "UnlitGeneric"
 {
-	// Constant tint. Vertex color and vertex alpha made ViewDrawFade
-	// sample leftover dynamic-mesh colors, which strobes the whole screen.
+	// Floats, not {r g b}. A KeyValues color stays 0-255 and this
+	// shader does not scale it, so the quad clips the screen to white.
 	"$basetexture"	"vgui/white"
 	"$translucent"	"1"
-	"$color"		"{51 184 46}"
-	"$alpha"		"0.22"
+	"$color"		"[0.20 0.72 0.18]"
+	"$alpha"		"0.28"
 	"$ignorez"		"1"
 	"$nofog"		"1"
 	"$no_fullbright" "1"
