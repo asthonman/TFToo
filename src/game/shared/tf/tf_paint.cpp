@@ -3,7 +3,9 @@
 // Game-side replacement for Emulsion's engine paintmap and blob stream.
 // Stamps are a networked log (80 events). The coat itself is a luxel atlas,
 // one chart per plane. Luxels draw with vertex color on paint/prop_paint_puddle.
-// Nitric stays on the PBR sheen. Flying blobs are the render_blobs isosurface.
+// Nitric swaps to an UnlitGeneric gas-cloud material (the PBR shader does not
+// draw on this mesh) and keeps coverage in the alpha. Flying blobs are the
+// render_blobs isosurface.
 // The coat you see is the luxel atlas.
 //
 //=============================================================================

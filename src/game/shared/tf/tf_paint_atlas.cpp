@@ -11,7 +11,7 @@
 // The quads are UnlitGeneric on paint/prop_paint_puddle. Vertex color is
 // TFPaintShader_Eval (camera-facing bubbles, grazing fade). PaintGel never
 // put a coat on screen: its depth bias and vertex shader ate the quads.
-// Nitric still swaps to the PBR sheen and keeps coverage in the alpha.
+// Nitric swaps to the gas-cloud UnlitGeneric and keeps coverage in the alpha.
 // TF2 cannot bind the engine paintmap, so the bubbles stay in the vertex color.
 //
 //=============================================================================
@@ -1204,7 +1204,7 @@ void CTFPaintAtlas::Draw( const Vector &eye ) const
 
 				if ( bSheen )
 				{
-					// Coverage stays in the alpha. The film color is the shader.
+					// Coverage stays in the alpha. The gas color is the material.
 					for ( int k = 0; k < 4; ++k )
 					{
 						rgba[k][0] = 255;
