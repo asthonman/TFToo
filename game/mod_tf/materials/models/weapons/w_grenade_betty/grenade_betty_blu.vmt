@@ -1,11 +1,11 @@
 "VertexLitGeneric"
 {
-	"$baseTexture" "models\weapons\w_grenade_grenadelauncher/w_grenade_red"
+	"$baseTexture" "models\weapons\w_grenade_betty/grenade_betty_blu"
 	"$selfillum" "1"
 
 	"$phong" "1"
 	"$phongexponent" "35"
-	"$phongboost" "5"	
+	"$phongboost" "5"
 	"$lightwarptexture" "models\lightwarps\weapon_lightwarp"
 	"$phongfresnelranges" "[0.25 0.5 1]"
 
@@ -20,7 +20,6 @@
 		}
 	}
 
-
 	// Cloaking
 	"$cloakPassEnabled" "1"
 	"Proxies"
@@ -29,5 +28,4 @@
 		{
 		}
 	}
-
 }

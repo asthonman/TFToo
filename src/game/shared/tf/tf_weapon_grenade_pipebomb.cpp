@@ -562,6 +562,7 @@ void CTFGrenadePipebombProjectile::Precache()
 	// Must add All custom Models here
 	iModel = PrecacheModel( "models/workshop/weapons/c_models/c_kingmaker_sticky/w_kingmaker_stickybomb.mdl" );
 	iModel = PrecacheModel( "models/workshop/weapons/c_models/c_quadball/w_quadball_grenade.mdl" );
+	iModel = PrecacheModel( "models/weapons/w_models/w_grenade_betty.mdl" );
 
 	PrecacheParticleSystem( "stickybombtrail_blue" );
 	PrecacheParticleSystem( "stickybombtrail_red" );
@@ -1036,8 +1037,11 @@ void CTFGrenadePipebombProjectile::VPhysicsCollision( int index, gamevcollisione
 		bIsDynamicProp = false;
 	}
 
-	// Pipebombs stick to the world when they touch it
-	if ( pHitEntity && ( pHitEntity->IsWorld() || bIsDynamicProp ) && gpGlobals->curtime > m_flMinSleepTime )
+	// Pipebombs stick to the world when they touch it.
+	// Not-so-stickybombs bounce and roll instead.
+	int iNoStick = 0;
+	CALL_ATTRIB_HOOK_INT_ON_OTHER( GetLauncher(), iNoStick, stickybomb_no_stick );
+	if ( !iNoStick && pHitEntity && ( pHitEntity->IsWorld() || bIsDynamicProp ) && gpGlobals->curtime > m_flMinSleepTime )
 	{
 		m_bTouched = true;
 

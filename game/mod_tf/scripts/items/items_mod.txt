@@ -129,6 +129,16 @@
 			"hidden"				"0"
 			"stored_as_integer"		"0"
 		}
+		"b13"
+		{
+			"name"					"not-so-stickybombs bounce and roll instead of clinging to surfaces"
+			"attribute_class"		"stickybomb_no_stick"
+			"description_string"	"#Attrib_StickybombNoStick"
+			"description_format"	"value_is_or"
+			"effect_type"			"negative"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
 	}
 	"items"
 	{
@@ -3180,6 +3190,45 @@
 			"used_by_classes"
 			{
 				"witch"		"1"
+			}
+		}
+		"b104"
+		{
+			"name"				"The Bouncing Betty"
+			"prefab"			"weapon_stickybomb_launcher"
+			"item_name"			"#TF_Weapon_BouncingBetty"
+			"item_description"	"#TF_Weapon_BouncingBetty_Desc"
+			"item_type_name"	"#TF_Weapon_PipebombLauncher"
+			"item_logname"		"bouncing_betty"
+			"item_iconname"	"bouncing_betty"
+			"item_slot"			"secondary"
+			"anim_slot"			"secondary"
+			"item_quality"		"unique"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"1"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"1"
+			"act_as_weapon"		"1"
+			"model_player"		"models/weapons/c_models/c_bouncingbetty/c_bouncingbetty.mdl"
+			"used_by_classes"
+			{
+				"demoman"		"1"
+			}
+			"attributes"
+			{
+				"not-so-stickybombs bounce and roll instead of clinging to surfaces"
+				{
+					"attribute_class"	"stickybomb_no_stick"
+					"value"		"1"
+				}
+				"custom projectile model"
+				{
+					"attribute_class"	"custom_projectile_model"
+					"value"		"models/weapons/w_models/w_grenade_betty.mdl"
+				}
 			}
 		}
 	}
