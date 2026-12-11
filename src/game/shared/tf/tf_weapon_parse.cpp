@@ -49,6 +49,10 @@ CTFWeaponInfo::CTFWeaponInfo()
 	m_szExplosionWaterEffect[0] = '\0';
 
 	m_iWeaponType = TF_WPN_TYPE_PRIMARY;
+
+	m_iMercSlot = -1;
+	m_iMercPos = -1;
+	m_szMercHold[0] = '\0';
 }
 
 CTFWeaponInfo::~CTFWeaponInfo()
@@ -165,6 +169,10 @@ void CTFWeaponInfo::Parse( KeyValues *pKeyValuesData, const char *szWeaponName )
 	{
 		m_iWeaponType = TF_WPN_TYPE_ITEM2;
 	}
+
+	m_iMercSlot = pKeyValuesData->GetInt( "MercSlot", -1 );
+	m_iMercPos = pKeyValuesData->GetInt( "MercPos", -1 );
+	Q_strncpy( m_szMercHold, pKeyValuesData->GetString( "MercHold", "" ), sizeof( m_szMercHold ) );
 
 	// Grenade data.
 	m_bGrenade				= ( pKeyValuesData->GetInt( "Grenade", 0 ) != 0 );

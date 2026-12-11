@@ -65,6 +65,11 @@ public:
 
 	float GetChargeLevel( void ){ return m_flChargeLevel; }
 
+#ifdef GAME_DLL
+	int GetClip( void ) const { return m_nClip; }
+	int GetAmmo( void ) const { return m_nAmmo; }
+#endif
+
 private:
 
 	CNetworkVarEmbedded( CEconItemView,	m_Item );

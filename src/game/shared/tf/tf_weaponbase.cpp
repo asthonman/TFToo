@@ -72,6 +72,7 @@ extern CTFWeaponInfo *GetTFWeaponInfo( int iWeapon );
 #endif
 
 #include "gc_clientsystem.h"
+#include "tf_mercenary_arsenal.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -548,6 +549,31 @@ int CTFWeaponBase::GetWeaponID( void ) const
 {
 	Assert( false ); 
 	return TF_WEAPON_NONE; 
+}
+
+int CTFWeaponBase::GetSlot( void ) const
+{
+	const CTFPlayer *pOwner = ToTFPlayer( GetOwner() );
+	if ( pOwner && pOwner->IsPlayerClass( TF_CLASS_MERCENARY ) )
+	{
+		int iSlot = GetTFWpnData().m_iMercSlot;
+		if ( iSlot >= 0 )
+			return iSlot;
+		return Mercenary_DefaultSlot( this );
+	}
+	return BaseClass::GetSlot();
+}
+
+int CTFWeaponBase::GetPosition( void ) const
+{
+	const CTFPlayer *pOwner = ToTFPlayer( GetOwner() );
+	if ( pOwner && pOwner->IsPlayerClass( TF_CLASS_MERCENARY ) )
+	{
+		int iPos = GetTFWpnData().m_iMercPos;
+		if ( iPos >= 0 )
+			return iPos;
+	}
+	return BaseClass::GetPosition();
 }
 
 // -----------------------------------------------------------------------------

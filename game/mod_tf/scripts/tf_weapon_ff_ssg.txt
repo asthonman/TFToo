@@ -1,0 +1,51 @@
+// Fortress Forever Super Shotgun. The Mercenary gets this from a dropped weapon of the same kind.
+// No Fortress Forever models are in this repo, so this uses a TF2 model.
+"WeaponData"
+{
+	"printname"			"Super Shotgun"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"primary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"6"
+	"Range"				"8192"
+	"BulletsPerShot"	"20"
+	"Spread"			"0.1"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.7"
+	"TimeReload"		"0.5"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"2"
+	"UseRapidFireCrits"	"0"
+	"SmackDelay"		"0.2"
+
+	"primary_ammo"		"TF_AMMO_FF_SHELL"
+	"secondary_ammo"	"None"
+	"clip_size"			"16"
+	"default_clip"		"16"
+
+	"bucket"			"2"
+	"bucket_position"	"2"
+	"MercSlot"			"2"
+	"MercPos"			"2"
+	"MercHold"			"SUPERSHOTGUN"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/v_models/v_supershotgun_mercenary.mdl"
+	"playermodel"		"models/weapons/w_models/w_supershotgun_mercenary.mdl"
+	"anim_prefix"		"shotgun"
+
+	"ProjectileType"	"projectile_bullet"
+	"SoundData"
+	{
+		"single_shot"	"Weapon_Shotgun.Single"
+		"burst"			"Weapon_Shotgun.Single"
+		"reload"		"Weapon_Shotgun.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

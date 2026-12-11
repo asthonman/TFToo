@@ -1,0 +1,52 @@
+// Fortress Forever Flamethrower. The Mercenary gets this from a dropped weapon of the same kind.
+// No Fortress Forever models are in this repo, so this uses a TF2 model.
+"WeaponData"
+{
+	"printname"			"Flamethrower"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"primary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"15"
+	"Range"				"0"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.0"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.04"
+	"TimeReload"		"1.0"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"1"
+	"SmackDelay"		"0.2"
+	"Secondary_Damage"	"45"
+	"Secondary_ProjectileType"	"projectile_flare"
+
+	"primary_ammo"		"TF_AMMO_FF_CELL"
+	"secondary_ammo"	"None"
+	"clip_size"			"-1"
+	"default_clip"		"100"
+
+	"bucket"			"3"
+	"bucket_position"	"3"
+	"MercSlot"			"3"
+	"MercPos"			"3"
+	"MercHold"			"FLAMETHROWER"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/c_models/c_flamethrower/c_flamethrower.mdl"
+	"playermodel"		"models/weapons/c_models/c_flamethrower/c_flamethrower.mdl"
+	"anim_prefix"		"flamethrower"
+
+	"SoundData"
+	{
+		"single_shot"	"Weapon_FlameThrower.Fire"
+		"burst"			"Weapon_FlameThrower.Fire"
+		"reload"		"Weapon_Shotgun.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

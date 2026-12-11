@@ -101,7 +101,7 @@ bool CTFWeaponBaseGrenade::Deploy( void )
 	if ( !pPlayer )
 		return false;
 
-	if ( pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) <= 0 )
+	if ( GetGrenadeAmmoCount() <= 0 )
 		return false;
 
 	if ( BaseClass::Deploy() )
@@ -150,7 +150,7 @@ void CTFWeaponBaseGrenade::Throw()
 	if ( !pPlayer )
 		return;
 
-	if ( pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) <= 0 )
+	if ( GetGrenadeAmmoCount() <= 0 )
 	{
 		m_bPrimed = false;
 		m_bThrow = false;
@@ -160,7 +160,7 @@ void CTFWeaponBaseGrenade::Throw()
 
 	m_bPrimed = false;
 	m_bThrow = false;
-	pPlayer->RemoveAmmo( 1, m_iPrimaryAmmoType );
+	ConsumeGrenadeAmmo();
 
 #ifdef GAME_DLL
 	// Calculate the time remaining.
@@ -277,7 +277,7 @@ void CTFWeaponBaseGrenade::ItemPostFrame()
 		}
 
 		// Hold attack or the grenade key to cook. Releasing throws.
-		// A tap of slot 4 never holds a button, so the pin pull becomes a quick throw.
+		// A tap of slot 5 never holds a button, so the pin pull becomes a quick throw.
 		const int nCookButtons = IN_ATTACK | IN_GRENADE1 | IN_GRENADE2;
 		const bool bHoldingCook = ( pPlayer->m_nButtons & nCookButtons ) != 0;
 		if ( bHoldingCook )
@@ -340,6 +340,30 @@ void CTFWeaponBaseGrenade::ItemPostFrame()
 bool CTFWeaponBaseGrenade::ShouldLowerMainWeapon( void )
 {
 	return GetTFWpnData().m_bLowerWeapon;
+}
+
+int CTFWeaponBaseGrenade::GetGrenadeAmmoCount( void )
+{
+	CTFPlayer *pPlayer = ToTFPlayer( GetOwner() );
+	if ( !pPlayer )
+		return 0;
+	if ( UsesClipsForAmmo1() )
+		return Clip1();
+	return pPlayer->GetAmmoCount( m_iPrimaryAmmoType );
+}
+
+void CTFWeaponBaseGrenade::ConsumeGrenadeAmmo( void )
+{
+	if ( UsesClipsForAmmo1() )
+	{
+		if ( m_iClip1 > 0 )
+			m_iClip1--;
+		return;
+	}
+
+	CTFPlayer *pPlayer = ToTFPlayer( GetOwner() );
+	if ( pPlayer )
+		pPlayer->RemoveAmmo( 1, m_iPrimaryAmmoType );
 }
 
 //=============================================================================

@@ -1,0 +1,51 @@
+// Fortress Forever Pellet Gun. The Mercenary gets this from a dropped weapon of the same kind.
+// No Fortress Forever models are in this repo, so this uses a TF2 model.
+"WeaponData"
+{
+	"printname"			"Pellet Gun"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"secondary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"12"
+	"Range"				"8192"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.04"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.15"
+	"TimeReload"		"1.25"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"1"
+	"SmackDelay"		"0.2"
+
+	"primary_ammo"		"TF_AMMO_FF_SHELL"
+	"secondary_ammo"	"None"
+	"clip_size"			"12"
+	"default_clip"		"12"
+
+	"bucket"			"1"
+	"bucket_position"	"1"
+	"MercSlot"			"1"
+	"MercPos"			"1"
+	"MercHold"			"PISTOL_MERCENARY"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/c_models/c_pistol/c_pistol.mdl"
+	"playermodel"		"models/weapons/c_models/c_pistol/c_pistol.mdl"
+	"anim_prefix"		"pistol"
+
+	"ProjectileType"	"projectile_bullet"
+	"SoundData"
+	{
+		"single_shot"	"Weapon_Pistol.Single"
+		"burst"			"Weapon_Pistol.Single"
+		"reload"		"Weapon_Pistol.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

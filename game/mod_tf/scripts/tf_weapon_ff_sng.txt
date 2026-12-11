@@ -1,0 +1,51 @@
+// Fortress Forever Super Nailgun. The Mercenary gets this from a dropped weapon of the same kind.
+// No Fortress Forever models are in this repo, so this uses a TF2 model.
+"WeaponData"
+{
+	"printname"			"Super Nailgun"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"secondary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"9"
+	"Range"				"0"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.0"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.08"
+	"TimeReload"		"1.0"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"1"
+	"SmackDelay"		"0.2"
+
+	"primary_ammo"		"TF_AMMO_FF_NAIL"
+	"secondary_ammo"	"None"
+	"clip_size"			"-1"
+	"default_clip"		"25"
+
+	"bucket"			"1"
+	"bucket_position"	"3"
+	"MercSlot"			"1"
+	"MercPos"			"3"
+	"MercHold"			"NAILGUN"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/c_models/c_syringegun/c_syringegun.mdl"
+	"playermodel"		"models/weapons/c_models/c_syringegun/c_syringegun.mdl"
+	"anim_prefix"		"ac"
+
+	"ProjectileType"	"projectile_syringe"
+	"SoundData"
+	{
+		"single_shot"	"Weapon_SyringeGun.Single"
+		"burst"			"Weapon_SyringeGun.Single"
+		"reload"		"Weapon_SyringeGun.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

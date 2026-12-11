@@ -30,6 +30,8 @@
 #include "func_capture_zone.h"
 #endif
 
+#include "tf_mercenary_arsenal.h"
+
 #define TF_RUN_SPEED			320.0f
 #define TF_WALK_SPEED			75.0f
 #define TF_CROUCHWALK_SPEED		110.0f
@@ -332,6 +334,13 @@ Activity CTFPlayerAnimState::TranslateActivity( Activity actDesired )
 		Activity meleeActivity = ResupplyMeleeActivity( translateActivity );
 		if ( meleeActivity != translateActivity && pPlayer->SelectWeightedSequence( meleeActivity ) >= 0 )
 			translateActivity = meleeActivity;
+	}
+
+	if ( pPlayer->IsPlayerClass( TF_CLASS_MERCENARY ) )
+	{
+		Activity mercActivity = Mercenary_TranslateActivity( pPlayer, translateActivity );
+		if ( mercActivity != ACT_INVALID )
+			translateActivity = mercActivity;
 	}
 
 	return translateActivity;

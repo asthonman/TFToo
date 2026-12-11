@@ -1,0 +1,51 @@
+// Fortress Forever Assault Cannon. The Mercenary gets this from a dropped weapon of the same kind.
+// No Fortress Forever models are in this repo, so this uses a TF2 model.
+"WeaponData"
+{
+	"printname"			"Assault Cannon"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"primary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"8"
+	"Range"				"8192"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.08"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.1"
+	"TimeReload"		"1.0"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"1"
+	"SmackDelay"		"0.2"
+
+	"primary_ammo"		"TF_AMMO_FF_SHELL"
+	"secondary_ammo"	"None"
+	"clip_size"			"-1"
+	"default_clip"		"100"
+
+	"bucket"			"3"
+	"bucket_position"	"0"
+	"MercSlot"			"3"
+	"MercPos"			"0"
+	"MercHold"			"CHAINGUN"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/c_models/c_minigun/c_minigun.mdl"
+	"playermodel"		"models/weapons/c_models/c_minigun/c_minigun.mdl"
+	"anim_prefix"		"minigun"
+
+	"ProjectileType"	"projectile_bullet"
+	"SoundData"
+	{
+		"single_shot"	"Weapon_Minigun.Fire"
+		"burst"			"Weapon_Minigun.Fire"
+		"reload"		"Weapon_Shotgun.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

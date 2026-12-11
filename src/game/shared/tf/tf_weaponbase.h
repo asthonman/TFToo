@@ -291,6 +291,8 @@ class CTFWeaponBase : public CBaseCombatWeapon, public IHasOwner, public IHasGen
 	// Weapon Data.
 	CTFWeaponInfo const	&GetTFWpnData() const;
 	virtual int GetWeaponID( void ) const;
+	virtual int GetSlot( void ) const OVERRIDE;
+	virtual int GetPosition( void ) const OVERRIDE;
 	bool IsWeapon( int iWeapon ) const;
 	virtual int	GetDamageType() const { return g_aWeaponDamageTypes[ GetWeaponID() ]; }
 	virtual int GetCustomDamageType() const { return TF_DMG_CUSTOM_NONE; }
@@ -680,7 +682,7 @@ protected:
 	void SetReloadTimer( float flReloadTime );
 	bool ReloadSingly( void );
 	void ReloadSinglyPostFrame( void );
-	void IncrementAmmo( void );
+	virtual void IncrementAmmo( void );
 
 	bool NeedsReloadForAmmo1( int iClipSize1 ) const;
 	bool NeedsReloadForAmmo2( int iClipSize2 ) const;

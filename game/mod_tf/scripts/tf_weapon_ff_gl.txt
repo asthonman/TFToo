@@ -1,0 +1,51 @@
+// Fortress Forever Grenade Launcher. The Mercenary gets this from a dropped weapon of the same kind.
+// No Fortress Forever models are in this repo, so this uses a TF2 model.
+"WeaponData"
+{
+	"printname"			"Grenade Launcher"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"primary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"100"
+	"Range"				"8192"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.0"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.6"
+	"TimeReload"		"1.0"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"0"
+	"SmackDelay"		"0.2"
+
+	"primary_ammo"		"TF_AMMO_FF_ROCKET"
+	"secondary_ammo"	"None"
+	"clip_size"			"6"
+	"default_clip"		"6"
+
+	"bucket"			"4"
+	"bucket_position"	"2"
+	"MercSlot"			"4"
+	"MercPos"			"2"
+	"MercHold"			"CHINA_LAKE"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/c_models/c_grenadelauncher/c_grenadelauncher.mdl"
+	"playermodel"		"models/weapons/c_models/c_grenadelauncher/c_grenadelauncher.mdl"
+	"anim_prefix"		"grenade"
+
+	"ProjectileType"	"projectile_pipe"
+	"SoundData"
+	{
+		"single_shot"	"Weapon_GrenadeLauncher.Single"
+		"burst"			"Weapon_GrenadeLauncher.Single"
+		"reload"		"Weapon_GrenadeLauncher.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

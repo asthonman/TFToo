@@ -1374,6 +1374,15 @@ void CHudWeaponSelection::SelectWeaponSlot( int iSlot )
 	if ( pPlayer->IsAllowedToSwitchWeapons() == false )
 		return;
 
+	C_TFPlayer *pTFPlayer = ToTFPlayer( pPlayer );
+	if ( pTFPlayer && pTFPlayer->IsPlayerClass( TF_CLASS_MERCENARY ) )
+	{
+		// Several guns share a key. Cycle them, and leave the bar up.
+		FastWeaponSwitch( iSlot );
+		m_flSelectionTime = gpGlobals->curtime;
+		return;
+	}
+
 	bool bPlaySwitchSound = true;
 	int nFastswitchMode = hud_fastswitch.GetInt();
 	if ( ::input->IsSteamControllerActive() )

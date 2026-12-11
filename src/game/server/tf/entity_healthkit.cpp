@@ -8,6 +8,7 @@
 #include "tf_gamerules.h"
 #include "tf_shareddefs.h"
 #include "tf_player.h"
+#include "tf_mercenary_arsenal.h"
 #include "tf_team.h"
 #include "engine/IEngineSound.h"
 #include "entity_healthkit.h"
@@ -288,6 +289,9 @@ bool CHealthAmmoKit::MyTouch( CBasePlayer *pPlayer )
 				{
 					bAmmoSuccess = true;
 				}
+
+				if ( Mercenary_GivePackAmmo( pTFPlayer, flPackRatio ) )
+					bAmmoSuccess = true;
 			}
 		}
 

@@ -26,11 +26,18 @@
 	"DontDoAirwalk"		"0"
 	"DontDoNewJump"		"0"
 
+	// Metal is 200 so a picked-up spanner can repair. The FF belts are the
+	// guns he converts from dropped weapons. A fresh spawn zeros those four.
+	// The resupply cabinet fills them. Grenades are a clip of 4 each, not this pool.
 	"AmmoMax"
 	{
 		"TF_AMMO_PRIMARY"		"24"
 		"TF_AMMO_SECONDARY"		"200"
-		"TF_AMMO_METAL"			"0"
+		"TF_AMMO_METAL"			"200"
 		"TF_AMMO_GRENADES1"		"4"
+		"TF_AMMO_FF_SHELL"		"200"
+		"TF_AMMO_FF_NAIL"		"200"
+		"TF_AMMO_FF_ROCKET"		"50"
+		"TF_AMMO_FF_CELL"		"200"
 	}
 }

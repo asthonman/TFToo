@@ -1,0 +1,51 @@
+// Fortress Forever Pipe Launcher. The Mercenary gets this from a dropped weapon of the same kind.
+// No Fortress Forever models are in this repo, so this uses a TF2 model.
+"WeaponData"
+{
+	"printname"			"Pipe Launcher"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"primary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"100"
+	"Range"				"8192"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.0"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.6"
+	"TimeReload"		"1.0"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"0"
+	"SmackDelay"		"0.2"
+
+	"primary_ammo"		"TF_AMMO_FF_ROCKET"
+	"secondary_ammo"	"None"
+	"clip_size"			"8"
+	"default_clip"		"8"
+
+	"bucket"			"4"
+	"bucket_position"	"1"
+	"MercSlot"			"4"
+	"MercPos"			"1"
+	"MercHold"			"CHINA_LAKE"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher.mdl"
+	"playermodel"		"models/weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher.mdl"
+	"anim_prefix"		"pipe"
+
+	"ProjectileType"	"projectile_pipe_remote"
+	"SoundData"
+	{
+		"single_shot"	"Weapon_StickyBombLauncher.Single"
+		"burst"			"Weapon_StickyBombLauncher.Single"
+		"reload"		"Weapon_StickyBombLauncher.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

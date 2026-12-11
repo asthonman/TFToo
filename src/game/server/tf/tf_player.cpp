@@ -145,6 +145,7 @@
 #include "haptics/haptic_utils.h"
 
 #include "gc_clientsystem.h"
+#include "tf_mercenary_arsenal.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -3058,6 +3059,9 @@ void CTFPlayer::PreThink()
 	// Pass through to the base class think.
 	BaseClass::PreThink();
 
+	if ( IsPlayerClass( TF_CLASS_MERCENARY ) )
+		Mercenary_PickupThink( this );
+
 	// Reset bullet force accumulator, only lasts one frame, for ragdoll forces from multiple shots.
 	m_vecTotalBulletForce = vec3_origin;
 
@@ -5357,6 +5361,17 @@ void CTFPlayer::GiveDefaultItems()
 		GiveAmmo( GetMaxAmmo(iAmmo), iAmmo, true, kAmmoSource_Resupply );
 	}
 
+	// Picked-up Fortress Forever guns use their own belts. A fresh spawn starts
+	// those empty. The resupply cabinet leaves them full. Metal stays, so a
+	// picked-up spanner can still repair.
+	if ( IsPlayerClass( TF_CLASS_MERCENARY ) && !m_bRegenerating )
+	{
+		SetAmmoCount( 0, TF_AMMO_FF_SHELL );
+		SetAmmoCount( 0, TF_AMMO_FF_NAIL );
+		SetAmmoCount( 0, TF_AMMO_FF_ROCKET );
+		SetAmmoCount( 0, TF_AMMO_FF_CELL );
+	}
+
 	// Clear the player's banner buffs.
 	m_Shared.RemoveCond( TF_COND_OFFENSEBUFF );
 	m_Shared.RemoveCond( TF_COND_DEFENSEBUFF );
@@ -5669,6 +5684,11 @@ void CTFPlayer::ManageRegularWeapons( TFPlayerClassData_t *pData )
 				// bots don't need the action slot item for MvM (canteen)
  				if ( ( i == LOADOUT_POSITION_ACTION ) && IsBot() && TFGameRules() && TFGameRules()->IsMannVsMachineMode() && ( GetTeamNumber() == TF_TEAM_PVE_INVADERS ) )
  					continue;
+
+				// A cabinet refill keeps a picked-up melee. Don't also hand back the crowbar.
+				if ( i == LOADOUT_POSITION_MELEE && m_bRegenerating && !m_bRespawning
+					&& IsPlayerClass( TF_CLASS_MERCENARY ) && Mercenary_HasArsenalMelee() )
+					continue;
 
 				m_EquippedLoadoutItemIndices[i] = LOADOUT_SLOT_USE_BASE_ITEM;
 
@@ -6296,6 +6316,21 @@ void CTFPlayer::ValidateWeapons( TFPlayerClassData_t *pData, bool bResetWeapons 
 
 		if ( bForceRemoved || !ItemsMatch( pData, pWeapon->GetAttributeContainer()->GetItem(), pItem, pWeapon ) )
 		{
+			// Cabinet keeps converted guns and extra grenades. A real spawn strips them.
+			const bool bKeepArsenal = !bForceRemoved && m_bRegenerating && !m_bRespawning
+				&& IsPlayerClass( TF_CLASS_MERCENARY ) && Mercenary_ShouldKeep( pWeapon );
+			if ( bKeepArsenal )
+			{
+				if ( bResetWeapons )
+				{
+					pWeapon->ChangeTeam( GetTeamNumber() );
+					pWeapon->GiveDefaultAmmo();
+					pWeapon->ClearKillComboCount();
+					pWeapon->WeaponRegenerate();
+				}
+			}
+			else
+			{
 			// we can't hold this weapon anymore, switch to the next best weapon before removing it
 			if ( GetActiveTFWeapon() == pWeapon )
 			{
@@ -6328,6 +6363,7 @@ void CTFPlayer::ValidateWeapons( TFPlayerClassData_t *pData, bool bResetWeapons 
 			// We shouldn't have this weapon. Remove it.
 			Weapon_Detach( pWeapon );
 			UTIL_Remove( pWeapon );
+			}
 		}
 		else if ( bResetWeapons )
 		{
@@ -24538,6 +24574,9 @@ bool CTFPlayer::PickupWeaponFromOther( CTFDroppedWeapon *pDroppedWeapon )
 //-----------------------------------------------------------------------------
 bool CTFPlayer::TryToPickupDroppedWeapon()
 {
+	if ( IsPlayerClass( TF_CLASS_MERCENARY ) )
+		return Mercenary_TryManualPickup( this );
+
 	if ( !CanAttack() )
 		return false;
 

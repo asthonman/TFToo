@@ -11,6 +11,8 @@
 #include "tf_gamerules.h"
 #include "explode.h"
 #include "tf_gamestats.h"
+#include "tf_player.h"
+#include "tf_mercenary_arsenal.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -395,6 +397,9 @@ void CTFAmmoPack::PackTouch( CBaseEntity *pOther )
 	{
 		iAmmoTaken += pPlayer->GiveAmmo( ceil( iMaxGrenades1 * m_flAmmoRatio ), TF_AMMO_GRENADES1 );
 	}
+
+	if ( Mercenary_GivePackAmmo( pPlayer, m_flAmmoRatio ) )
+		iAmmoTaken++;
 
 	if ( m_PackType == AP_HALLOWEEN )
 	{

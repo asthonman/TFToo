@@ -139,6 +139,46 @@
 			"hidden"				"0"
 			"stored_as_integer"		"0"
 		}
+		"b14"
+		{
+			"name"					"mercenary rocket speed"
+			"attribute_class"		"mult_projectile_speed"
+			"description_format"	"value_is_percentage"
+			"hidden"				"1"
+			"stored_as_integer"		"0"
+		}
+		"b15"
+		{
+			"name"					"mercenary rocket radius"
+			"attribute_class"		"mult_explosion_radius"
+			"description_format"	"value_is_percentage"
+			"hidden"				"1"
+			"stored_as_integer"		"0"
+		}
+		"b16"
+		{
+			"name"					"mercenary no airblast"
+			"attribute_class"		"airblast_disabled"
+			"description_format"	"value_is_or"
+			"hidden"				"1"
+			"stored_as_integer"		"0"
+		}
+		"b17"
+		{
+			"name"					"mercenary jumpgun knockback"
+			"attribute_class"		"set_scattergun_has_knockback"
+			"description_format"	"value_is_or"
+			"hidden"				"1"
+			"stored_as_integer"		"0"
+		}
+		"b18"
+		{
+			"name"					"mercenary spanner repair"
+			"attribute_class"		"mult_repair_value"
+			"description_format"	"value_is_percentage"
+			"hidden"				"1"
+			"stored_as_integer"		"0"
+		}
 	}
 	"items"
 	{
@@ -3684,6 +3724,929 @@
 			"static_attrs"
 			{
 				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+
+		// Hidden give-item so the Mercenary can be handed a Rocket Launcher by classname.
+		"b117"
+		{
+			"name"				"tf_weapon_ff_rpg"
+			"item_class"		"tf_weapon_ff_rpg"
+			"item_name"			"Rocket Launcher"
+			"item_type_name"	"Rocket Launcher"
+			"item_logname"		"tf_weapon_ff_rpg"
+			"item_iconname"		"tf_weapon_ff_rpg"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_rocketlauncher/c_rocketlauncher.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+			"attributes"
+			{
+				"mercenary rocket speed"
+				{
+					"attribute_class"	"mult_projectile_speed"
+					"value"		"0.909"
+				}
+				"mercenary rocket radius"
+				{
+					"attribute_class"	"mult_explosion_radius"
+					"value"		"0.685"
+				}
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Pipe Launcher by classname.
+		"b118"
+		{
+			"name"				"tf_weapon_ff_pipe"
+			"item_class"		"tf_weapon_ff_pipe"
+			"item_name"			"Pipe Launcher"
+			"item_type_name"	"Pipe Launcher"
+			"item_logname"		"tf_weapon_ff_pipe"
+			"item_iconname"		"tf_weapon_ff_pipe"
+			"item_slot"			"primary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+			"attributes"
+			{
+				"not-so-stickybombs bounce and roll instead of clinging to surfaces"
+				{
+					"attribute_class"	"stickybomb_no_stick"
+					"value"		"1"
+				}
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Grenade Launcher by classname.
+		"b119"
+		{
+			"name"				"tf_weapon_ff_gl"
+			"item_class"		"tf_weapon_ff_gl"
+			"item_name"			"Grenade Launcher"
+			"item_type_name"	"Grenade Launcher"
+			"item_logname"		"tf_weapon_ff_gl"
+			"item_iconname"		"tf_weapon_ff_gl"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_grenadelauncher/c_grenadelauncher.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Shotgun by classname.
+		"b120"
+		{
+			"name"				"tf_weapon_ff_shotgun"
+			"item_class"		"tf_weapon_ff_shotgun"
+			"item_name"			"Shotgun"
+			"item_type_name"	"Shotgun"
+			"item_logname"		"tf_weapon_ff_shotgun"
+			"item_iconname"		"tf_weapon_ff_shotgun"
+			"item_slot"			"primary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_shotgun/c_shotgun.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Super Shotgun by classname.
+		"b121"
+		{
+			"name"				"tf_weapon_ff_ssg"
+			"item_class"		"tf_weapon_ff_ssg"
+			"item_name"			"Super Shotgun"
+			"item_type_name"	"Super Shotgun"
+			"item_logname"		"tf_weapon_ff_ssg"
+			"item_iconname"		"tf_weapon_ff_ssg"
+			"item_slot"			"primary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/v_models/v_supershotgun_mercenary.mdl"
+			"model_world"		"models/weapons/w_models/w_supershotgun_mercenary.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Jumpgun by classname.
+		"b122"
+		{
+			"name"				"tf_weapon_ff_jumpgun"
+			"item_class"		"tf_weapon_ff_jumpgun"
+			"item_name"			"Jumpgun"
+			"item_type_name"	"Jumpgun"
+			"item_logname"		"tf_weapon_ff_jumpgun"
+			"item_iconname"		"tf_weapon_ff_jumpgun"
+			"item_slot"			"primary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_scattergun/c_scattergun.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+			"attributes"
+			{
+				"mercenary jumpgun knockback"
+				{
+					"attribute_class"	"set_scattergun_has_knockback"
+					"value"		"1"
+				}
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Nailgun by classname.
+		"b123"
+		{
+			"name"				"tf_weapon_ff_nailgun"
+			"item_class"		"tf_weapon_ff_nailgun"
+			"item_name"			"Nailgun"
+			"item_type_name"	"Nailgun"
+			"item_logname"		"tf_weapon_ff_nailgun"
+			"item_iconname"		"tf_weapon_ff_nailgun"
+			"item_slot"			"secondary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_syringegun/c_syringegun.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Super Nailgun by classname.
+		"b124"
+		{
+			"name"				"tf_weapon_ff_sng"
+			"item_class"		"tf_weapon_ff_sng"
+			"item_name"			"Super Nailgun"
+			"item_type_name"	"Super Nailgun"
+			"item_logname"		"tf_weapon_ff_sng"
+			"item_iconname"		"tf_weapon_ff_sng"
+			"item_slot"			"secondary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_syringegun/c_syringegun.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Pellet Gun by classname.
+		"b125"
+		{
+			"name"				"tf_weapon_ff_pistol"
+			"item_class"		"tf_weapon_ff_pistol"
+			"item_name"			"Pellet Gun"
+			"item_type_name"	"Pellet Gun"
+			"item_logname"		"tf_weapon_ff_pistol"
+			"item_iconname"		"tf_weapon_ff_pistol"
+			"item_slot"			"secondary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_pistol/c_pistol.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Revolver by classname.
+		"b126"
+		{
+			"name"				"tf_weapon_ff_revolver"
+			"item_class"		"tf_weapon_ff_revolver"
+			"item_name"			"Revolver"
+			"item_type_name"	"Revolver"
+			"item_logname"		"tf_weapon_ff_revolver"
+			"item_iconname"		"tf_weapon_ff_revolver"
+			"item_slot"			"secondary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_revolver/c_revolver.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Tranquilizer by classname.
+		"b127"
+		{
+			"name"				"tf_weapon_ff_tranq"
+			"item_class"		"tf_weapon_ff_tranq"
+			"item_name"			"Tranquilizer"
+			"item_type_name"	"Tranquilizer"
+			"item_logname"		"tf_weapon_ff_tranq"
+			"item_iconname"		"tf_weapon_ff_tranq"
+			"item_slot"			"secondary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_revolver/c_revolver.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Tommygun by classname.
+		"b128"
+		{
+			"name"				"tf_weapon_ff_tommy"
+			"item_class"		"tf_weapon_ff_tommy"
+			"item_name"			"Tommygun"
+			"item_type_name"	"Tommygun"
+			"item_logname"		"tf_weapon_ff_tommy"
+			"item_iconname"		"tf_weapon_ff_tommy"
+			"item_slot"			"secondary"
+			"anim_slot"			"secondary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_smg/c_smg.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Assault Rifle by classname.
+		"b129"
+		{
+			"name"				"tf_weapon_ff_ar"
+			"item_class"		"tf_weapon_ff_ar"
+			"item_name"			"Assault Rifle"
+			"item_type_name"	"Assault Rifle"
+			"item_logname"		"tf_weapon_ff_ar"
+			"item_iconname"		"tf_weapon_ff_ar"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_ak/c_ak.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Assault Cannon by classname.
+		"b130"
+		{
+			"name"				"tf_weapon_ff_ac"
+			"item_class"		"tf_weapon_ff_ac"
+			"item_name"			"Assault Cannon"
+			"item_type_name"	"Assault Cannon"
+			"item_logname"		"tf_weapon_ff_ac"
+			"item_iconname"		"tf_weapon_ff_ac"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_minigun/c_minigun.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Sniper Rifle by classname.
+		"b131"
+		{
+			"name"				"tf_weapon_ff_sniper"
+			"item_class"		"tf_weapon_ff_sniper"
+			"item_name"			"Sniper Rifle"
+			"item_type_name"	"Sniper Rifle"
+			"item_logname"		"tf_weapon_ff_sniper"
+			"item_iconname"		"tf_weapon_ff_sniper"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_sniperrifle/c_sniperrifle.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Railgun by classname.
+		"b132"
+		{
+			"name"				"tf_weapon_ff_rail"
+			"item_class"		"tf_weapon_ff_rail"
+			"item_name"			"Railgun"
+			"item_type_name"	"Railgun"
+			"item_logname"		"tf_weapon_ff_rail"
+			"item_iconname"		"tf_weapon_ff_rail"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_drg_bison/c_drg_bison.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Flamethrower by classname.
+		"b133"
+		{
+			"name"				"tf_weapon_ff_flame"
+			"item_class"		"tf_weapon_ff_flame"
+			"item_name"			"Flamethrower"
+			"item_type_name"	"Flamethrower"
+			"item_logname"		"tf_weapon_ff_flame"
+			"item_iconname"		"tf_weapon_ff_flame"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_flamethrower/c_flamethrower.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+			"attributes"
+			{
+				"mercenary no airblast"
+				{
+					"attribute_class"	"airblast_disabled"
+					"value"		"1"
+				}
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Medkit by classname.
+		"b134"
+		{
+			"name"				"tf_weapon_ff_medkit"
+			"item_class"		"tf_weapon_ff_medkit"
+			"item_name"			"Medkit"
+			"item_type_name"	"Medkit"
+			"item_logname"		"tf_weapon_ff_medkit"
+			"item_iconname"		"tf_weapon_ff_medkit"
+			"item_slot"			"secondary"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/c_models/c_sandwich/c_sandwich.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Crowbar by classname.
+		"b135"
+		{
+			"name"				"tf_weapon_ff_crowbar"
+			"item_class"		"tf_weapon_ff_crowbar"
+			"item_name"			"Crowbar"
+			"item_type_name"	"Crowbar"
+			"item_logname"		"tf_weapon_ff_crowbar"
+			"item_iconname"		"tf_weapon_ff_crowbar"
+			"item_slot"			"melee"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/v_models/v_crowbar_mercenary.mdl"
+			"model_world"		"models/weapons/w_models/w_crowbar.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Knife by classname.
+		"b136"
+		{
+			"name"				"tf_weapon_ff_knife"
+			"item_class"		"tf_weapon_ff_knife"
+			"item_name"			"Knife"
+			"item_type_name"	"Knife"
+			"item_logname"		"tf_weapon_ff_knife"
+			"item_iconname"		"tf_weapon_ff_knife"
+			"item_slot"			"melee"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_knife/c_knife.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
+		// Hidden give-item so the Mercenary can be handed a Spanner by classname.
+		"b137"
+		{
+			"name"				"tf_weapon_ff_spanner"
+			"item_class"		"tf_weapon_ff_spanner"
+			"item_name"			"Spanner"
+			"item_type_name"	"Spanner"
+			"item_logname"		"tf_weapon_ff_spanner"
+			"item_iconname"		"tf_weapon_ff_spanner"
+			"item_slot"			"melee"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_wrench/c_wrench.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+			"attributes"
+			{
+				"mercenary spanner repair"
+				{
+					"attribute_class"	"mult_repair_value"
+					"value"		"2.5"
+				}
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b138"
+		{
+			"name"				"tf_weapon_grenade_normal"
+			"item_class"		"tf_weapon_grenade_normal"
+			"item_name"			"Frag Grenade"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_normal"
+			"item_iconname"		"tf_weapon_grenade_normal"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_frag.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_frag.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b139"
+		{
+			"name"				"tf_weapon_grenade_concussion"
+			"item_class"		"tf_weapon_grenade_concussion"
+			"item_name"			"Concussion Grenade"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_concussion"
+			"item_iconname"		"tf_weapon_grenade_concussion"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_conc.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_conc.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b140"
+		{
+			"name"				"tf_weapon_grenade_nail"
+			"item_class"		"tf_weapon_grenade_nail"
+			"item_name"			"Nail Grenade"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_nail"
+			"item_iconname"		"tf_weapon_grenade_nail"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_nail.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_nail.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b141"
+		{
+			"name"				"tf_weapon_grenade_mirv"
+			"item_class"		"tf_weapon_grenade_mirv"
+			"item_name"			"MIRV Grenade"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_mirv"
+			"item_iconname"		"tf_weapon_grenade_mirv"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_mirv.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_mirv.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b142"
+		{
+			"name"				"tf_weapon_grenade_napalm"
+			"item_class"		"tf_weapon_grenade_napalm"
+			"item_name"			"Napalm Grenade"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_napalm"
+			"item_iconname"		"tf_weapon_grenade_napalm"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_napalm.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_napalm.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b143"
+		{
+			"name"				"tf_weapon_grenade_gas"
+			"item_class"		"tf_weapon_grenade_gas"
+			"item_name"			"Gas Grenade"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_gas"
+			"item_iconname"		"tf_weapon_grenade_gas"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_gas.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_gas.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b144"
+		{
+			"name"				"tf_weapon_grenade_emp"
+			"item_class"		"tf_weapon_grenade_emp"
+			"item_name"			"EMP Grenade"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_emp"
+			"item_iconname"		"tf_weapon_grenade_emp"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_emp.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_emp.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+		}
+		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
+		"b145"
+		{
+			"name"				"tf_weapon_grenade_caltrop"
+			"item_class"		"tf_weapon_grenade_caltrop"
+			"item_name"			"Caltrops"
+			"item_type_name"	"Grenade"
+			"item_logname"		"tf_weapon_grenade_caltrop"
+			"item_iconname"		"tf_weapon_grenade_caltrop"
+			"item_slot"			"utility"
+			"anim_slot"			"melee"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_grenade_beartrap.mdl"
+			"model_world"		"models/weapons/w_models/w_grenade_beartrap.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
 			}
 		}
 	}

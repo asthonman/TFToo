@@ -48,6 +48,9 @@ public:
 
 	bool					ShouldLowerMainWeapon( void );
 
+	int						GetGrenadeAmmoCount( void );
+	void					ConsumeGrenadeAmmo( void );
+
 // Client specific.
 #ifdef CLIENT_DLL
 

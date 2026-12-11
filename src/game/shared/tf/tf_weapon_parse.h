@@ -106,6 +106,11 @@ public:
 	char	m_szExplosionWaterEffect[128];
 
 	bool	m_bDontDrop;
+
+	// Mercenary hotbar. -1 means "use Mercenary_DefaultSlot / the script bucket".
+	int		m_iMercSlot;
+	int		m_iMercPos;
+	char	m_szMercHold[32];
 };
 
 #endif // TF_WEAPON_PARSE_H

@@ -554,6 +554,10 @@ enum ETFAmmoType
 	TF_AMMO_GRENADES1,
 	TF_AMMO_GRENADES2,
 	TF_AMMO_GRENADES3,	// Utility Slot Grenades
+	TF_AMMO_FF_SHELL,	// Mercenary Fortress Forever shells
+	TF_AMMO_FF_NAIL,
+	TF_AMMO_FF_ROCKET,
+	TF_AMMO_FF_CELL,
 	TF_AMMO_COUNT,
 
 	//
