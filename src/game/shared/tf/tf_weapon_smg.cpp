@@ -38,6 +38,32 @@ BEGIN_DATADESC( CTFWeaponHanger )
 END_DATADESC()
 #endif
 
+// ---------- Mercenary AK -------------
+
+IMPLEMENT_NETWORKCLASS_ALIASED( TFWeaponAK, DT_WeaponAK )
+
+BEGIN_NETWORK_TABLE( CTFWeaponAK, DT_WeaponAK )
+#ifdef CLIENT_DLL
+	RecvPropInt( RECVINFO( m_iBurstShots ) ),
+#else
+	SendPropInt( SENDINFO( m_iBurstShots ), 2, SPROP_UNSIGNED ),
+#endif
+END_NETWORK_TABLE()
+
+BEGIN_PREDICTION_DATA( CTFWeaponAK )
+#ifdef CLIENT_DLL
+	DEFINE_PRED_FIELD( m_iBurstShots, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
+#endif
+END_PREDICTION_DATA()
+
+LINK_ENTITY_TO_CLASS( tf_weapon_ak, CTFWeaponAK );
+PRECACHE_WEAPON_REGISTER( tf_weapon_ak );
+
+#ifndef CLIENT_DLL
+BEGIN_DATADESC( CTFWeaponAK )
+END_DATADESC()
+#endif
+
 // ---------- Charged SMG -------------
 
 IMPLEMENT_NETWORKCLASS_ALIASED( TFChargedSMG, DT_WeaponChargedSMG )
@@ -102,6 +128,35 @@ bool CTFSMG::CanFireCriticalShot( bool bIsHeadshot, CBaseEntity *pTarget /*= NUL
 		return !CanHeadshot();
 
 	return true;
+}
+
+//-----------------------------------------------------------------------------
+// Three shots, 0.07s apart. The next burst starts 0.3s after the first shot.
+//-----------------------------------------------------------------------------
+void CTFWeaponAK::PrimaryAttack( void )
+{
+	// Let go of the trigger and the next click starts a new burst.
+	if ( m_iBurstShots > 0 && m_flNextPrimaryAttack <= gpGlobals->curtime - 0.02f )
+		m_iBurstShots = 0;
+
+	const int iBurstBefore = m_iBurstShots;
+
+	BaseClass::PrimaryAttack();
+
+	// Base returns without shooting when it is not time, or the clip is empty.
+	if ( m_flLastPrimaryAttackTime != gpGlobals->curtime )
+		return;
+
+	if ( iBurstBefore + 1 >= 3 )
+	{
+		m_iBurstShots = 0;
+		// Base already waited one intra-burst delay. 0.3 - 3 * 0.07 = 0.09 more.
+		m_flNextPrimaryAttack += ( 0.3f - 0.07f * 3.f );
+	}
+	else
+	{
+		m_iBurstShots = iBurstBefore + 1;
+	}
 }
 
 //-----------------------------------------------------------------------------

@@ -1,7 +1,9 @@
 // The Mercenary. Menu page B2. 150 health, 320 speed (107%, same as Medic).
 // Soldier height. Stock loadout from the TF2C mercenary mod: Super Shotgun,
-// pistol, and crowbar. Class-script weapons stay empty so the schema items
-// fill the loadout. Primary reserve is the mod's 24 shells. The mod left
+// pistol, and crowbar. He bunnyhops: hold jump, air-strafe, up to 650 hu/s.
+// The AK is a primary unlock, not part of the stock loadout.
+// Class-script weapons stay empty so the schema items fill the loadout.
+// Primary reserve is 24 shells. The AK multiplies that to 90. The mod left
 // pistol reserve at 0, which empties the gun after one clip, so this uses
 // the engineer's 200.
 "PlayerClassData"

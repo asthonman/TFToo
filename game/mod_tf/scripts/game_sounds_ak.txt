@@ -1,0 +1,17 @@
+"Weapon_AK.Single"
+{
+	"channel"		"CHAN_WEAPON"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_94dB"
+	"pitch"			"PITCH_NORM"
+	"wave"			"weapons/ak_shoot.wav"
+}
+
+"Weapon_AK.SingleCrit"
+{
+	"channel"		"CHAN_WEAPON"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_94dB"
+	"pitch"			"PITCH_NORM"
+	"wave"			"weapons/ak_shoot_crit.wav"
+}

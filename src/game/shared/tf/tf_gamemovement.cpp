@@ -1595,6 +1595,10 @@ void CTFGameMovement::PreventBunnyJumping()
 	if ( m_pTFPlayer->m_Shared.InCond( TF_COND_HALLOWEEN_KART ) )
 		return;
 
+	// The mercenary's bhop is not cropped back to run speed.
+	if ( m_pTFPlayer->IsPlayerClass( TF_CLASS_MERCENARY ) )
+		return;
+
 	// Speed at which bunny jumping is limited
 	float maxscaledspeed = BUNNYJUMP_MAX_SPEED_FACTOR * player->m_flMaxspeed;
 	if ( maxscaledspeed <= 0.0f )
@@ -1723,8 +1727,9 @@ bool CTFGameMovement::CheckJumpButton()
 	ToggleParachute();
 
 	// Cannot jump again until the jump button has been released.
-	// Checked before the duck reject so a crouched chemist can still light the jets.
-	if ( mv->m_nOldButtons & IN_JUMP )
+	// The mercenary keeps hopping for as long as jump is held.
+	const bool bMercBhop = m_pTFPlayer->IsPlayerClass( TF_CLASS_MERCENARY );
+	if ( ( mv->m_nOldButtons & IN_JUMP ) && !( bMercBhop && bOnGround ) )
 		return false;
 
 	// Chemist jet boots. A new jump press while airborne lights them.
@@ -1740,15 +1745,15 @@ bool CTFGameMovement::CheckJumpButton()
 	// Cannot jump will ducked.
 	if ( player->GetFlags() & FL_DUCKING )
 	{
-		// Let a scout do it.
-		bool bAllow = ( bHasAirDash && !bOnGround );
+		// Let a scout do it. The mercenary can crouch-hop.
+		bool bAllow = ( bHasAirDash && !bOnGround ) || ( bMercBhop && bOnGround );
 
 		if ( !bAllow )
 			return false;
 	}
 
 	// Cannot jump while in the unduck transition.
-	if ( ( player->m_Local.m_bDucking && (  player->GetFlags() & FL_DUCKING ) ) || ( player->m_Local.m_flDuckJumpTime > 0.0f ) )
+	if ( !bMercBhop && ( ( player->m_Local.m_bDucking && (  player->GetFlags() & FL_DUCKING ) ) || ( player->m_Local.m_flDuckJumpTime > 0.0f ) ) )
 		return false;
 
 	// In air, so ignore jumps 
@@ -2725,6 +2730,9 @@ void CTFGameMovement::AirMove( void )
 	}
 
 	float flAirAccel = sv_airaccelerate.GetFloat();
+	// Quake-style air control. Strafing past run speed is how he bhops.
+	if ( m_pTFPlayer->IsPlayerClass( TF_CLASS_MERCENARY ) )
+		flAirAccel = 100.f;
 	float flWallSlideCoeff = 0.f;
 	if ( m_pTFPlayer->m_Shared.InCond( TF_COND_AIR_CURRENT ) )
 	{
@@ -2770,6 +2778,19 @@ void CTFGameMovement::AirMove( void )
 
 	// Now pull the base velocity back out.   Base velocity is set if you are on a moving object, like a conveyor (or maybe another monster?)
 	VectorSubtract( mv->m_vecVelocity, player->GetBaseVelocity(), mv->m_vecVelocity );
+
+	// Open Fortress mercenary: bunnyhopping tops out at 650 unless a blast is carrying him.
+	if ( m_pTFPlayer->IsPlayerClass( TF_CLASS_MERCENARY ) && !m_pTFPlayer->m_Shared.InCond( TF_COND_BLASTJUMPING ) )
+	{
+		const float flCap = 650.f;
+		const float flSpeed = mv->m_vecVelocity.Length2D();
+		if ( flSpeed > flCap )
+		{
+			const float flScale = flCap / flSpeed;
+			mv->m_vecVelocity.x *= flScale;
+			mv->m_vecVelocity.y *= flScale;
+		}
+	}
 
 	PaintWallBounce();
 }

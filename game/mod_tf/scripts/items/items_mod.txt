@@ -3363,5 +3363,48 @@
 				"sound_burst"			"Weapon_Machete.MissCrit"
 			}
 		}
+		// Mercenary primary unlock. Burst rifle, not the stock shotgun.
+		"b108"
+		{
+			"name"				"b108"
+			"item_class"		"tf_weapon_ak"
+			"item_name"			"AK"
+			"item_type_name"	"Assault Rifle"
+			"item_description"	"Three-round burst. No damage falloff past its base range."
+			"item_logname"		"ak"
+			"item_iconname"	"smg"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"unique"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"1"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_ak/c_ak.mdl"
+			"image_inventory"	"backpack/weapons/w_models/w_ak_large"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"128"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"attributes"
+			{
+				"maxammo primary increased"
+				{
+					"attribute_class"	"mult_maxammo_primary"
+					"value"		"3.75"
+				}
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
 	}
 }

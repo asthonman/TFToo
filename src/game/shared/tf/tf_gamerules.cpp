@@ -6426,6 +6426,10 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 				bIgnoreLongRangeDmgEffects = true;
 			}
 
+			// The AK ramps up at close range and does not fall off past base damage.
+			if ( pWeapon && pWeapon->GetWeaponID() == TF_WEAPON_AK )
+				bIgnoreLongRangeDmgEffects = true;
+
 			if ( pTFAttacker && pVictim )
 			{
 				// MiniCrit a victims back at close range

@@ -15,6 +15,7 @@
 #define CTFSMG C_TFSMG
 #define CTFChargedSMG C_TFChargedSMG
 #define CTFWeaponHanger C_TFWeaponHanger
+#define CTFWeaponAK C_TFWeaponAK
 #endif
 
 //=============================================================================
@@ -112,6 +113,32 @@ public:
 
 private:
 	CTFWeaponHanger( const CTFWeaponHanger & ) {}
+};
+
+//=============================================================================
+//
+// Mercenary primary unlock. Open Fortress assault rifle: a 3-round burst.
+//
+class CTFWeaponAK : public CTFWeaponBaseGun
+{
+public:
+	DECLARE_CLASS( CTFWeaponAK, CTFWeaponBaseGun );
+	DECLARE_NETWORKCLASS();
+	DECLARE_PREDICTABLE();
+
+#ifdef GAME_DLL
+	DECLARE_DATADESC();
+#endif
+
+	CTFWeaponAK() {}
+
+	virtual int GetWeaponID( void ) const { return TF_WEAPON_AK; }
+	virtual void PrimaryAttack( void );
+
+private:
+	CNetworkVar( int, m_iBurstShots );
+
+	CTFWeaponAK( const CTFWeaponAK & ) {}
 };
 
 

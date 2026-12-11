@@ -1,0 +1,50 @@
+// Mercenary primary unlock. Open Fortress assault rifle.
+// 18 base, 27 point blank, no long-range falloff. 3-round burst.
+"WeaponData"
+{
+	"printname"			"AK"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"primary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"18"
+	"Range"				"8192"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.025"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.07"
+	"TimeReload"		"1.95"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"1"
+
+	"primary_ammo"		"TF_AMMO_PRIMARY"
+	"secondary_ammo"	"None"
+	"clip_size"			"30"
+	"default_clip"		"30"
+
+	"bucket"			"0"
+	"bucket_position"	"0"
+
+	"DoInstantEjectBrass"		"1"
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+	"MuzzleFlashParticleEffect"	"muzzle_smg"
+	"TracerEffect"				"bullet_pistol_tracer01"
+
+	"viewmodel"			"models/weapons/c_models/c_ak/c_ak.mdl"
+	"playermodel"		"models/weapons/c_models/c_ak/c_ak.mdl"
+	"anim_prefix"		"smg"
+
+	"ProjectileType"	"projectile_bullet"
+
+	"SoundData"
+	{
+		"single_shot"	"Weapon_AK.Single"
+		"burst"			"Weapon_AK.SingleCrit"
+		"reload"		"Weapon_SMG.WorldReload"
+		"empty"			"Weapon_SMG.ClipEmpty"
+	}
+}

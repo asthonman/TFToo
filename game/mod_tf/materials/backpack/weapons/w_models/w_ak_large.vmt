@@ -1,0 +1,5 @@
+"UnlitGeneric"
+{
+	"$basetexture" "models/weapons/w_assault_rifle/w_assault_rifle"
+	"$translucent" 1
+}
