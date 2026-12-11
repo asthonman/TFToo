@@ -1,0 +1,179 @@
+// Mercenary voice. The lines shipped with the TF2C civilian replacement.
+
+"Mercenary.BattleCry"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_battlecry01.mp3"
+		"wave"	"vo/civilian_battlecry02.mp3"
+		"wave"	"vo/civilian_battlecry03.mp3"
+		"wave"	"vo/civilian_battlecry04.mp3"
+		"wave"	"vo/civilian_battlecry05.mp3"
+		"wave"	"vo/civilian_battlecry06.mp3"
+		"wave"	"vo/civilian_battlecry09.mp3"
+		"wave"	"vo/civilian_battlecry10.mp3"
+	}
+}
+
+"Mercenary.Cheers"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_cheers01.mp3"
+		"wave"	"vo/civilian_cheers02.mp3"
+		"wave"	"vo/civilian_cheers03.mp3"
+		"wave"	"vo/civilian_cheers04.mp3"
+		"wave"	"vo/civilian_cheers05.mp3"
+		"wave"	"vo/civilian_cheers06.mp3"
+	}
+}
+
+"Mercenary.CloakedSpy"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_cloakedspyidentify02.mp3"
+		"wave"	"vo/civilian_cloakedspyidentify02b.mp3"
+	}
+}
+
+"Mercenary.Domination"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_domination01.mp3"
+		"wave"	"vo/civilian_domination02.mp3"
+		"wave"	"vo/civilian_domination03.mp3"
+		"wave"	"vo/civilian_domination04.mp3"
+		"wave"	"vo/civilian_domination05.mp3"
+		"wave"	"vo/civilian_domination06.mp3"
+	}
+}
+
+"Mercenary.Go"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_go01.mp3"
+		"wave"	"vo/civilian_go02.mp3"
+		"wave"	"vo/civilian_go03.mp3"
+		"wave"	"vo/civilian_go04.mp3"
+	}
+}
+
+"Mercenary.GoodJob"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_goodjob01.mp3"
+		"wave"	"vo/civilian_goodjob02.mp3"
+		"wave"	"vo/civilian_goodjob03.mp3"
+	}
+}
+
+"Mercenary.Left"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_headleft01.mp3"
+		"wave"	"vo/civilian_headleft02.mp3"
+	}
+}
+
+"Mercenary.Help"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_helpme01.mp3"
+		"wave"	"vo/civilian_helpme02.mp3"
+		"wave"	"vo/civilian_helpme03.mp3"
+	}
+}
+
+"Mercenary.Incoming"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_incoming01.mp3"
+		"wave"	"vo/civilian_incoming02.mp3"
+		"wave"	"vo/civilian_incoming03.mp3"
+		"wave"	"vo/civilian_incoming04.mp3"
+	}
+}
+
+"Mercenary.Medic"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_medic01.mp3"
+		"wave"	"vo/civilian_medic02.mp3"
+		"wave"	"vo/civilian_medic03.mp3"
+	}
+}
+
+"Mercenary.No"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_no01.mp3"
+		"wave"	"vo/civilian_no02.mp3"
+		"wave"	"vo/civilian_no03.mp3"
+	}
+}
+
+"Mercenary.Thanks"
+{
+	"channel"		"CHAN_VOICE"
+	"volume"		"1"
+	"soundlevel"	"SNDLVL_90dB"
+	"pitch"			"PITCH_NORM"
+	"rndwave"
+	{
+		"wave"	"vo/civilian_thanks01.mp3"
+		"wave"	"vo/civilian_thanks02.mp3"
+	}
+}

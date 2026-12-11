@@ -459,6 +459,7 @@ CCharInfoLoadoutSubPanel::CCharInfoLoadoutSubPanel(Panel *parent) : vgui::Proper
 	m_pClassButtons[ TF_CLASS_WITCH ] = new CImageButton( this, "witch" );
 	m_pClassButtons[ TF_CLASS_GUARDDOG ] = new CImageButton( this, "guarddog" );
 	m_pClassButtons[ TF_CLASS_CHEMIST ] = new CImageButton( this, "chemist" );
+	m_pClassButtons[ TF_CLASS_MERCENARY ] = new CImageButton( this, "mercenary" );
 	InitExtraLoadoutClassButton( m_pClassButtons[ TF_CLASS_MADCAP ] );
 	InitExtraLoadoutClassButton( m_pClassButtons[ TF_CLASS_MOBSTER ] );
 	InitExtraLoadoutClassButton( m_pClassButtons[ TF_CLASS_RESUPPLY ] );
@@ -466,6 +467,7 @@ CCharInfoLoadoutSubPanel::CCharInfoLoadoutSubPanel(Panel *parent) : vgui::Proper
 	InitExtraLoadoutClassButton( m_pClassButtons[ TF_CLASS_WITCH ] );
 	InitExtraLoadoutClassButton( m_pClassButtons[ TF_CLASS_GUARDDOG ] );
 	InitExtraLoadoutClassButton( m_pClassButtons[ TF_CLASS_CHEMIST ] );
+	InitExtraLoadoutClassButton( m_pClassButtons[ TF_CLASS_MERCENARY ] );
 
 	for( int i = 0; i < Q_ARRAYSIZE( m_pClassButtons ); i++ )
 	{

@@ -1,0 +1,31 @@
+// The Mercenary. Menu page B2. 150 health, 320 speed (107%, same as Medic).
+// Soldier height. Stock loadout from the TF2C mercenary mod: Super Shotgun,
+// pistol, and crowbar. Class-script weapons stay empty so the schema items
+// fill the loadout. Primary reserve is the mod's 24 shells. The mod left
+// pistol reserve at 0, which empties the gun after one clip, so this uses
+// the engineer's 200.
+"PlayerClassData"
+{
+	"name"				"mercenary"
+	"model"				"models/player/mercenary.mdl"
+	"model_hwm"			"models/player/hwm/merc_deathmatch.mdl"
+	"model_hands"		"models/weapons/c_models/c_civilian_arms.mdl"
+	"localize_name"		"#TF_Class_Name_Mercenary"
+	"speed_max"			"320"
+	"health_max"		"150"
+	"armor_max"			"0"
+	"weapon1"			"tf_weapon_none"
+	"weapon2"			"tf_weapon_none"
+	"weapon3"			"tf_weapon_none"
+	"grenade1"			"tf_weapon_none"
+	"grenade2"			"tf_weapon_none"
+	"DontDoAirwalk"		"0"
+	"DontDoNewJump"		"0"
+
+	"AmmoMax"
+	{
+		"TF_AMMO_PRIMARY"		"24"
+		"TF_AMMO_SECONDARY"		"200"
+		"TF_AMMO_METAL"			"0"
+	}
+}

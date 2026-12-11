@@ -348,6 +348,7 @@ const LoadoutPanelPositioningInstance *g_VisibleLoadoutSlotsPerClass[] =
 	&g_LoadoutPanelPositioning_Witch,		// TF_CLASS_WITCH
 	&g_DefaultLoadoutPanelPositioning,		// TF_CLASS_GUARDDOG
 	&g_LoadoutPanelPositioning_Chemist,		// TF_CLASS_CHEMIST
+	&g_DefaultLoadoutPanelPositioning,		// TF_CLASS_MERCENARY
 };
 
 COMPILE_TIME_ASSERT( ARRAYSIZE( g_VisibleLoadoutSlotsPerClass ) == TF_LAST_NORMAL_CLASS );

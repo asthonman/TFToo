@@ -714,6 +714,7 @@ const char *g_pszLegacyClassSelectVCDWeapons[TF_LAST_NORMAL_CLASS] =
 	"",										// TF_CLASS_WITCH,
 	"tf_weapon_hanger",					// TF_CLASS_GUARDDOG,
 	"",										// TF_CLASS_CHEMIST,
+	"",										// TF_CLASS_MERCENARY,
 };
 
 int g_iLegacyClassSelectWeaponSlots[TF_LAST_NORMAL_CLASS] =
@@ -735,6 +736,7 @@ int g_iLegacyClassSelectWeaponSlots[TF_LAST_NORMAL_CLASS] =
 	LOADOUT_POSITION_PRIMARY,		// TF_CLASS_WITCH,
 	LOADOUT_POSITION_PRIMARY,		// TF_CLASS_GUARDDOG,
 	LOADOUT_POSITION_PRIMARY,		// TF_CLASS_CHEMIST,
+	LOADOUT_POSITION_PRIMARY,		// TF_CLASS_MERCENARY,
 };
 
 //-----------------------------------------------------------------------------
@@ -1666,6 +1668,7 @@ int g_ClassDefinesRemap[] = {
 	TF_CLASS_WITCH,
 	TF_CLASS_GUARDDOG,
 	TF_CLASS_CHEMIST,
+	TF_CLASS_MERCENARY,
 	TF_CLASS_CIVILIAN,
 };
 COMPILE_TIME_ASSERT( ARRAYSIZE( g_ClassDefinesRemap ) == TF_LAST_NORMAL_CLASS + 1 );

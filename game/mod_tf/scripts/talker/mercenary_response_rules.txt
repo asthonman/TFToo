@@ -1,0 +1,115 @@
+// Mercenary voice. Loaded on top of the stock response rules.
+// Only concepts the bundled lines actually cover.
+criterion "MercenaryClass" "playerclass" "Mercenary" required
+criterion "MercenaryConceptMedic" "Concept" "TLK_PLAYER_MEDIC" required
+criterion "MercenaryConceptThanks" "Concept" "TLK_PLAYER_THANKS" required
+criterion "MercenaryConceptGo" "Concept" "TLK_PLAYER_GO" required
+criterion "MercenaryConceptLeft" "Concept" "TLK_PLAYER_LEFT" required
+criterion "MercenaryConceptNo" "Concept" "TLK_PLAYER_NO" required
+criterion "MercenaryConceptIncoming" "Concept" "TLK_PLAYER_INCOMING" required
+criterion "MercenaryConceptCloakedSpy" "Concept" "TLK_PLAYER_CLOAKEDSPY" required
+criterion "MercenaryConceptHelp" "Concept" "TLK_PLAYER_HELP" required
+criterion "MercenaryConceptBattleCry" "Concept" "TLK_PLAYER_BATTLECRY" required
+criterion "MercenaryConceptCheers" "Concept" "TLK_PLAYER_CHEERS" required
+criterion "MercenaryConceptGoodJob" "Concept" "TLK_PLAYER_GOODJOB" required
+
+response "MercenaryMedic"
+{
+	speak "Mercenary.Medic"
+}
+response "MercenaryThanks"
+{
+	speak "Mercenary.Thanks"
+}
+response "MercenaryGo"
+{
+	speak "Mercenary.Go"
+}
+response "MercenaryLeft"
+{
+	speak "Mercenary.Left"
+}
+response "MercenaryNo"
+{
+	speak "Mercenary.No"
+}
+response "MercenaryIncoming"
+{
+	speak "Mercenary.Incoming"
+}
+response "MercenaryCloakedSpy"
+{
+	speak "Mercenary.CloakedSpy"
+}
+response "MercenaryHelp"
+{
+	speak "Mercenary.Help"
+}
+response "MercenaryBattleCry"
+{
+	speak "Mercenary.BattleCry"
+}
+response "MercenaryCheers"
+{
+	speak "Mercenary.Cheers"
+}
+response "MercenaryGoodJob"
+{
+	speak "Mercenary.GoodJob"
+}
+
+rule "MercenaryMedic"
+{
+	criteria MercenaryClass MercenaryConceptMedic
+	response MercenaryMedic
+}
+rule "MercenaryThanks"
+{
+	criteria MercenaryClass MercenaryConceptThanks
+	response MercenaryThanks
+}
+rule "MercenaryGo"
+{
+	criteria MercenaryClass MercenaryConceptGo
+	response MercenaryGo
+}
+rule "MercenaryLeft"
+{
+	criteria MercenaryClass MercenaryConceptLeft
+	response MercenaryLeft
+}
+rule "MercenaryNo"
+{
+	criteria MercenaryClass MercenaryConceptNo
+	response MercenaryNo
+}
+rule "MercenaryIncoming"
+{
+	criteria MercenaryClass MercenaryConceptIncoming
+	response MercenaryIncoming
+}
+rule "MercenaryCloakedSpy"
+{
+	criteria MercenaryClass MercenaryConceptCloakedSpy
+	response MercenaryCloakedSpy
+}
+rule "MercenaryHelp"
+{
+	criteria MercenaryClass MercenaryConceptHelp
+	response MercenaryHelp
+}
+rule "MercenaryBattleCry"
+{
+	criteria MercenaryClass MercenaryConceptBattleCry
+	response MercenaryBattleCry
+}
+rule "MercenaryCheers"
+{
+	criteria MercenaryClass MercenaryConceptCheers
+	response MercenaryCheers
+}
+rule "MercenaryGoodJob"
+{
+	criteria MercenaryClass MercenaryConceptGoodJob
+	response MercenaryGoodJob
+}

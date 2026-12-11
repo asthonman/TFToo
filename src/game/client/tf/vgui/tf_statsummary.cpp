@@ -59,6 +59,7 @@ const char *g_pszTipsClassImages[] =
 	"class_portraits/witch",	// TF_CLASS_WITCH,
 	"class_portraits/dog",		// TF_CLASS_GUARDDOG,
 	"class_portraits/engineer",	// TF_CLASS_CHEMIST,
+	"class_portraits/mercenary",	// TF_CLASS_MERCENARY,
 	"",							// TF_CLASS_CIVILIAN,
 };
 

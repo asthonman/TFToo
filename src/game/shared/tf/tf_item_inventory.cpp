@@ -105,7 +105,7 @@ static const char *LoadoutFileName( bool bCustom )
 #ifdef CLIENT_DLL
 static bool IsModLoadoutClass( int iClass )
 {
-	return iClass >= TF_CLASS_MADCAP && iClass <= TF_CLASS_CHEMIST;
+	return iClass >= TF_CLASS_MADCAP && iClass <= TF_CLASS_MERCENARY;
 }
 #endif
 

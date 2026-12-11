@@ -1007,7 +1007,8 @@ static const char *CustomClassPlayerModel( int iClass )
 	case TF_CLASS_BRICK:	return "models/alaxe/tf2/actors/brick_mann.mdl";
 	case TF_CLASS_WITCH:	return "models/player/spy.mdl";
 	case TF_CLASS_GUARDDOG:	return "models/player/hwm/guard_dog_v1.mdl";
-	case TF_CLASS_CHEMIST:	return "models/player/engineer.mdl";
+	case TF_CLASS_CHEMIST:		return "models/player/engineer.mdl";
+	case TF_CLASS_MERCENARY:	return "models/player/mercenary.mdl";
 	}
 	return NULL;
 }
@@ -1338,7 +1339,7 @@ bool CTFItemDefinition::BInitFromKV( KeyValues *pKVItem, CUtlVector<CUtlString> 
 		// only if that class's model has the sequence.
 		if ( CanBeUsedByAllClasses() && CustomClassMayEquipAllClassItem( this ) )
 		{
-			for ( int iClass = TF_CLASS_MADCAP; iClass <= TF_CLASS_CHEMIST; ++iClass )
+			for ( int iClass = TF_CLASS_MADCAP; iClass <= TF_CLASS_MERCENARY; ++iClass )
 			{
 				m_vbClassUsability.Set( iClass );
 				m_iLoadoutSlots[iClass] = m_iDefaultLoadoutSlot;
@@ -1408,7 +1409,7 @@ bool CTFItemDefinition::BInitFromKV( KeyValues *pKVItem, CUtlVector<CUtlString> 
 		const bool bTauntSlot = m_iDefaultLoadoutSlot >= LOADOUT_POSITION_TAUNT && m_iDefaultLoadoutSlot <= LOADOUT_POSITION_TAUNT8;
 		if ( bTauntSlot )
 		{
-			for ( int iClass = TF_CLASS_MADCAP; iClass <= TF_CLASS_CHEMIST; ++iClass )
+			for ( int iClass = TF_CLASS_MADCAP; iClass <= TF_CLASS_MERCENARY; ++iClass )
 			{
 				const bool bDonorClassCanUse =
 					( iClass == TF_CLASS_MADCAP && m_vbClassUsability.IsBitSet( TF_CLASS_SCOUT ) ) ||
@@ -1873,6 +1874,7 @@ static PlayerClassInfo_t gs_PlayerClassData[] =
 	{ "Witch",		"#TF_Class_Name_Witch" },
 	{ "GuardDog",	"#TF_Class_Name_GuardDog" },
 	{ "Chemist",	"#TF_Class_Name_Chemist" },
+	{ "Mercenary",	"#TF_Class_Name_Mercenary" },
 	{ "Invalid",	"" }						// lots of code loops over these classes based on LOADOUT_COUNT, which is wrong, but this allows them to do it safely
 };
 COMPILE_TIME_ASSERT( ARRAYSIZE( gs_PlayerClassData ) == LOADOUT_COUNT );
@@ -2149,9 +2151,9 @@ bool CTFItemSchema::BInitSchema( KeyValues *pKVRawDefinition, CUtlVector<CUtlStr
 	SCHEMA_INIT_SUBSTEP( CEconItemSchema::BInitSchema( pKVRawDefinition, pVecErrors ) );
 
 	// Shipped items_game.txt used to end at Guard Dog, with the account index
-	// on 16. That index is now Chemist. ExtendLastValidClass moves the
+	// on 16. Later classes land on that index. ExtendLastValidClass moves the
 	// account index if a class lands on it. items_game.txt is updated too.
-	ExtendLastValidClass( TF_CLASS_CHEMIST );
+	ExtendLastValidClass( TF_CLASS_MERCENARY );
 	ExtendLastValidItemSlot( (equipped_slot_t)( CLASS_LOADOUT_POSITION_COUNT - 1 ) );
 
 	KeyValues *pKVMvmMaps = pKVRawDefinition->FindKey( "mvm_maps" );

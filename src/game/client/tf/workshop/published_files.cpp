@@ -327,6 +327,7 @@ static const char *kClassTags[TF_LAST_NORMAL_CLASS] = {
 	"Witch",	// TF_CLASS_WITCH
 	"Scout",	// TF_CLASS_GUARDDOG
 	"Engineer",	// TF_CLASS_CHEMIST
+	"Mercenary",	// TF_CLASS_MERCENARY
 };
 
 struct TagPair_t

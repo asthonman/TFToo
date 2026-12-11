@@ -73,6 +73,7 @@ static const char *kClassFolders[TF_LAST_NORMAL_CLASS] = {
 	"spy",		// TF_CLASS_WITCH, Spy body for now
 	"spy",		// TF_CLASS_GUARDDOG
 	"engineer",	// TF_CLASS_CHEMIST, Engineer body for now
+	"mercenary",	// TF_CLASS_MERCENARY
 };
 static const char *kClassFolderMulticlass = "all_class";
 

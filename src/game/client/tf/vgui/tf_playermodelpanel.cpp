@@ -1555,6 +1555,7 @@ int ClassZoomZ[] =
 	27, // TF_CLASS_WITCH,
 	20, // TF_CLASS_GUARDDOG,
 	20, // TF_CLASS_CHEMIST,
+	20, // TF_CLASS_MERCENARY,
 };
 
 //-----------------------------------------------------------------------------
