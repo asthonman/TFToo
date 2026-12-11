@@ -28,7 +28,7 @@
 		"invis"
 		{
 		}
-		"PlayerTintColor"
+		"ItemTintColor"
 		{
 			"resultVar"		"$colortint_tmp"
 		}

@@ -125,7 +125,7 @@
 			"srcVar1" "$invulnphong"
 			"resultVar" "$phongboost"
 		}
-		"PlayerTintColor"
+		"ItemTintColor"
 		{
 			"resultVar"		"$colortint_tmp"
 		}
