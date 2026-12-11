@@ -320,6 +320,11 @@ public:
 			soundemitterbase->AddSoundOverrides( "scripts/game_sounds_ak.txt", true );
 		}
 
+		if ( filesystem->FileExists( "scripts/game_sounds_tfcgrenades.txt", "GAME" ) )
+		{
+			soundemitterbase->AddSoundOverrides( "scripts/game_sounds_tfcgrenades.txt", true );
+		}
+
 		if ( filesystem->FileExists( "scripts/game_sounds_guarddog.txt", "GAME" ) )
 		{
 			soundemitterbase->AddSoundOverrides( "scripts/game_sounds_guarddog.txt", true );

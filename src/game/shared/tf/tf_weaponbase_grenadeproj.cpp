@@ -25,6 +25,10 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+#ifndef CLIENT_DLL
+ConVar tf_grenade_show_radius( "tf_grenade_show_radius", "0", FCVAR_CHEAT, "Render TFC grenade blast radii." );
+#endif
+
 
 //=============================================================================
 //
@@ -211,12 +215,14 @@ void CTFWeaponBaseGrenadeProj::OnDataChanged( DataUpdateType_t type )
 //-----------------------------------------------------------------------------
 CTFWeaponBaseGrenadeProj *CTFWeaponBaseGrenadeProj::Create( const char *szName, const Vector &position, const QAngle &angles, 
 													   const Vector &velocity, const AngularImpulse &angVelocity, 
-													   CBaseCombatCharacter *pOwner, const CTFWeaponInfo &weaponInfo, int iFlags )
+													   CBaseCombatCharacter *pOwner, const CTFWeaponInfo &weaponInfo, float flTimer, int iFlags )
 {
 	CTFWeaponBaseGrenadeProj *pGrenade = static_cast<CTFWeaponBaseGrenadeProj*>( CBaseEntity::Create( szName, position, angles, pOwner ) );
 	if ( pGrenade )
 	{
 		pGrenade->InitGrenade( velocity, angVelocity, pOwner, weaponInfo );
+		// Remaining fuse from the pin pull. Zero detonates on the next think.
+		pGrenade->SetDetonateTimerLength( MAX( flTimer, 0.05f ) );
 	}
 
 	return pGrenade;
@@ -629,6 +635,26 @@ void CTFWeaponBaseGrenadeProj::ResolveFlyCollisionCustom( trace_t &trace, Vector
 bool CTFWeaponBaseGrenadeProj::ShouldNotDetonate( void )
 {
 	return InNoGrenadeZone( this );
+}
+
+void CTFWeaponBaseGrenadeProj::RemoveGrenade( void )
+{
+	SetThink( &BaseClass::SUB_Remove );
+	SetNextThink( gpGlobals->curtime );
+	SetTouch( NULL );
+	AddEffects( EF_NODRAW );
+	SetSolid( SOLID_NONE );
+}
+
+void CTFWeaponBaseGrenadeProj::SendDispatchEffect( void )
+{
+	CPVSFilter filter( GetAbsOrigin() );
+	TE_TFExplosion( filter, 0.0f, GetAbsOrigin(), Vector( 0, 0, 1 ), GetWeaponID(), kInvalidEHandleExplosion, INVALID_ITEM_DEF_INDEX, SPECIAL1, INVALID_STRING_INDEX );
+}
+
+void CTFWeaponBaseGrenadeProj::DrawRadius( float flRadius )
+{
+	NDebugOverlay::Sphere( GetAbsOrigin(), flRadius, 255, 64, 64, false, 3.0f );
 }
 
 void CTFWeaponBaseGrenadeProj::Destroy( bool bBlinkOut, bool bBreak )

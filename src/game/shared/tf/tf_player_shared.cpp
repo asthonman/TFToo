@@ -12475,11 +12475,48 @@ int CTFPlayer::GetNumObjects( int iObjectType, int iObjectMode /*= 0*/ )
 }
 
 //-----------------------------------------------------------------------------
+// TFC concussion grenade. Shoves anyone in the blast, including the thrower.
+//-----------------------------------------------------------------------------
+void CTFPlayerShared::Concussion( CBaseEntity *pGrenade, float flRadius )
+{
+#ifndef CLIENT_DLL
+	if ( !m_pOuter || !m_pOuter->IsAlive() || !pGrenade )
+		return;
+
+	Vector vecDir = m_pOuter->WorldSpaceCenter() - pGrenade->GetAbsOrigin();
+	float flDist = vecDir.Length();
+	if ( flDist < 16.0f )
+		flDist = 16.0f;
+	vecDir /= flDist;
+
+	const float flScale = RemapValClamped( flDist, 16.0f, MAX( flRadius, 16.0f ), 1.0f, 0.25f );
+	Vector vecPush = vecDir * ( 720.0f * flScale );
+	vecPush.z = MAX( vecPush.z, 260.0f * flScale );
+
+	m_pOuter->SetGroundEntity( NULL );
+	m_pOuter->ApplyAbsVelocityImpulse( vecPush );
+#else
+	(void)pGrenade;
+	(void)flRadius;
+#endif
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
 void CTFPlayer::ItemPostFrame()
 {
 	m_Shared.UpdateItemChargeMeters();
+
+	// +grenade1 pulls the pin on the equipped grenade. Hold to cook, release to throw.
+	if ( ( m_nButtons & IN_GRENADE1 ) && !( m_afButtonLast & IN_GRENADE1 ) )
+	{
+		CBaseCombatWeapon *pGrenade = Weapon_GetSlot( TF_WPN_TYPE_GRENADE );
+		if ( pGrenade && pGrenade != GetActiveWeapon() && pGrenade->HasAmmo() )
+		{
+			Weapon_Switch( pGrenade );
+		}
+	}
 
 	// cache buttons because some weapons' ItemPostFrame could change m_nButtons against other weapons
 	int nButtons = m_nButtons;
@@ -12558,6 +12595,24 @@ void CTFPlayer::HolsterOffHandWeapon( void )
 	{
 		m_hOffHandWeapon->Holster();
 	}
+}
+
+void CTFPlayer::FinishThrowGrenade( void )
+{
+	HolsterOffHandWeapon();
+	m_hOffHandWeapon = NULL;
+
+	CBaseCombatWeapon *pActive = GetActiveWeapon();
+	if ( !pActive || pActive->GetSlot() != TF_WPN_TYPE_GRENADE )
+		return;
+
+	CBaseCombatWeapon *pLast = GetLastWeapon();
+	if ( pLast && pLast != pActive && pLast->CanBeSelected() && Weapon_Switch( pLast ) )
+		return;
+
+	CBaseCombatWeapon *pPrimary = Weapon_GetSlot( TF_WPN_TYPE_PRIMARY );
+	if ( pPrimary && pPrimary != pActive )
+		Weapon_Switch( pPrimary );
 }
 
 //-----------------------------------------------------------------------------

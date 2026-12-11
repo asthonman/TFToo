@@ -1962,7 +1962,7 @@ const char *g_szLoadoutStringsForDisplay[] =
 	"#LoadoutSlot_Primary",		// LOADOUT_POSITION_PRIMARY = 0,
 	"#LoadoutSlot_Secondary",	// LOADOUT_POSITION_SECONDARY,
 	"#LoadoutSlot_Melee",		// LOADOUT_POSITION_MELEE,
-	"#LoadoutSlot_Utility",		// LOADOUT_POSITION_UTILITY,
+	"#LoadoutSlot_Grenade",		// LOADOUT_POSITION_UTILITY,
 	"#LoadoutSlot_Building",	// LOADOUT_POSITION_BUILDING,
 	"#LoadoutSlot_pda",			// LOADOUT_POSITION_PDA,
 	"#LoadoutSlot_pda2",		// LOADOUT_POSITION_PDA2

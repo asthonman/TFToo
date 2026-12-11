@@ -329,6 +329,35 @@ const LoadoutPanelPositioningInstance g_LoadoutPanelPositioning_Chemist =
 	}
 };
 
+const LoadoutPanelPositioningInstance g_LoadoutPanelPositioning_Mercenary =
+{
+	{
+		1,	// LOADOUT_POSITION_PRIMARY = 0,
+		2,	// LOADOUT_POSITION_SECONDARY,
+		3,	// LOADOUT_POSITION_MELEE,
+		4,	// LOADOUT_POSITION_UTILITY,	// grenade
+		0,	// LOADOUT_POSITION_BUILDING,
+		0,	// LOADOUT_POSITION_PDA,
+		0,	// LOADOUT_POSITION_PDA2,
+		5,	// LOADOUT_POSITION_HEAD,
+		6,	// LOADOUT_POSITION_MISC,
+		8,	// LOADOUT_POSITION_ACTION,
+		7,	// LOADOUT_POSITION_MISC2,
+		9,	// LOADOUT_POSITION_TAUNT,
+		10,	// LOADOUT_POSITION_TAUNT2,
+		11,	// LOADOUT_POSITION_TAUNT3,
+		12,	// LOADOUT_POSITION_TAUNT4,
+		13,	// LOADOUT_POSITION_TAUNT5,
+		14,	// LOADOUT_POSITION_TAUNT6,
+		15,	// LOADOUT_POSITION_TAUNT7,
+		16,	// LOADOUT_POSITION_TAUNT8,
+		0,	// LOADOUT_POSITION_PDA_SLOT1,
+		0,	// LOADOUT_POSITION_PDA_SLOT2,
+		0,	// LOADOUT_POSITION_PDA_SLOT3,
+		0,	// LOADOUT_POSITION_PDA_SLOT4,
+	}
+};
+
 const LoadoutPanelPositioningInstance *g_VisibleLoadoutSlotsPerClass[] =
 {
 	&g_DefaultLoadoutPanelPositioning,			// TF_CLASS_UNDEFINED
@@ -348,7 +377,7 @@ const LoadoutPanelPositioningInstance *g_VisibleLoadoutSlotsPerClass[] =
 	&g_LoadoutPanelPositioning_Witch,		// TF_CLASS_WITCH
 	&g_DefaultLoadoutPanelPositioning,		// TF_CLASS_GUARDDOG
 	&g_LoadoutPanelPositioning_Chemist,		// TF_CLASS_CHEMIST
-	&g_DefaultLoadoutPanelPositioning,		// TF_CLASS_MERCENARY
+	&g_LoadoutPanelPositioning_Mercenary,		// TF_CLASS_MERCENARY
 };
 
 COMPILE_TIME_ASSERT( ARRAYSIZE( g_VisibleLoadoutSlotsPerClass ) == TF_LAST_NORMAL_CLASS );

@@ -20,6 +20,7 @@
 #endif
 
 #define GRENADE_GAS_TIMER	3.0f //Seconds
+#define TF_HALLUCINATION_RADIUS	220.0f
 
 //=============================================================================
 //
@@ -162,7 +163,9 @@ void CTFGrenadeGasProjectile::Detonate()
 	}
 
 	// start emitting gas
-	VPhysicsGetObject()->EnableMotion( false );
+	IPhysicsObject *pPhys = VPhysicsGetObject();
+	if ( pPhys )
+		pPhys->EnableMotion( false );
 
 	m_hGasEffect = ( CTFGasGrenadeEffect * )CreateEntityByName("tf_gas_grenade_effect");
 	CBaseEntity *pGasEffect = m_hGasEffect.Get();

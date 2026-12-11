@@ -283,13 +283,10 @@ bool CHealthAmmoKit::MyTouch( CBasePlayer *pPlayer )
 					bAmmoSuccess = true;
 				}
 
-				if ( pTFPlayer->IsPlayerClass( TF_CLASS_ENGINEER ) )
+				int iMaxGrenades1 = pTFPlayer->GetMaxAmmo( TF_AMMO_GRENADES1 );
+				if ( iMaxGrenades1 > 0 && pTFPlayer->GiveAmmo( ceil( iMaxGrenades1 * flPackRatio ), TF_AMMO_GRENADES1, true, kAmmoSource_Pickup ) )
 				{
-					int iMaxGrenades1 = pTFPlayer->GetMaxAmmo( TF_AMMO_GRENADES1 );
-					if ( pTFPlayer->GiveAmmo( ceil( iMaxGrenades1 * flPackRatio ), TF_AMMO_GRENADES1, true, kAmmoSource_Pickup ) )
-					{
-						bAmmoSuccess = true;
-					}
+					bAmmoSuccess = true;
 				}
 			}
 		}

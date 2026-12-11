@@ -156,7 +156,7 @@ void CTFGrenadeEmpProjectile::Detonate()
 	// Apply some amount of EMP damage to every entity in the radius. They will calculate 
 	// their own damage based on how much ammo they have or some other wacky calculation.
 
-	CTakeDamageInfo info( this, GetThrower(), vec3_origin, GetAbsOrigin(), flDamage, DMG_EMP | DMG_PREVENT_PHYSICS_FORCE );
+	CTakeDamageInfo info( this, GetThrower(), vec3_origin, GetAbsOrigin(), flDamage, DMG_SHOCK | DMG_PREVENT_PHYSICS_FORCE );
 
 	CBaseEntity *pEntityList[100];
 	int nEntityCount = UTIL_EntitiesInSphere( pEntityList, 100, GetAbsOrigin(), flRadius, 0 );
@@ -169,7 +169,18 @@ void CTFGrenadeEmpProjectile::Detonate()
 			continue;
 
 		if ( pEntity && pEntity->IsPlayer() )
+		{
+			// TFC EMP dumps enemy ammo instead of dealing blast damage.
+			CTFPlayer *pVictim = ToTFPlayer( pEntity );
+			CTFPlayer *pThrower = ToTFPlayer( GetThrower() );
+			if ( pVictim && pVictim->IsAlive() && ( !pThrower || !pVictim->InSameTeam( pThrower ) ) )
+			{
+				pVictim->RemoveAmmo( pVictim->GetAmmoCount( TF_AMMO_PRIMARY ) / 2, TF_AMMO_PRIMARY );
+				pVictim->RemoveAmmo( pVictim->GetAmmoCount( TF_AMMO_SECONDARY ) / 2, TF_AMMO_SECONDARY );
+				pVictim->RemoveAmmo( pVictim->GetAmmoCount( TF_AMMO_METAL ) / 2, TF_AMMO_METAL );
+			}
 			continue;
+		}
 
 		if ( pEntity && ( pEntity->m_takedamage == DAMAGE_YES || pEntity->m_takedamage == DAMAGE_EVENTS_ONLY ) )
 		{
@@ -179,7 +190,7 @@ void CTFGrenadeEmpProjectile::Detonate()
 			{
 				CBeam *pBeam = CBeam::BeamCreate( "sprites/physcannon_bluelight1b.vmt", 3.0 );
 				if ( !pBeam )
-					return;
+					continue;
 
 				pBeam->PointsInit( GetAbsOrigin(), pEntity->WorldSpaceCenter() );
 

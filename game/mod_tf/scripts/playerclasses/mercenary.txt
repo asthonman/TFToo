@@ -2,6 +2,8 @@
 // Soldier height. Stock loadout from the TF2C mercenary mod: Super Shotgun,
 // pistol, and crowbar. He bunnyhops: hold jump, air-strafe, up to 650 hu/s.
 // The AK is a primary unlock, not part of the stock loadout.
+// Grenade slot is the frag. Other TFC grenades are unlocks in that slot.
+// He carries 4. Ammo packs and the resupply cabinet refill them.
 // Class-script weapons stay empty so the schema items fill the loadout.
 // Primary reserve is 24 shells. The AK multiplies that to 90. The mod left
 // pistol reserve at 0, which empties the gun after one clip, so this uses
@@ -29,5 +31,6 @@
 		"TF_AMMO_PRIMARY"		"24"
 		"TF_AMMO_SECONDARY"		"200"
 		"TF_AMMO_METAL"			"0"
+		"TF_AMMO_GRENADES1"		"4"
 	}
 }

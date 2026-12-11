@@ -395,6 +395,7 @@ public:
 
 	void			SetOffHandWeapon( CTFWeaponBase *pWeapon );
 	void			HolsterOffHandWeapon( void );
+	void			FinishThrowGrenade( void );
 	CTFWeaponBase*	GetOffHandWeapon( void ) { return m_hOffHandWeapon; }
 
 	void			GetActiveSets( CUtlVector<const CEconItemSetDefinition *> *pItemSets );

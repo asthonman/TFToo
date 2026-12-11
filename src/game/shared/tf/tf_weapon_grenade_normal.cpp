@@ -74,8 +74,7 @@ CTFWeaponBaseGrenadeProj *CTFGrenadeNormal::EmitGrenade( Vector vecSrc, QAngle v
 //
 #ifdef GAME_DLL
 
-#define GRENADE_MODEL "models/Weapons/w_models/w_grenade_frag.mdl"
-//#define GRENADE_MODEL "models/weapons/w_grenade_normal.mdl"
+#define GRENADE_MODEL "models/weapons/w_models/w_grenade_frag.mdl"
 
 LINK_ENTITY_TO_CLASS( tf_weapon_grenade_normal_projectile, CTFGrenadeNormalProjectile );
 PRECACHE_WEAPON_REGISTER( tf_weapon_grenade_normal_projectile );

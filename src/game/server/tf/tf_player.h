@@ -751,6 +751,7 @@ public:
 
 	void				SetOffHandWeapon( CTFWeaponBase *pWeapon );
 	void				HolsterOffHandWeapon( void );
+	void				FinishThrowGrenade( void );
 	CTFWeaponBase*		GetOffHandWeapon( void ) { return m_hOffHandWeapon; }
 
 	float				GetSpawnTime() { return m_flSpawnTime; }

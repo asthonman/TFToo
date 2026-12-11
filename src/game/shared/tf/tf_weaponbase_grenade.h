@@ -70,6 +70,10 @@ protected:
 	CNetworkVar( float, m_flThrowTime );	// the time at which the grenade will be thrown.  If this value is 0 then the time hasn't been set yet.
 	CNetworkVar( bool, m_bThrow );			// True when the player is throwing the grenade
 
+	// Local to the predicted weapon. True once attack or the grenade key was held after the pin pull.
+	bool					m_bCookHeld;
+	float					m_flPrimeStart;
+
 private:
 
 	CTFWeaponBaseGrenade( const CTFWeaponBaseGrenade & ) {}

@@ -50,6 +50,8 @@ BEGIN_PREDICTION_DATA( CTFWeaponBaseGrenade )
 	DEFINE_PRED_FIELD( m_bPrimed, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_flThrowTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bThrow, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_FIELD( m_bCookHeld, FIELD_BOOLEAN, 0 ),
+	DEFINE_PRED_FIELD( m_flPrimeStart, FIELD_FLOAT, 0 ),
 #endif
 END_PREDICTION_DATA()
 
@@ -62,6 +64,8 @@ LINK_ENTITY_TO_CLASS( tf_weaponbase_grenade, CTFWeaponBaseGrenade );
 
 CTFWeaponBaseGrenade::CTFWeaponBaseGrenade()
 {
+	m_bCookHeld = false;
+	m_flPrimeStart = 0.0f;
 }
 
 //-----------------------------------------------------------------------------
@@ -70,8 +74,6 @@ CTFWeaponBaseGrenade::CTFWeaponBaseGrenade()
 void CTFWeaponBaseGrenade::Spawn( void )
 {
 	BaseClass::Spawn();
-
-	SetViewModelIndex( 1 );
 }
 
 //-----------------------------------------------------------------------------
@@ -95,6 +97,13 @@ bool CTFWeaponBaseGrenade::IsPrimed( void )
 //-----------------------------------------------------------------------------
 bool CTFWeaponBaseGrenade::Deploy( void )
 {
+	CTFPlayer *pPlayer = ToTFPlayer( GetOwner() );
+	if ( !pPlayer )
+		return false;
+
+	if ( pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) <= 0 )
+		return false;
+
 	if ( BaseClass::Deploy() )
 	{
 		Prime();
@@ -112,6 +121,8 @@ void CTFWeaponBaseGrenade::Prime()
 	CTFWeaponInfo weaponInfo = GetTFWpnData();
 	m_flThrowTime = gpGlobals->curtime + weaponInfo.m_flPrimerTime;
 	m_bPrimed = true;
+	m_bCookHeld = false;
+	m_flPrimeStart = gpGlobals->curtime;
 
 #ifndef CLIENT_DLL
 	if ( GetWeaponID() != TF_WEAPON_GRENADE_SMOKE_BOMB )
@@ -134,13 +145,22 @@ void CTFWeaponBaseGrenade::Throw()
 	if ( !m_bPrimed )
 		return;
 
-	m_bPrimed = false;
-	m_bThrow = false;
-
 	// Get the owning player.
 	CTFPlayer *pPlayer = ToTFPlayer( GetOwner() );
 	if ( !pPlayer )
 		return;
+
+	if ( pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) <= 0 )
+	{
+		m_bPrimed = false;
+		m_bThrow = false;
+		m_flThrowTime = 0.0f;
+		return;
+	}
+
+	m_bPrimed = false;
+	m_bThrow = false;
+	pPlayer->RemoveAmmo( 1, m_iPrimaryAmmoType );
 
 #ifdef GAME_DLL
 	// Calculate the time remaining.
@@ -256,7 +276,16 @@ void CTFWeaponBaseGrenade::ItemPostFrame()
 			return;
 		}
 
-		if ( !m_bThrow && !( pPlayer->m_nButtons & IN_GRENADE1 || pPlayer->m_nButtons & IN_GRENADE2 ) )
+		// Hold attack or the grenade key to cook. Releasing throws.
+		// A tap of slot 4 never holds a button, so the pin pull becomes a quick throw.
+		const int nCookButtons = IN_ATTACK | IN_GRENADE1 | IN_GRENADE2;
+		const bool bHoldingCook = ( pPlayer->m_nButtons & nCookButtons ) != 0;
+		if ( bHoldingCook )
+			m_bCookHeld = true;
+
+		const bool bReleased = m_bCookHeld && !bHoldingCook;
+		const bool bQuickThrow = !m_bCookHeld && ( gpGlobals->curtime >= m_flPrimeStart + 0.4f );
+		if ( !m_bThrow && ( bReleased || bQuickThrow ) )
 		{
 			// Start throwing
 			pPlayer->DoAnimationEvent( PLAYERANIMEVENT_ATTACK_GRENADE );

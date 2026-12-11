@@ -175,14 +175,18 @@ void CTFGrenadeCaltropProjectile::Touch( CBaseEntity *pOther )
 		return;
 
 	// Caltrops need to be on the ground. Check to see if we're still moving.
+	IPhysicsObject *pPhys = VPhysicsGetObject();
+	if ( !pPhys )
+		return;
+
 	Vector vecVelocity;
-	VPhysicsGetObject()->GetVelocity( &vecVelocity, NULL );
+	pPhys->GetVelocity( &vecVelocity, NULL );
 	if ( vecVelocity.LengthSqr() > (1*1) )
 		return;
 
 #ifdef GAME_DLL
 	// Do the leg damage to the player
-	CTakeDamageInfo info( this, GetThrower(), GRENADE_CALTROP_DAMAGE, DMG_LEG_DAMAGE | DMG_PREVENT_PHYSICS_FORCE );
+	CTakeDamageInfo info( this, GetThrower(), GRENADE_CALTROP_DAMAGE, DMG_SLASH | DMG_PREVENT_PHYSICS_FORCE );
 	pOther->TakeDamage( info );
 
 	// have the caltrop disappear

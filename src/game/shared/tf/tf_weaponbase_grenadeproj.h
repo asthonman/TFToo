@@ -99,12 +99,15 @@ public:
 
 	static CTFWeaponBaseGrenadeProj *Create( const char *szName, const Vector &position, const QAngle &angles, 
 				const Vector &velocity, const AngularImpulse &angVelocity, 
-				CBaseCombatCharacter *pOwner, const CTFWeaponInfo &weaponInfo, int iFlags );
+				CBaseCombatCharacter *pOwner, const CTFWeaponInfo &weaponInfo, float flTimer, int iFlags = 0 );
 
 	int						OnTakeDamage( const CTakeDamageInfo &info );
 
 	virtual void			DetonateThink( void );
 	void					Detonate( void );
+	void					RemoveGrenade( void );
+	void					SendDispatchEffect( void );
+	void					DrawRadius( float flRadius );
 
 	void					SetupInitialTransmittedGrenadeVelocity( const Vector &velocity )	{ m_vInitialVelocity = velocity; }
 

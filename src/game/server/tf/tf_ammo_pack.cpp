@@ -390,10 +390,10 @@ void CTFAmmoPack::PackTouch( CBaseEntity *pOther )
 		}
 	}
 
-	if ( pPlayer->IsPlayerClass( TF_CLASS_ENGINEER ) )
+	int iMaxGrenades1 = pPlayer->GetMaxAmmo( TF_AMMO_GRENADES1 );
+	if ( iMaxGrenades1 > 0 )
 	{
-		int iMaxGrenades1 = pPlayer->GetMaxAmmo( TF_AMMO_GRENADES1 );
-		iAmmoTaken += pPlayer->GiveAmmo( ceil(iMaxGrenades1 * m_flAmmoRatio), TF_AMMO_GRENADES1 );
+		iAmmoTaken += pPlayer->GiveAmmo( ceil( iMaxGrenades1 * m_flAmmoRatio ), TF_AMMO_GRENADES1 );
 	}
 
 	if ( m_PackType == AP_HALLOWEEN )
