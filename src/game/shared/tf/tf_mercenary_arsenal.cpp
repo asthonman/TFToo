@@ -580,13 +580,6 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 		pOut->nGrenades = MercThrowableCount( pDrop );
 		return;
 	}
-	if ( FStrEq( pszClass, "tf_weapon_boomerang" ) )
-	{
-		// Sniper secondary, but it is still a melee weapon.
-		pOut->result = MERC_MELEE;
-		pOut->pszClass = "tf_weapon_ff_crowbar";
-		return;
-	}
 	if ( FStrEq( pszClass, "tf_weapon_throwable_brick" ) || FStrEq( pszClass, "tf_weapon_throwable" ) )
 	{
 		pOut->result = MERC_GIVE;
