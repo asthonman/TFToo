@@ -390,6 +390,11 @@ static bool MercIsExemptClass( const char *pszClass )
 		return true;
 	if ( MercClassHas( pszClass, "_projectile" ) )
 		return true;
+	// Knives and wrenches stay on the ground. They are not a crowbar.
+	if ( MercClassHas( pszClass, "knife" ) || MercClassHas( pszClass, "kunai" ) || MercClassHas( pszClass, "icicle" ) )
+		return true;
+	if ( MercClassHas( pszClass, "wrench" ) || FStrEq( pszClass, "tf_weapon_robot_arm" ) )
+		return true;
 	return false;
 }
 
@@ -568,11 +573,18 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 		pOut->nGrenades = MercThrowableCount( pDrop );
 		return;
 	}
-	if ( FStrEq( pszClass, "tf_weapon_cleaver" ) || FStrEq( pszClass, "tf_weapon_boomerang" ) )
+	if ( FStrEq( pszClass, "tf_weapon_cleaver" ) )
 	{
 		pOut->result = MERC_GIVE;
 		pOut->pszClass = "tf_weapon_grenade_nail";
 		pOut->nGrenades = MercThrowableCount( pDrop );
+		return;
+	}
+	if ( FStrEq( pszClass, "tf_weapon_boomerang" ) )
+	{
+		// Sniper secondary, but it is still a melee weapon.
+		pOut->result = MERC_MELEE;
+		pOut->pszClass = "tf_weapon_ff_crowbar";
 		return;
 	}
 	if ( FStrEq( pszClass, "tf_weapon_throwable_brick" ) || FStrEq( pszClass, "tf_weapon_throwable" ) )
@@ -583,18 +595,6 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 		return;
 	}
 
-	if ( MercClassHas( pszClass, "knife" ) || MercClassHas( pszClass, "kunai" ) || MercClassHas( pszClass, "icicle" ) )
-	{
-		pOut->result = MERC_MELEE;
-		pOut->pszClass = "tf_weapon_ff_knife";
-		return;
-	}
-	if ( FStrEq( pszClass, "tf_weapon_wrench" ) || FStrEq( pszClass, "tf_weapon_robot_arm" ) )
-	{
-		pOut->result = MERC_MELEE;
-		pOut->pszClass = "tf_weapon_ff_spanner";
-		return;
-	}
 	if ( MercItemIsMelee( pDef ) )
 	{
 		pOut->result = MERC_MELEE;

@@ -52,12 +52,14 @@ tf_weapon_greasegun , tf_weapon_gluegun , tf_weapon_paintgun , tf_weapon_helper 
 tf_weapon_sapper -> tf_weapon_grenade_emp, a stack of 4
 tf_weapon_jar_gas (gas passer) -> tf_weapon_grenade_napalm
 tf_weapon_jar , tf_weapon_jar_milk (jarate) -> tf_weapon_grenade_gas
-tf_weapon_cleaver , tf_weapon_boomerang -> tf_weapon_grenade_nail
+tf_weapon_cleaver -> tf_weapon_grenade_nail
+tf_weapon_boomerang -> tf_weapon_ff_crowbar (key 1, manual)
 tf_weapon_throwable , tf_weapon_throwable_brick -> tf_weapon_grenade_normal
 tf_weapon_grenade_* -> that same grenade, stack taken from its clip or ammo
 tf_weapon_ff_* -> the same gun, and the ammo is topped up
-tf_weapon_knife and any knife, kunai, or icicle -> tf_weapon_ff_knife (key 1, manual)
-tf_weapon_wrench , tf_weapon_robot_arm -> tf_weapon_ff_spanner (key 1, manual)
 any other melee -> tf_weapon_ff_crowbar (key 1, manual)
+knife, kunai, icicle, wrench, robot arm -> exempt, left on the ground
 pda, spellbook, builder, invis watch, parachute, grappling hook, jetboots, rocket pack, passtime gun, flag -> exempt
 anything else that is not a melee -> exempt, left on the ground
+
+The Sniper's Boomerang is a secondary, item b146. The download was a kukri reskin. The model, backpack icons, and material now live under c_boomerang, so the stock machete is not replaced. Melee damage is 35. The mod's HUD icon sheets were the whole kill-icon atlas, so those were not installed.

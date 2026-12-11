@@ -4649,5 +4649,37 @@
 				"mercenary"		"1"
 			}
 		}
+		// Sniper secondary. Model and materials were renamed off the kukri.
+		"b146"
+		{
+			"name"				"b146"
+			"item_class"		"tf_weapon_boomerang"
+			"item_name"			"Boomerang"
+			"item_type_name"	"Boomerang"
+			"item_description"	"35 damage. No replacement for the kukri. It sits in the secondary slot."
+			"item_logname"		"boomerang"
+			"item_iconname"	"boomerang"
+			"item_slot"			"secondary"
+			"anim_slot"			"melee"
+			"item_quality"		"unique"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"1"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"model_player"		"models/weapons/c_models/c_boomerang/c_boomerang.mdl"
+			"model_world"		"models/weapons/c_models/c_boomerang/c_boomerang.mdl"
+			"image_inventory"	"backpack/weapons/c_models/c_boomerang/c_boomerang_large"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"128"
+			"used_by_classes"
+			{
+				"sniper"		"1"
+			}
+		}
 	}
 }
