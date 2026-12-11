@@ -65,12 +65,12 @@ public:
 
 	CTFGasGrenadeEffect()
 	{
-		m_pGasEffect = NULL;
+		m_bSpawnedSmoke = false;
 	}
 
 	virtual void OnDataChanged( DataUpdateType_t updateType );
 
-	CNewParticleEffect *m_pGasEffect;
+	bool m_bSpawnedSmoke;
 
 #endif
 

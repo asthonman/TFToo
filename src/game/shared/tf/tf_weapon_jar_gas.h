@@ -209,6 +209,7 @@ private:
 	EHANDLE m_hFlames[30];
 #else
 	void UpdateFumes( void );
+	bool m_bVolumetric;
 	GasParticle_t m_hFumes;
 #endif
 };

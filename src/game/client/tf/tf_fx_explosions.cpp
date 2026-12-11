@@ -16,6 +16,7 @@
 #include "econ_item_system.h"
 #include "c_tf_fx.h"
 #include "networkstringtabledefs.h"
+#include "tf_volumetric_smoke.h"
 
 //--------------------------------------------------------------------------------------------------------------
 CTFWeaponInfo *GetTFWeaponInfo( int iWeapon )
@@ -42,6 +43,8 @@ CTFWeaponInfo *GetTFWeaponInfo( int iWeapon )
 //-----------------------------------------------------------------------------
 void TFExplosionCallback( const Vector &vecOrigin, const Vector &vecNormal, int iWeaponID, ClientEntityHandle_t hEntity, int nDefID, int nSound, int iCustomParticleIndex )
 {
+	// Core of a blast clears volumetric smoke. The rim is only shoved.
+	VolumetricSmoke_Push( vecOrigin, 180.f, 400.f );
 	// Get the weapon information.
 	CTFWeaponInfo *pWeaponInfo = NULL;
 	switch( iWeaponID )

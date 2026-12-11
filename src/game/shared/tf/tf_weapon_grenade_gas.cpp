@@ -19,6 +19,10 @@
 #include "KeyValues.h"
 #endif
 
+#ifdef CLIENT_DLL
+#include "tf_volumetric_smoke.h"
+#endif
+
 #define GRENADE_GAS_TIMER	3.0f //Seconds
 #define TF_HALLUCINATION_RADIUS	220.0f
 
@@ -254,9 +258,11 @@ END_NETWORK_TABLE()
 
 	void CTFGasGrenadeEffect::OnDataChanged( DataUpdateType_t updateType )
 	{
-		if ( updateType == DATA_UPDATE_CREATED && m_pGasEffect == NULL )
+		if ( updateType == DATA_UPDATE_CREATED && !m_bSpawnedSmoke )
 		{
-			m_pGasEffect = ParticleProp()->Create( "spy_gasgrenade", PATTACH_ABSORIGIN );
+			m_bSpawnedSmoke = true;
+			// Pale smoke, about the size of the hallucination sphere.
+			VolumetricSmoke_Spawn( GetAbsOrigin(), 220.f, 36.f, 15.f, Vector( 0.82f, 0.84f, 0.78f ), NULL );
 		}
 	}
 

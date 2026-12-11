@@ -16,6 +16,7 @@
 #ifdef CLIENT_DLL
 #include "c_tf_player.h"
 #include "dt_utlvector_recv.h"
+#include "tf_volumetric_smoke.h"
 #else
 #include "soundent.h"
 #include "te_effect_dispatch.h"
@@ -463,6 +464,8 @@ CTFPoisonGas::CTFPoisonGas()
 	m_flNextEmit = 0.f;
 	for ( int i = 0; i < 30; ++i )
 		m_hFlames[i] = NULL;
+#else
+	m_bVolumetric = false;
 #endif
 }
 
@@ -1266,6 +1269,17 @@ void CTFPoisonGas::UpdateFumes( void )
 		}
 	}
 
+	// One cloud on the jar. Hurtboxes still do the damage. New ones add puffs
+	// so the volume follows the spray instead of sitting in one sprite.
+	if ( !m_bVolumetric )
+	{
+		Vector vecOrigin = m_vecEmitOrigin;
+		if ( vecOrigin.LengthSqr() < 1.f )
+			vecOrigin = GetAbsOrigin();
+		VolumetricSmoke_Spawn( vecOrigin, 64.f, 28.f, 5.5f, Vector( 0.35f, 0.9f, 0.28f ), this );
+		m_bVolumetric = true;
+	}
+
 	FOR_EACH_VEC( GetPointVec(), i )
 	{
 		tf_point_t *pPoint = GetPointVec()[i];
@@ -1281,20 +1295,14 @@ void CTFPoisonGas::UpdateFumes( void )
 
 		if ( iFound == -1 )
 		{
-			CSmartPtr<CNewParticleEffect> pEffect = ParticleProp()->Create( "poison_gas_hurtbox", PATTACH_CUSTOMORIGIN, 0 );
-			if ( pEffect.IsValid() && pEffect->IsValid() )
-			{
-				pEffect->SetControlPoint( 0, pPoint->m_vecPosition );
-				const int nNew = m_hFumes.AddToTail();
-				m_hFumes[nNew].m_hParticleOwner = this;
-				m_hFumes[nNew].m_hParticleEffect = pEffect;
-				m_hFumes[nNew].m_nUniqueID = pPoint->m_nPointIndex;
-				m_hFumes[nNew].m_flSpawn = pPoint->m_flSpawnTime;
-			}
-		}
-		else if ( m_hFumes[iFound].m_hParticleEffect.GetObject() )
-		{
-			m_hFumes[iFound].m_hParticleEffect->SetControlPoint( 0, pPoint->m_vecPosition );
+			// Hurtboxes leave at 2450 and stop within a few feet. A fraction of
+			// that speed lets the puff drift with the spray and then hang.
+			VolumetricSmoke_Emit( this, pPoint->m_vecPosition, pPoint->m_vecVelocity * 0.05f, 2, Vector( 0.35f, 0.9f, 0.28f ), 5.f );
+			const int nNew = m_hFumes.AddToTail();
+			m_hFumes[nNew].m_hParticleOwner = this;
+			m_hFumes[nNew].m_hParticleEffect = NULL;
+			m_hFumes[nNew].m_nUniqueID = pPoint->m_nPointIndex;
+			m_hFumes[nNew].m_flSpawn = pPoint->m_flSpawnTime;
 		}
 	}
 }

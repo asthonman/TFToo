@@ -14,6 +14,7 @@
 #include "decals.h"
 #include "clientsideeffects.h"
 #include "fx_quad.h"
+#include "tf_volumetric_smoke.h"
 
 //-----------------------------------------------------------------------------
 // Purpose: Handle weapon impacts
@@ -31,6 +32,11 @@ void ImpactCallback( const CEffectData &data )
 
 	if ( !pEntity )
 		return;
+
+	// A bullet through a volumetric cloud knocks a hole. The damage type on
+	// the effect is the team, so this is the parsed one.
+	if ( iDamageType & ( DMG_BULLET | DMG_BUCKSHOT ) )
+		VolumetricSmoke_TraceBullet( vecStart, vecOrigin, 16.f );
 
 	bool bImpact = ( data.m_nDamageType != pEntity->GetTeamNumber() || pEntity->GetTeamNumber() < FIRST_GAME_TEAM );
 
