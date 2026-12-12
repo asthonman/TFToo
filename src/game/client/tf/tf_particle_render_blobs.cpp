@@ -64,8 +64,14 @@ static unsigned char BlobByte( float fl )
 {
 	if ( fl <= 0.f )
 		return 0;
-	if ( fl >= 1.f )
-		return 255;
+	// Remap writes 0-1. Color Random and a few operators write 0-255, and
+	// treating those as "already 1" turns every chemical white.
+	if ( fl > 1.f )
+	{
+		if ( fl >= 255.f )
+			return 255;
+		return (unsigned char)fl;
+	}
 	return (unsigned char)( fl * 255.f );
 }
 

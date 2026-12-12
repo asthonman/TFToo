@@ -1,0 +1,7 @@
+SpriteCard
+{
+	$basetexture "effects/waterdrop001"
+	$translucent 1
+	$vertexcolor 1
+	$vertexalpha 1
+}

@@ -1906,6 +1906,57 @@ public:
 
 EXPOSE_INTERFACE( CProxyBurnLevel, IMaterialProxy, "BurnLevel" IMATERIAL_PROXY_INTERFACE_VERSION );
 
+//-----------------------------------------------------------------------------
+// Leftover coat VMTs (including debug/debugempty) still name this proxy.
+// Keep it registered and force the detail blend off so the overlay does not draw.
+//-----------------------------------------------------------------------------
+class CProxyGelCoat : public IMaterialProxy
+{
+public:
+	CProxyGelCoat() : m_pMaterial( NULL ), m_pBlend( NULL ), m_pBlend2( NULL ), m_pResult( NULL ) {}
+
+	virtual bool Init( IMaterial *pMaterial, KeyValues *pKeyValues )
+	{
+		m_pMaterial = pMaterial;
+		bool bFound = false;
+		IMaterialVar *pVar = pMaterial->FindVar( "$detailblendfactor", &bFound, false );
+		m_pBlend = bFound ? pVar : NULL;
+		bFound = false;
+		pVar = pMaterial->FindVar( "$detailblendfactor2", &bFound, false );
+		m_pBlend2 = bFound ? pVar : NULL;
+		m_pResult = NULL;
+		const char *pszResult = pKeyValues ? pKeyValues->GetString( "resultVar" ) : NULL;
+		if ( pszResult && pszResult[0] )
+		{
+			bFound = false;
+			pVar = pMaterial->FindVar( pszResult, &bFound, false );
+			m_pResult = bFound ? pVar : NULL;
+		}
+		return true;
+	}
+
+	virtual void OnBind( void * )
+	{
+		if ( m_pBlend )
+			m_pBlend->SetFloatValue( 0.f );
+		if ( m_pBlend2 )
+			m_pBlend2->SetFloatValue( 0.f );
+		if ( m_pResult )
+			m_pResult->SetFloatValue( 0.f );
+	}
+
+	virtual void Release( void ) { delete this; }
+	virtual IMaterial *GetMaterial() { return m_pMaterial; }
+
+private:
+	IMaterial *m_pMaterial;
+	IMaterialVar *m_pBlend;
+	IMaterialVar *m_pBlend2;
+	IMaterialVar *m_pResult;
+};
+
+EXPOSE_INTERFACE( CProxyGelCoat, IMaterialProxy, "GelCoat" IMATERIAL_PROXY_INTERFACE_VERSION );
+
 
 //-----------------------------------------------------------------------------
 // Purpose: Used for turning player models yellow (jarate) 
@@ -7231,6 +7282,20 @@ static void GoopColor( int kind, int &r, int &g, int &b )
 		r = g = b = 255;
 }
 
+static void TintActiveParticles( CNewParticleEffect *pEffect, int r, int g, int b )
+{
+	if ( !pEffect )
+		return;
+	const Vector tint( r * ( 1.f / 255.f ), g * ( 1.f / 255.f ), b * ( 1.f / 255.f ) );
+	const int n = pEffect->m_nActiveParticles;
+	for ( int i = 0; i < n; ++i )
+	{
+		float *pTint = pEffect->GetFloatAttributePtrForWrite( PARTICLE_ATTRIBUTE_TINT_RGB, i );
+		if ( pTint )
+			SetVectorAttribute( pTint, tint );
+	}
+}
+
 static void GoopWrite( CNewParticleEffect *pEffect, C_BaseAnimating *pEnt, C_TFPlayer::GoopTrack_t *pTrack, float flPush )
 {
 	if ( !pEffect || !pEnt || !pTrack || !pTrack->ready )
@@ -7328,6 +7393,7 @@ void C_TFPlayer::UpdateGoop( void )
 			GoopColor( kind, r, g, b );
 			m_pGoop->SetControlPoint( 2, Vector( r, g, b ) );
 			GoopWrite( m_pGoop, this, &m_GoopBody, 6.f );
+			TintActiveParticles( m_pGoop, r, g, b );
 		}
 	}
 }
@@ -7373,41 +7439,43 @@ static int ChemDripSlot( C_TFPlayer *pPlayer )
 void C_TFPlayer::UpdateChemDrips( void )
 {
 	const int slot = IsAlive() ? ChemDripSlot( this ) : -1;
-	if ( slot == m_nChemDrip && ( slot < 0 || m_pChemDrip ) )
-		return;
-
-	if ( m_pChemDrip )
+	if ( slot != m_nChemDrip || ( slot >= 0 && !m_pChemDrip ) )
 	{
-		ParticleProp()->StopEmission( m_pChemDrip );
-		m_pChemDrip = NULL;
-	}
-	m_nChemDrip = slot;
-	if ( slot < 0 )
-		return;
+		if ( m_pChemDrip )
+		{
+			ParticleProp()->StopEmission( m_pChemDrip );
+			m_pChemDrip = NULL;
+		}
+		m_nChemDrip = slot;
+		if ( slot >= 0 )
+		{
+			// Gas passer: a blue victim drips red gas, and the other way around.
+			const bool bNitric = ( slot == CHEM_NITRIC );
+			const char *pszName = bNitric
+				? ( ( GetTeamNumber() == TF_TEAM_BLUE ) ? "gas_can_drips_red" : "gas_can_drips_blue" )
+				: "chemist_drips";
 
-	// Gas passer: a blue victim drips red gas, and the other way around.
-	const bool bNitric = ( slot == CHEM_NITRIC );
-	const char *pszName = bNitric
-		? ( ( GetTeamNumber() == TF_TEAM_BLUE ) ? "gas_can_drips_red" : "gas_can_drips_blue" )
-		: "chemist_drips";
+			m_pChemDrip = ParticleProp()->Create( pszName, PATTACH_ABSORIGIN_FOLLOW );
+			if ( !m_pChemDrip )
+			{
+				m_nChemDrip = -1;
+				return;
+			}
 
-	m_pChemDrip = ParticleProp()->Create( pszName, PATTACH_ABSORIGIN_FOLLOW );
-	if ( !m_pChemDrip )
-	{
-		m_nChemDrip = -1;
-		return;
-	}
-
-	if ( bNitric )
-	{
-		ParticleProp()->AddControlPoint( m_pChemDrip, 1, this, PATTACH_ABSORIGIN_FOLLOW );
-		return;
+			if ( bNitric )
+				ParticleProp()->AddControlPoint( m_pChemDrip, 1, this, PATTACH_ABSORIGIN_FOLLOW );
+		}
 	}
 
-	// Same control point the wrangler laser writes: RGB 0-255 on point 2.
+	if ( !m_pChemDrip || m_nChemDrip < 0 || m_nChemDrip == CHEM_NITRIC )
+		return;
+
+	// Same control point the wrangler laser writes, plus the tint the sprite
+	// actually draws. An existing effect used to keep the white it spawned with.
 	int r, g, b;
-	ChemFluidColor( slot, r, g, b );
+	ChemFluidColor( m_nChemDrip, r, g, b );
 	m_pChemDrip->SetControlPoint( 2, Vector( r, g, b ) );
+	TintActiveParticles( m_pChemDrip, r, g, b );
 }
 
 void C_TFPlayer::ClientThink()

@@ -6020,6 +6020,39 @@ void CTFGameRules::RadiusDamage( const CTakeDamageInfo &info, const Vector &vecS
 	RadiusDamage(radiusinfo);
 }
 
+static bool TF_IsSpellDamageCustom( int nCustom )
+{
+	switch ( nCustom )
+	{
+	case TF_DMG_CUSTOM_SPELL_TELEPORT:
+	case TF_DMG_CUSTOM_SPELL_SKELETON:
+	case TF_DMG_CUSTOM_SPELL_MIRV:
+	case TF_DMG_CUSTOM_SPELL_METEOR:
+	case TF_DMG_CUSTOM_SPELL_LIGHTNING:
+	case TF_DMG_CUSTOM_SPELL_FIREBALL:
+	case TF_DMG_CUSTOM_SPELL_MONOCULUS:
+	case TF_DMG_CUSTOM_SPELL_BLASTJUMP:
+	case TF_DMG_CUSTOM_SPELL_BATS:
+	case TF_DMG_CUSTOM_SPELL_TINY:
+		return true;
+	default:
+		return false;
+	}
+}
+
+static bool TF_SpellInflictorIsCrit( CBaseEntity *pInflictor )
+{
+	if ( !pInflictor )
+		return false;
+	CTFProjectile_Rocket *pRocket = dynamic_cast< CTFProjectile_Rocket * >( pInflictor );
+	if ( pRocket && pRocket->IsCritical() )
+		return true;
+	CTFGrenadePipebombProjectile *pGrenade = dynamic_cast< CTFGrenadePipebombProjectile * >( pInflictor );
+	if ( pGrenade && pGrenade->IsCritical() )
+		return true;
+	return false;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -6062,6 +6095,29 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 	if ( bitsDamage & DMG_CRITICAL )
 	{
 		info.SetCritType( CTakeDamageInfo::CRIT_FULL );
+	}
+
+	// Spell Explode builds a flat CTakeDamageInfo, so a crit boost and a crit
+	// projectile never reached this. Jarate and the banner still mini-crit
+	// anything that is not already a full crit.
+	if ( TF_IsSpellDamageCustom( info.GetDamageCustom() ) && !( bitsDamage & DMG_CRITICAL ) )
+	{
+		bool bFull = ( pTFAttacker && pTFAttacker->m_Shared.IsCritBoosted() );
+		if ( !bFull )
+			bFull = TF_SpellInflictorIsCrit( info.GetInflictor() );
+		if ( !bFull && pWeapon && pWeapon->IsCurrentAttackACrit() )
+		{
+			CBaseEntity *pInflictor = info.GetInflictor();
+			const bool bProjectile = ( dynamic_cast< CTFProjectile_Rocket * >( pInflictor ) != NULL ) || ( dynamic_cast< CTFGrenadePipebombProjectile * >( pInflictor ) != NULL );
+			if ( !bProjectile )
+				bFull = true;
+		}
+		if ( bFull )
+		{
+			bitsDamage |= DMG_CRITICAL;
+			info.AddDamageType( DMG_CRITICAL );
+			info.SetCritType( CTakeDamageInfo::CRIT_FULL );
+		}
 	}
 
 	// First figure out whether this is going to be a full forced crit for some specific reason. It's

@@ -33,6 +33,7 @@
 #include "iefx.h"
 #include "particle_parse.h"
 #include "particles_new.h"
+#include "particles/particles.h"
 #include "ragdoll.h"
 #include "vphysics/friction.h"
 #define CTFPaintMap C_TFPaintMap
@@ -993,6 +994,10 @@ void CTFPaintMap::DecalRepulsionCoats( void )
 		CBaseEntity *pEnt = want[w];
 		if ( !pEnt || !pEnt->GetModel() )
 			continue;
+		// Players keep the gel in movement and in the goop particles.
+		// A studio decal on a custom class reads as a leftover coat overlay.
+		if ( ToTFPlayer( pEnt ) )
+			continue;
 		float die = 0.f;
 		CTFPlayer *pPlayer = ToTFPlayer( pEnt );
 		if ( pPlayer && pPlayer->m_Shared.InRepulseGel() )
@@ -1109,12 +1114,12 @@ void CTFPaintMap::ProjectRepulsionDecals( void )
 			continue;
 
 		const char *pszClass = pEnt->GetClassname();
-		C_TFPlayer *pPlayer = ToTFPlayer( pEnt );
-		const bool bProp = pszClass && ( !Q_strnicmp( pszClass, "prop_physics", 12 ) || !Q_strnicmp( pszClass, "prop_dynamic", 12 ) || !Q_strnicmp( pszClass, "prop_ragdoll", 12 ) || !Q_strnicmp( pszClass, "tf_ragdoll", 10 ) );
-		if ( !pPlayer && !pEnt->IsBaseObject() && !bProp )
+		// Players keep the gel in movement. A studio decal on a custom class
+		// reads as a leftover coat overlay.
+		if ( ToTFPlayer( pEnt ) )
 			continue;
-		// C_TFPlayer::AddDecal bails on these. Don't record the skip, and don't ricochet ubers.
-		if ( pPlayer && ( pPlayer->m_Shared.IsStealthed() || pPlayer->m_Shared.InCond( TF_COND_DISGUISED ) || pPlayer->IsMiniBoss() || pPlayer->m_Shared.IsInvulnerable() ) )
+		const bool bProp = pszClass && ( !Q_strnicmp( pszClass, "prop_physics", 12 ) || !Q_strnicmp( pszClass, "prop_dynamic", 12 ) || !Q_strnicmp( pszClass, "prop_ragdoll", 12 ) || !Q_strnicmp( pszClass, "tf_ragdoll", 10 ) );
+		if ( !pEnt->IsBaseObject() && !bProp )
 			continue;
 
 		const Vector origin = pEnt->GetAbsOrigin();
@@ -1348,6 +1353,20 @@ static void PropulsionBlob_Stop( PropulsionBlob_t &rec )
 	rec.ent = NULL;
 }
 
+static void TintActiveParticles( CNewParticleEffect *pEffect, int r, int g, int b )
+{
+	if ( !pEffect )
+		return;
+	const Vector tint( r * ( 1.f / 255.f ), g * ( 1.f / 255.f ), b * ( 1.f / 255.f ) );
+	const int n = pEffect->m_nActiveParticles;
+	for ( int i = 0; i < n; ++i )
+	{
+		float *pTint = pEffect->GetFloatAttributePtrForWrite( PARTICLE_ATTRIBUTE_TINT_RGB, i );
+		if ( pTint )
+			SetVectorAttribute( pTint, tint );
+	}
+}
+
 static void UpdatePropulsionBlobs( void )
 {
 	if ( !tf_paint_enabled.GetBool() )
@@ -1415,8 +1434,10 @@ static void UpdatePropulsionBlobs( void )
 		int r, g, b;
 		TFPaint_GetColor( SPEED_POWER, r, g, b, team );
 		// CP1.x is the emitter's count scale. CP2 is the gel color, 0-255.
+		// The remap operator misses these, so the tint is written directly too.
 		pEffect->SetControlPoint( 1, Vector( scale, scale, scale ) );
 		pEffect->SetControlPoint( 2, Vector( r, g, b ) );
+		TintActiveParticles( pEffect, r, g, b );
 	}
 
 	for ( int i = s_PropulsionBlobs.Count() - 1; i >= 0; --i )
@@ -1776,6 +1797,10 @@ void CTFPaintMap::UpdateGreaseBlobs( void )
 		m_pGreaseFx[i]->SetControlPoint( 0, pos );
 		m_pGreaseFx[i]->SetSortOrigin( pos );
 		m_vecGreaseAnchor[i] = pos;
+		int r, g, b;
+		TFPaint_GetColor( gel, r, g, b, team );
+		m_pGreaseFx[i]->SetControlPoint( 2, Vector( r, g, b ) );
+		TintActiveParticles( m_pGreaseFx[i], r, g, b );
 	}
 }
 
@@ -2348,7 +2373,13 @@ void CTFPaintMap::PaintSphere( const Vector &pos, const Vector &normal, int type
 	PushStamp( stampPos, stampN, type, radius, flCoatLife, iTeam, pOwner );
 	if ( type == SIXTH_POWER )
 		AddGreaseCoat( stampPos, stampN, radius, flCoatLife, pOwner, bOnWater );
-	ReplayStamps();
+	// One splat. Replaying the whole log here is what hitches the server
+	// every time propulsion or grease drips a new puddle.
+	const int slot = ( m_nStampCursor - 1 ) % TF_PAINT_STAMP_MAX;
+	const float die = ( slot >= 0 ) ? m_flStampDie[slot] : 0.f;
+	if ( !tf_paint_no_fade.GetBool() && die > 0.f && ( m_flNextCoatExpire <= 0.f || die < m_flNextCoatExpire ) )
+		m_flNextCoatExpire = die;
+	m_Atlas.Stamp( stampPos, stampN, type, radius, iTeam );
 }
 
 void CTFPaintMap::PushStamp( const Vector &pos, const Vector &normal, int type, float radius, float flCoatLife, int iTeam, CBaseEntity *pOwner )
@@ -2397,7 +2428,7 @@ void CTFPaintMap::EraseSphere( const Vector &pos, float radius )
 	// An erase is an event. Zeroing an old slot would delete it from the log
 	// and the client would replay the gel that was supposed to be gone.
 	PushStamp( pos, vec3_origin, NO_POWER, r2, 0.f, 0 );
-	ReplayStamps();
+	m_Atlas.Erase( pos, r2 );
 }
 
 void CTFPaintMap::ReplayStamps( void )
@@ -2682,9 +2713,11 @@ void CTFPaintMap::Think( void )
 								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat(), pOwner );
 								NotePropulsionCoat( pVictim, team, gpGlobals->curtime + tf_paint_ice_time.GetFloat(), pOwner );
 							}
-							else
+							else if ( type != BOUNCE_POWER )
 								pVictim->m_Shared.AddIcePhysics( tf_paint_ice_time.GetFloat(), pOwner );
-							pVictim->m_Shared.AddWet( 10.f, pOwner );
+							// Repulsion is the bounce coat, not a wet drip.
+							if ( type != BOUNCE_POWER )
+								pVictim->m_Shared.AddWet( 10.f, pOwner );
 						}
 						PlaySplatSound( entTr.endpos );
 					}
