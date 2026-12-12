@@ -168,11 +168,17 @@ void CSteamFriendPanel::UpdateControls()
 			// If the friend is playing TF2, say so.  Other games we'll show as "Playing other game"
 			if ( gameInfo.m_gameID.AppID() == (uint32)engine->GetAppID() )
 			{
+				const char *pszTFToo = pSteamFriends->GetFriendRichPresence( m_steamID, "tftoo" );
 				const char *pszRichState = pSteamFriends->GetFriendRichPresence( m_steamID, "state" );
 				const char *pszRichMatchGroupLoc = pSteamFriends->GetFriendRichPresence( m_steamID, "matchgrouploc" );
 				const char *pszRichMap = pSteamFriends->GetFriendRichPresence( m_steamID, "currentmap" );
-				// If they have at least state, see if we can build a status from the keys
-				if ( pszRichState && pszRichState[0] &&
+				if ( pszTFToo && pszTFToo[0] )
+				{
+					pwzStatus = g_pVGuiLocalize->Find( "#TFToo_Friends_Playing" );
+					if ( !pwzStatus )
+						pwzStatus = L"Playing TFToo";
+				}
+				else if ( pszRichState && pszRichState[0] &&
 				     GetClientModeTFNormal()->BuildRichPresenceStatus( wzRichPresenceBuf, pszRichState,
 				                                                       pszRichMatchGroupLoc, pszRichMap ) )
 				{

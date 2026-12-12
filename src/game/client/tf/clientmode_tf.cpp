@@ -2107,6 +2107,9 @@ void ClientModeTFNormal::UpdateSteamRichPresence() const
 	if ( !pSteamFriends )
 		{ return; }
 
+	// Same Steam app as TF2. This key is how friends can tell the mod apart.
+	pSteamFriends->SetRichPresence( "tftoo", "1" );
+
 	bool bConnected = ( m_eConnectState == k_eConnectState_Connected );
 	bool bConnecting = ( m_eConnectState == k_eConnectState_Connecting );
 	// BConnectedToMatchServer includes the connecting state
@@ -2253,7 +2256,11 @@ void ClientModeTFNormal::UpdateSteamRichPresence() const
 	// If we're connecting or connected, the source engine called AdvertiseGame() which shows a this-server status we
 	// don't want to override -- except if we're in a match which cannot be ad-hoc joined.
 	wchar_t wzStatus[256] = { 0 };
-	if ( ( bInMatch || ( !bConnecting && !bConnected ) ) &&
+	if ( pszState && !V_strcmp( pszState, "MainMenu" ) )
+	{
+		pSteamFriends->SetRichPresence( "status", "Playing TFToo" );
+	}
+	else if ( ( bInMatch || ( !bConnecting && !bConnected ) ) &&
 	     BuildRichPresenceStatus( wzStatus, pszState, pszMatchGroupLoc, pszPrettyMap ))
 	{
 			char szStatus[256] = { 0 };
