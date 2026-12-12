@@ -739,7 +739,7 @@ static bool MercGiveConverted( CTFPlayer *pPlayer, const MercDropConvert_t &conv
 	return true;
 }
 
-static bool MercConvertDrop( CTFPlayer *pPlayer, CTFDroppedWeapon *pDrop, bool bAllowMelee )
+static bool MercConvertDrop( CTFPlayer *pPlayer, CTFDroppedWeapon *pDrop )
 {
 	if ( !pPlayer || !pDrop || pDrop->IsMarkedForDeletion() )
 		return false;
@@ -751,9 +751,8 @@ static bool MercConvertDrop( CTFPlayer *pPlayer, CTFDroppedWeapon *pDrop, bool b
 	MercDropConvert_t conv;
 	MercConvertClass( pszClass, pDrop, pDef, &conv );
 
-	if ( conv.result == MERC_EXEMPT )
-		return false;
-	if ( conv.result == MERC_MELEE && !bAllowMelee )
+	// Melee stays on the ground. Only non-melee conversions are picked up.
+	if ( conv.result != MERC_GIVE )
 		return false;
 
 	if ( !MercGiveConverted( pPlayer, conv, pDrop ) )
@@ -778,28 +777,8 @@ void Mercenary_PickupThink( CTFPlayer *pPlayer )
 			continue;
 		if ( pPlayer->WorldSpaceCenter().DistToSqr( pDrop->WorldSpaceCenter() ) > ( MERC_PICKUP_RADIUS * MERC_PICKUP_RADIUS ) )
 			continue;
-		MercConvertDrop( pPlayer, pDrop, false );
+		MercConvertDrop( pPlayer, pDrop );
 	}
-}
-
-bool Mercenary_TryManualPickup( CTFPlayer *pPlayer )
-{
-	if ( !pPlayer || !pPlayer->IsAlive() || !pPlayer->CanAttack() )
-		return false;
-
-	Vector vecForward;
-	AngleVectors( pPlayer->EyeAngles(), &vecForward );
-
-	trace_t tr;
-	UTIL_TraceLine( pPlayer->EyePosition(), pPlayer->EyePosition() + vecForward * TF_WEAPON_PICKUP_RANGE, MASK_SOLID | CONTENTS_DEBRIS, pPlayer, COLLISION_GROUP_NONE, &tr );
-
-	CTFDroppedWeapon *pDrop = dynamic_cast<CTFDroppedWeapon *>( tr.m_pEnt );
-	if ( !pDrop || pDrop->IsMarkedForDeletion() )
-		return false;
-	if ( pPlayer->EyePosition().DistToSqr( pDrop->GetAbsOrigin() ) > Square( TF_WEAPON_PICKUP_RANGE ) )
-		return false;
-
-	return MercConvertDrop( pPlayer, pDrop, true );
 }
 
 bool Mercenary_ShouldKeep( CTFWeaponBase *pWeapon )
@@ -811,22 +790,6 @@ bool Mercenary_ShouldKeep( CTFWeaponBase *pWeapon )
 		return true;
 	if ( dynamic_cast<CTFWeaponBaseGrenade *>( pWeapon ) != NULL )
 		return true;
-	return false;
-}
-
-bool Mercenary_HasArsenalMelee( CTFPlayer *pPlayer )
-{
-	if ( !pPlayer )
-		return false;
-	for ( int i = 0; i < MAX_WEAPONS; ++i )
-	{
-		CTFWeaponBase *pWeapon = dynamic_cast<CTFWeaponBase *>( pPlayer->GetWeapon( i ) );
-		if ( !pWeapon )
-			continue;
-		const char *pszClass = pWeapon->GetClassname();
-		if ( pszClass && ( FStrEq( pszClass, "tf_weapon_ff_crowbar" ) || FStrEq( pszClass, "tf_weapon_ff_knife" ) || FStrEq( pszClass, "tf_weapon_ff_spanner" ) ) )
-			return true;
-	}
 	return false;
 }
 

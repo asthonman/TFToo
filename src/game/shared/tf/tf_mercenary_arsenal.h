@@ -18,9 +18,7 @@ Activity	Mercenary_TranslateActivity( CTFPlayer *pPlayer, Activity actDesired );
 
 #ifdef GAME_DLL
 void		Mercenary_PickupThink( CTFPlayer *pPlayer );
-bool		Mercenary_TryManualPickup( CTFPlayer *pPlayer );
 bool		Mercenary_ShouldKeep( CTFWeaponBase *pWeapon );
-bool		Mercenary_HasArsenalMelee( CTFPlayer *pPlayer );
 bool		Mercenary_GivePackAmmo( CTFPlayer *pPlayer, float flRatio );
 #endif
 

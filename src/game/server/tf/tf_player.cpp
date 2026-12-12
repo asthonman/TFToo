@@ -5685,11 +5685,6 @@ void CTFPlayer::ManageRegularWeapons( TFPlayerClassData_t *pData )
  				if ( ( i == LOADOUT_POSITION_ACTION ) && IsBot() && TFGameRules() && TFGameRules()->IsMannVsMachineMode() && ( GetTeamNumber() == TF_TEAM_PVE_INVADERS ) )
  					continue;
 
-				// A cabinet refill keeps a picked-up melee. Don't also hand back the crowbar.
-				if ( i == LOADOUT_POSITION_MELEE && m_bRegenerating && !m_bRespawning
-					&& IsPlayerClass( TF_CLASS_MERCENARY ) && Mercenary_HasArsenalMelee() )
-					continue;
-
 				m_EquippedLoadoutItemIndices[i] = LOADOUT_SLOT_USE_BASE_ITEM;
 
 				// use base items in training mode
@@ -24574,8 +24569,10 @@ bool CTFPlayer::PickupWeaponFromOther( CTFDroppedWeapon *pDroppedWeapon )
 //-----------------------------------------------------------------------------
 bool CTFPlayer::TryToPickupDroppedWeapon()
 {
+	// Non-melee drops are taken by Mercenary_PickupThink. The use key must not
+	// grant the dropped weapon itself, melee included.
 	if ( IsPlayerClass( TF_CLASS_MERCENARY ) )
-		return Mercenary_TryManualPickup( this );
+		return false;
 
 	if ( !CanAttack() )
 		return false;

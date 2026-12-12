@@ -12502,6 +12502,58 @@ void CTFPlayerShared::Concussion( CBaseEntity *pGrenade, float flRadius )
 }
 
 //-----------------------------------------------------------------------------
+// Weapon_GetSlot is server-only. Walk the belt instead so the client builds.
+//-----------------------------------------------------------------------------
+static CBaseCombatWeapon *FindWeaponInSlot( CTFPlayer *pPlayer, int iSlot )
+{
+	if ( !pPlayer )
+		return NULL;
+
+	for ( int i = 0; i < pPlayer->WeaponCount(); ++i )
+	{
+		CBaseCombatWeapon *pWeapon = pPlayer->GetWeapon( i );
+		if ( pWeapon && pWeapon->GetSlot() == iSlot )
+			return pWeapon;
+	}
+	return NULL;
+}
+
+static bool ClassHasPrefix( const char *pszClass, const char *pszPrefix )
+{
+	if ( !pszClass || !pszPrefix )
+		return false;
+	while ( *pszPrefix )
+	{
+		if ( *pszClass != *pszPrefix )
+			return false;
+		++pszClass;
+		++pszPrefix;
+	}
+	return true;
+}
+
+// Stock classes keep grenades in TF_WPN_TYPE_GRENADE. The Mercenary's are bucket 4,
+// shared with his other explosives, so match the grenade entity instead.
+static CBaseCombatWeapon *FindGrenadeToThrow( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return NULL;
+
+	if ( pPlayer->IsPlayerClass( TF_CLASS_MERCENARY ) )
+	{
+		for ( int i = 0; i < pPlayer->WeaponCount(); ++i )
+		{
+			CBaseCombatWeapon *pWeapon = pPlayer->GetWeapon( i );
+			if ( pWeapon && ClassHasPrefix( pWeapon->GetClassname(), "tf_weapon_grenade_" ) )
+				return pWeapon;
+		}
+		return NULL;
+	}
+
+	return FindWeaponInSlot( pPlayer, TF_WPN_TYPE_GRENADE );
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
 void CTFPlayer::ItemPostFrame()
@@ -12511,7 +12563,7 @@ void CTFPlayer::ItemPostFrame()
 	// +grenade1 pulls the pin on the equipped grenade. Hold to cook, release to throw.
 	if ( ( m_nButtons & IN_GRENADE1 ) && !( m_afButtonLast & IN_GRENADE1 ) )
 	{
-		CBaseCombatWeapon *pGrenade = Weapon_GetSlot( TF_WPN_TYPE_GRENADE );
+		CBaseCombatWeapon *pGrenade = FindGrenadeToThrow( this );
 		if ( pGrenade && pGrenade != GetActiveWeapon() && pGrenade->HasAmmo() )
 		{
 			Weapon_Switch( pGrenade );
@@ -12603,14 +12655,19 @@ void CTFPlayer::FinishThrowGrenade( void )
 	m_hOffHandWeapon = NULL;
 
 	CBaseCombatWeapon *pActive = GetActiveWeapon();
-	if ( !pActive || pActive->GetSlot() != TF_WPN_TYPE_GRENADE )
+	if ( !pActive )
+		return;
+	const bool bGrenade = IsPlayerClass( TF_CLASS_MERCENARY )
+		? ClassHasPrefix( pActive->GetClassname(), "tf_weapon_grenade_" )
+		: ( pActive->GetSlot() == TF_WPN_TYPE_GRENADE );
+	if ( !bGrenade )
 		return;
 
 	CBaseCombatWeapon *pLast = GetLastWeapon();
 	if ( pLast && pLast != pActive && pLast->CanBeSelected() && Weapon_Switch( pLast ) )
 		return;
 
-	CBaseCombatWeapon *pPrimary = Weapon_GetSlot( TF_WPN_TYPE_PRIMARY );
+	CBaseCombatWeapon *pPrimary = FindWeaponInSlot( this, TF_WPN_TYPE_PRIMARY );
 	if ( pPrimary && pPrimary != pActive )
 		Weapon_Switch( pPrimary );
 }
