@@ -18,11 +18,8 @@
 #include "tf_weapon_smg.h"
 #include "tf_weapon_minigun.h"
 #include "tf_weapon_sniperrifle.h"
-#include "tf_weapon_raygun.h"
 #include "tf_weapon_flamethrower.h"
 #include "tf_weapon_club.h"
-#include "tf_weapon_knife.h"
-#include "tf_weapon_wrench.h"
 
 #ifdef CLIENT_DLL
 #define CTFFFRpg				C_TFFFRpg
@@ -30,22 +27,16 @@
 #define CTFFFGrenadeLauncher	C_TFFFGrenadeLauncher
 #define CTFFFShotgun			C_TFFFShotgun
 #define CTFFFSuperShotgun		C_TFFFSuperShotgun
-#define CTFFFJumpgun			C_TFFFJumpgun
 #define CTFFFNailgun			C_TFFFNailgun
-#define CTFFFSuperNailgun		C_TFFFSuperNailgun
 #define CTFFFPistol				C_TFFFPistol
 #define CTFFFRevolver			C_TFFFRevolver
-#define CTFFFTranq				C_TFFFTranq
 #define CTFFFTommygun			C_TFFFTommygun
 #define CTFFFAssaultRifle		C_TFFFAssaultRifle
 #define CTFFFAssaultCannon		C_TFFFAssaultCannon
 #define CTFFFSniperRifle		C_TFFFSniperRifle
-#define CTFFFRailgun			C_TFFFRailgun
 #define CTFFFFlameThrower		C_TFFFFlameThrower
 #define CTFFFMedkit				C_TFFFMedkit
 #define CTFFFCrowbar			C_TFFFCrowbar
-#define CTFFFKnife				C_TFFFKnife
-#define CTFFFSpanner			C_TFFFSpanner
 #endif
 
 class CTFFFRpg : public CTFRocketLauncher
@@ -97,26 +88,10 @@ protected:
 	virtual void IncrementAmmo( void );
 };
 
-class CTFFFJumpgun : public CTFScatterGun
-{
-public:
-	DECLARE_CLASS( CTFFFJumpgun, CTFScatterGun );
-	DECLARE_NETWORKCLASS();
-	DECLARE_PREDICTABLE();
-};
-
 class CTFFFNailgun : public CTFSyringeGun
 {
 public:
 	DECLARE_CLASS( CTFFFNailgun, CTFSyringeGun );
-	DECLARE_NETWORKCLASS();
-	DECLARE_PREDICTABLE();
-};
-
-class CTFFFSuperNailgun : public CTFSyringeGun
-{
-public:
-	DECLARE_CLASS( CTFFFSuperNailgun, CTFSyringeGun );
 	DECLARE_NETWORKCLASS();
 	DECLARE_PREDICTABLE();
 };
@@ -135,17 +110,6 @@ public:
 	DECLARE_CLASS( CTFFFRevolver, CTFRevolver );
 	DECLARE_NETWORKCLASS();
 	DECLARE_PREDICTABLE();
-};
-
-class CTFFFTranq : public CTFRevolver
-{
-public:
-	DECLARE_CLASS( CTFFFTranq, CTFRevolver );
-	DECLARE_NETWORKCLASS();
-	DECLARE_PREDICTABLE();
-#ifdef GAME_DLL
-	virtual void ApplyOnHitAttributes( CBaseEntity *pVictimBaseEntity, CTFPlayer *pAttacker, const CTakeDamageInfo &info );
-#endif
 };
 
 class CTFFFTommygun : public CTFSMG
@@ -182,14 +146,6 @@ public:
 	virtual void ItemPostFrame( void );
 };
 
-class CTFFFRailgun : public CTFRaygun
-{
-public:
-	DECLARE_CLASS( CTFFFRailgun, CTFRaygun );
-	DECLARE_NETWORKCLASS();
-	DECLARE_PREDICTABLE();
-};
-
 class CTFFFFlameThrower : public CTFFlameThrower
 {
 public:
@@ -212,22 +168,6 @@ class CTFFFCrowbar : public CTFClub
 {
 public:
 	DECLARE_CLASS( CTFFFCrowbar, CTFClub );
-	DECLARE_NETWORKCLASS();
-	DECLARE_PREDICTABLE();
-};
-
-class CTFFFKnife : public CTFKnife
-{
-public:
-	DECLARE_CLASS( CTFFFKnife, CTFKnife );
-	DECLARE_NETWORKCLASS();
-	DECLARE_PREDICTABLE();
-};
-
-class CTFFFSpanner : public CTFWrench
-{
-public:
-	DECLARE_CLASS( CTFFFSpanner, CTFWrench );
 	DECLARE_NETWORKCLASS();
 	DECLARE_PREDICTABLE();
 };

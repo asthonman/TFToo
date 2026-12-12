@@ -23,30 +23,27 @@ The Family Business is now a multi-class shotgun anyone capable of equipping a s
 The build PDA now has a blueprints list; with new buildings (jump pad, speed pad, repair node) you can replace some of your buildings with!
 The repair node is the dispenser slot. It does not heal players or give ammo and metal. It spends an energy pool repairing nearby buildings, then has to recharge before it can do that again. While it is standing, teammate buffs on nearby players, coated props, allied buildings, and puddles gain one second of duration per second, and never last longer than they did when they were applied. A second node repairs the same building at half rate, and a third barely helps. Valve cut it in 2010 because nests became too hard to break, and there is no leftover gameplay code for it. The rates are slower than standing there with a wrench. The placement ghost uses the dispenser blueprint, because there is no repair-node hologram.
 The Mercenary
-New class on menu page B, key 2. 150 health and 320 speed, soldier height. Stock weapons are the Super Shotgun, the pistol, and the crowbar, taken from the TF2C mercenary loadout. He uses that mod's player model, viewmodels, and the voice lines that came with it. Hold jump to bunnyhop. Air strafing carries him up to 650 hu/s, and a blast jump is not capped. The AK is a primary unlock: a 30-round burst rifle, 18 damage with no falloff past that, 27 up close, 90 in reserve. His grenade slot defaults to the frag. Pulling it out starts a 4 second fuse, like TFC. Hold attack or +grenade1 to cook it, and it blows up in your hand if you keep it. Key 5 throws it. Concussion, nail, MIRV, napalm, gas, EMP, and caltrops are unlocks in that slot. He carries 4, and ammo packs put them back. The gas grenade's cloud and the Chemist's poison gas are volumetric. They billow and hang in the air, and bullets or explosions tear holes through them.
+New class on menu page B, key 2. 150 health and 320 speed, soldier height. Stock weapons are the Super Shotgun, the pistol, and the crowbar, taken from the TF2C mercenary loadout. He uses that mod's player model, viewmodels, and the voice lines that came with it. Hold jump to bunnyhop. Air strafing carries him up to 650 hu/s, and a blast jump is not capped. His grenade slot defaults to the frag. Pulling it out starts a 4 second fuse, like TFC. Hold attack or +grenade1 to cook it, and it blows up in your hand if you keep it. Key 5 throws it. Concussion, nail, MIRV, napalm, gas, EMP, and caltrops are unlocks in that slot. He carries 4, and ammo packs put them back. The gas grenade's cloud and the Chemist's poison gas are volumetric. They billow and hang in the air, and bullets or explosions tear holes through them.
 
 He picks up dropped weapons on his own. Anything that is not a melee weapon, within a short step of him, is filtered into one Fortress Forever gun of that kind and added to a hotbar that can hold more than one weapon on the same key. A second copy of a gun he already has just fills its ammo. Melee stays on the ground. The resupply cabinet keeps the guns he has picked up and refills them. Dying does not. PDAs, the spellbook, the toolbox, the invis watch, the parachute, the grappling hook, and the boots are left on the ground. So is anything that does not match the table.
 Keys follow the HL2 deathmatch buckets: 1 is rifles, 2 is sidearms, 3 is melee, 4 is heavy weapons, 5 is explosives and grenades. Grenades no longer share one ammo pool. Each type is its own stack of 4, and an ammo pack fills those stacks.
-His flamethrower fires an incendiary cannon shot on secondary, not an airblast. The pipe launcher has to be in his hands to detonate, and he can pull it out empty while pipes are still out. The super shotgun reloads two shells at a time. The jumpgun knocks him back in the air. The sniper rifle does not charge while he is moving. The spanner repairs a building in one swing if he has the metal. Metal max is 200.
-No Fortress Forever models were in this repo, so these guns use TF2 models, or the mercenary viewmodels that were already here. The huntsman does not become a bow. The mercenary model has no bow animations, so it becomes the railgun.
+His flamethrower fires an incendiary cannon shot on secondary, not an airblast. The pipe launcher has to be in his hands to detonate, and he can pull it out empty while pipes are still out. The super shotgun reloads two shells at a time. The sniper rifle does not charge while he is moving.
+No Fortress Forever models were in this repo, so these guns use TF2 models, or the mercenary viewmodels that were already here. Bows and the other energy guns stay on the ground.
 Dropped weapon class -> what he receives:
 tf_weapon_rocketlauncher (and direct hit) , tf_weapon_particle_cannon -> tf_weapon_ff_rpg (key 5)
 tf_weapon_rocketlauncher_fireball -> tf_weapon_ff_flame (key 4)
 tf_weapon_pipebomblauncher -> tf_weapon_ff_pipe (key 5, does not stick)
 tf_weapon_grenadelauncher , tf_weapon_cannon -> tf_weapon_ff_gl (key 5)
 tf_weapon_scattergun -> tf_weapon_ff_ssg (key 1)
-tf_weapon_soda_popper , tf_weapon_pep_brawler_blaster -> tf_weapon_ff_jumpgun (key 1)
 tf_weapon_shotgun_primary , tf_weapon_shotgun_soldier , tf_weapon_shotgun_hwg , tf_weapon_shotgun_pyro , tf_weapon_shotgun_building_rescue -> tf_weapon_ff_shotgun (key 1)
 tf_weapon_syringegun_medic , tf_weapon_nailgun -> tf_weapon_ff_nailgun (key 2)
 tf_weapon_smg , tf_weapon_charged_smg , tf_weapon_typewriter -> tf_weapon_ff_tommy (key 2)
-tf_weapon_ak -> tf_weapon_ff_ar (key 1, full auto, not the burst AK)
-tf_weapon_tranq -> tf_weapon_ff_tranq (key 2, slows on hit)
+tf_weapon_ak -> tf_weapon_ff_ar (key 1, full auto)
 tf_weapon_pistol , tf_weapon_pistol_scout , tf_weapon_handgun_scout_primary , tf_weapon_handgun_scout_secondary -> tf_weapon_ff_pistol (key 2)
 tf_weapon_revolver -> tf_weapon_ff_revolver (key 2)
 tf_weapon_minigun -> tf_weapon_ff_ac (key 4)
 tf_weapon_flamethrower , tf_weapon_flamethrower_rocket , tf_weapon_flame_ball , tf_weapon_flaregun , tf_weapon_flaregun_revenge -> tf_weapon_ff_flame (key 4)
 tf_weapon_sniperrifle , tf_weapon_sniperrifle_decap , tf_weapon_sniperrifle_classic -> tf_weapon_ff_sniper (key 4)
-tf_weapon_compound_bow , tf_weapon_raygun , tf_weapon_drg_pomson , tf_weapon_laser_pointer , tf_weapon_mechanical_arm -> tf_weapon_ff_rail (key 4; the bow has no animations on this model)
 tf_weapon_medigun , tf_weapon_lunchbox , tf_weapon_lunchbox_drink , tf_weapon_buff_item , tf_weapon_moneybag , tf_weapon_protectionbag , tf_weapon_speakeasy , tf_weapon_crossbow -> tf_weapon_ff_medkit (key 2)
 tf_weapon_greasegun , tf_weapon_gluegun , tf_weapon_paintgun , tf_weapon_helper -> tf_weapon_grenade_caltrop. Count is (clip + reserve) / 200 * 4, rounded, and clamped to 1 through 4. If the gun is empty the drop is left where it is.
 tf_weapon_sapper -> tf_weapon_grenade_emp, a stack of 4

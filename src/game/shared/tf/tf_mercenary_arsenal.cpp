@@ -452,12 +452,6 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 		pOut->pszClass = "tf_weapon_ff_gl";
 		return;
 	}
-	if ( FStrEq( pszClass, "tf_weapon_soda_popper" ) || FStrEq( pszClass, "tf_weapon_pep_brawler_blaster" ) )
-	{
-		pOut->result = MERC_GIVE;
-		pOut->pszClass = "tf_weapon_ff_jumpgun";
-		return;
-	}
 	if ( FStrEq( pszClass, "tf_weapon_scattergun" ) )
 	{
 		pOut->result = MERC_GIVE;
@@ -488,12 +482,6 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 		pOut->pszClass = "tf_weapon_ff_ar";
 		return;
 	}
-	if ( FStrEq( pszClass, "tf_weapon_tranq" ) )
-	{
-		pOut->result = MERC_GIVE;
-		pOut->pszClass = "tf_weapon_ff_tranq";
-		return;
-	}
 	if ( MercClassStarts( pszClass, "tf_weapon_pistol" ) || MercClassStarts( pszClass, "tf_weapon_handgun_scout" ) )
 	{
 		pOut->result = MERC_GIVE;
@@ -522,14 +510,6 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 	{
 		pOut->result = MERC_GIVE;
 		pOut->pszClass = "tf_weapon_ff_sniper";
-		return;
-	}
-	// The mercenary model has no bow animations, so the huntsman becomes the railgun.
-	if ( FStrEq( pszClass, "tf_weapon_compound_bow" ) || FStrEq( pszClass, "tf_weapon_raygun" ) || FStrEq( pszClass, "tf_weapon_drg_pomson" )
-		|| FStrEq( pszClass, "tf_weapon_laser_pointer" ) || FStrEq( pszClass, "tf_weapon_mechanical_arm" ) )
-	{
-		pOut->result = MERC_GIVE;
-		pOut->pszClass = "tf_weapon_ff_rail";
 		return;
 	}
 	if ( FStrEq( pszClass, "tf_weapon_medigun" ) || MercClassStarts( pszClass, "tf_weapon_lunchbox" ) || FStrEq( pszClass, "tf_weapon_buff_item" )
@@ -600,11 +580,11 @@ static int MercAmmoForClass( const char *pszClass )
 {
 	if ( !pszClass )
 		return -1;
-	if ( MercClassHas( pszClass, "ff_shotgun" ) || MercClassHas( pszClass, "ff_ssg" ) || MercClassHas( pszClass, "ff_jumpgun" )
+	if ( MercClassHas( pszClass, "ff_shotgun" ) || MercClassHas( pszClass, "ff_ssg" )
 		|| MercClassHas( pszClass, "ff_pistol" ) || MercClassHas( pszClass, "ff_revolver" ) || MercClassHas( pszClass, "ff_tommy" )
 		|| MercClassHas( pszClass, "ff_ar" ) || MercClassHas( pszClass, "ff_ac" ) )
 		return TF_AMMO_FF_SHELL;
-	if ( MercClassHas( pszClass, "ff_nail" ) || MercClassHas( pszClass, "ff_sng" ) || MercClassHas( pszClass, "ff_sniper" ) || MercClassHas( pszClass, "ff_tranq" ) )
+	if ( MercClassHas( pszClass, "ff_nail" ) || MercClassHas( pszClass, "ff_sniper" ) )
 		return TF_AMMO_FF_NAIL;
 	if ( MercClassHas( pszClass, "ff_rpg" ) || MercClassHas( pszClass, "ff_pipe" ) || MercClassHas( pszClass, "ff_gl" ) )
 		return TF_AMMO_FF_ROCKET;

@@ -1,8 +1,7 @@
-// Fortress Forever Pellet Gun. The Mercenary gets this from a dropped weapon of the same kind.
-// No Fortress Forever models are in this repo, so this uses a TF2 model.
+// Mercenary pistol. Uses the old pellet gun numbers: 12 damage, 12-round clip, shell belt.
 "WeaponData"
 {
-	"printname"			"Pellet Gun"
+	"printname"			"Pistol"
 	"BuiltRightHanded"	"0"
 	"weight"			"2"
 	"WeaponType"		"secondary"

@@ -15,22 +15,16 @@ CREATE_SIMPLE_WEAPON_TABLE( TFFFPipe, tf_weapon_ff_pipe )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFGrenadeLauncher, tf_weapon_ff_gl )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFShotgun, tf_weapon_ff_shotgun )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFSuperShotgun, tf_weapon_ff_ssg )
-CREATE_SIMPLE_WEAPON_TABLE( TFFFJumpgun, tf_weapon_ff_jumpgun )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFNailgun, tf_weapon_ff_nailgun )
-CREATE_SIMPLE_WEAPON_TABLE( TFFFSuperNailgun, tf_weapon_ff_sng )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFPistol, tf_weapon_ff_pistol )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFRevolver, tf_weapon_ff_revolver )
-CREATE_SIMPLE_WEAPON_TABLE( TFFFTranq, tf_weapon_ff_tranq )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFTommygun, tf_weapon_ff_tommy )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFAssaultRifle, tf_weapon_ff_ar )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFAssaultCannon, tf_weapon_ff_ac )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFSniperRifle, tf_weapon_ff_sniper )
-CREATE_SIMPLE_WEAPON_TABLE( TFFFRailgun, tf_weapon_ff_rail )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFFlameThrower, tf_weapon_ff_flame )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFMedkit, tf_weapon_ff_medkit )
 CREATE_SIMPLE_WEAPON_TABLE( TFFFCrowbar, tf_weapon_ff_crowbar )
-CREATE_SIMPLE_WEAPON_TABLE( TFFFKnife, tf_weapon_ff_knife )
-CREATE_SIMPLE_WEAPON_TABLE( TFFFSpanner, tf_weapon_ff_spanner )
 
 void CTFFFRpg::ModifyProjectile( CBaseEntity *pProj )
 {
@@ -96,24 +90,9 @@ void CTFFFSuperShotgun::IncrementAmmo( void )
 	}
 }
 
-#ifdef GAME_DLL
-void CTFFFTranq::ApplyOnHitAttributes( CBaseEntity *pVictimBaseEntity, CTFPlayer *pAttacker, const CTakeDamageInfo &info )
-{
-	BaseClass::ApplyOnHitAttributes( pVictimBaseEntity, pAttacker, info );
-
-	CTFPlayer *pVictim = ToTFPlayer( pVictimBaseEntity );
-	if ( !pVictim || !pAttacker || !pVictim->IsAlive() )
-		return;
-	if ( pVictim->GetTeamNumber() == pAttacker->GetTeamNumber() )
-		return;
-
-	pVictim->m_Shared.StunPlayer( 2.0f, 0.5f, TF_STUN_MOVEMENT, pAttacker );
-}
-#endif
-
 void CTFFFAssaultRifle::PrimaryAttack( void )
 {
-	// Full auto. The Mercenary's own AK stays a burst rifle.
+	// Full auto. GetWeaponID stays TF_WEAPON_AK, so the no-falloff rule still applies.
 	CTFWeaponBaseGun::PrimaryAttack();
 }
 

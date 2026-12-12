@@ -163,22 +163,6 @@
 			"hidden"				"1"
 			"stored_as_integer"		"0"
 		}
-		"b17"
-		{
-			"name"					"mercenary jumpgun knockback"
-			"attribute_class"		"set_scattergun_has_knockback"
-			"description_format"	"value_is_or"
-			"hidden"				"1"
-			"stored_as_integer"		"0"
-		}
-		"b18"
-		{
-			"name"					"mercenary spanner repair"
-			"attribute_class"		"mult_repair_value"
-			"description_format"	"value_is_percentage"
-			"hidden"				"1"
-			"stored_as_integer"		"0"
-		}
 	}
 	"items"
 	{
@@ -3289,7 +3273,6 @@
 			"item_class"		"tf_weapon_shotgun_primary"
 			"item_name"			"Super Shotgun"
 			"item_type_name"	"#TF_Weapon_Shotgun"
-			"item_description"	"Groovy."
 			"item_logname"		"super_shotgun"
 			"item_iconname"	"super_shotgun"
 			"item_slot"			"primary"
@@ -3328,10 +3311,9 @@
 		"b106"
 		{
 			"name"				"b106"
-			"item_class"		"tf_weapon_pistol"
-			"item_name"			"#TF_Weapon_Pistol"
-			"item_type_name"	"#TF_Weapon_Pistol"
-			"item_description"	"Good? Bad? I'm the guy with the gun."
+			"item_class"		"tf_weapon_ff_pistol"
+			"item_name"			"Pistol"
+			"item_type_name"	"Pistol"
 			"item_logname"		"pistol"
 			"item_iconname"	"pistol"
 			"item_slot"			"secondary"
@@ -3367,7 +3349,6 @@
 			"item_class"		"tf_weapon_club"
 			"item_name"			"Crowbar"
 			"item_type_name"	"#TF_Weapon_Club"
-			"item_description"	"Finders, keepers."
 			"item_logname"		"crowbar"
 			"item_iconname"	"crowbar"
 			"item_slot"			"melee"
@@ -3404,55 +3385,12 @@
 			}
 		}
 		// Mercenary primary unlock. Burst rifle, not the stock shotgun.
-		"b108"
-		{
-			"name"				"b108"
-			"item_class"		"tf_weapon_ak"
-			"item_name"			"AK"
-			"item_type_name"	"Assault Rifle"
-			"item_description"	"Three-round burst. No damage falloff past its base range."
-			"item_logname"		"ak"
-			"item_iconname"	"smg"
-			"item_slot"			"primary"
-			"anim_slot"			"primary"
-			"item_quality"		"unique"
-			"baseitem"			"0"
-			"enabled"			"1"
-			"hidden"			"0"
-			"propername"		"0"
-			"min_ilevel"		"1"
-			"max_ilevel"		"1"
-			"show_in_armory"	"1"
-			"act_as_weapon"		"1"
-			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_ak/c_ak.mdl"
-			"image_inventory"	"backpack/weapons/w_models/w_ak_large"
-			"image_inventory_size_w"	"128"
-			"image_inventory_size_h"	"128"
-			"used_by_classes"
-			{
-				"mercenary"		"1"
-			}
-			"attributes"
-			{
-				"maxammo primary increased"
-				{
-					"attribute_class"	"mult_maxammo_primary"
-					"value"		"3.75"
-				}
-			}
-			"static_attrs"
-			{
-				"min_viewmodel_offset"	"10 0 -10"
-			}
-		}
 		"b109"
 		{
 			"name"				"b109"
 			"item_class"		"tf_weapon_grenade_normal"
 			"item_name"			"Frag Grenade"
 			"item_type_name"	"Grenade"
-			"item_description"	"Pin it, cook it, throw it. Four seconds from the pin. It will go off in your hand."
 			"item_logname"		"frag_grenade"
 			"item_iconname"	"frag_grenade"
 			"item_slot"			"utility"
@@ -3469,9 +3407,9 @@
 			"attach_to_hands"	"0"
 			"model_player"		"models/weapons/w_models/w_grenade_frag.mdl"
 			"model_world"		"models/weapons/w_models/w_grenade_frag.mdl"
-			"image_inventory"	"backpack/weapons/w_models/w_grenadelauncher"
+			"image_inventory"	"backpack/weapons/w_models/w_grenade_frag"
 			"image_inventory_size_w"	"128"
-			"image_inventory_size_h"	"82"
+			"image_inventory_size_h"	"128"
 			"used_by_classes"
 			{
 				"mercenary"		"1"
@@ -3487,7 +3425,6 @@
 			"item_class"		"tf_weapon_grenade_concussion"
 			"item_name"			"Concussion Grenade"
 			"item_type_name"	"Grenade"
-			"item_description"	"No real boom. It throws you and whoever is standing there."
 			"item_logname"		"concussion_grenade"
 			"item_iconname"	"concussion_grenade"
 			"item_slot"			"utility"
@@ -3522,7 +3459,6 @@
 			"item_class"		"tf_weapon_grenade_nail"
 			"item_name"			"Nail Grenade"
 			"item_type_name"	"Grenade"
-			"item_description"	"Hops up and sprays nails, then blows."
 			"item_logname"		"nail_grenade"
 			"item_iconname"	"nail_grenade"
 			"item_slot"			"utility"
@@ -3557,7 +3493,6 @@
 			"item_class"		"tf_weapon_grenade_mirv"
 			"item_name"			"MIRV Grenade"
 			"item_type_name"	"Grenade"
-			"item_description"	"Splits into bomblets."
 			"item_logname"		"mirv_grenade"
 			"item_iconname"	"mirv_grenade"
 			"item_slot"			"utility"
@@ -3592,7 +3527,6 @@
 			"item_class"		"tf_weapon_grenade_napalm"
 			"item_name"			"Napalm Grenade"
 			"item_type_name"	"Grenade"
-			"item_description"	"Bursts into fire."
 			"item_logname"		"napalm_grenade"
 			"item_iconname"	"napalm_grenade"
 			"item_slot"			"utility"
@@ -3627,7 +3561,6 @@
 			"item_class"		"tf_weapon_grenade_gas"
 			"item_name"			"Gas Grenade"
 			"item_type_name"	"Grenade"
-			"item_description"	"Drops a cloud of gas."
 			"item_logname"		"gas_grenade"
 			"item_iconname"	"gas_grenade"
 			"item_slot"			"utility"
@@ -3662,7 +3595,6 @@
 			"item_class"		"tf_weapon_grenade_emp"
 			"item_name"			"EMP Grenade"
 			"item_type_name"	"Grenade"
-			"item_description"	"Dumps enemy ammo and shocks buildings."
 			"item_logname"		"emp_grenade"
 			"item_iconname"	"emp_grenade"
 			"item_slot"			"utility"
@@ -3697,7 +3629,6 @@
 			"item_class"		"tf_weapon_grenade_caltrop"
 			"item_name"			"Caltrops"
 			"item_type_name"	"Grenade"
-			"item_description"	"Scatters a handful of bear traps."
 			"item_logname"		"caltrops"
 			"item_iconname"	"caltrops"
 			"item_slot"			"utility"
@@ -3905,44 +3836,6 @@
 			}
 		}
 		// Hidden give-item so the Mercenary can be handed a Jumpgun by classname.
-		"b122"
-		{
-			"name"				"tf_weapon_ff_jumpgun"
-			"item_class"		"tf_weapon_ff_jumpgun"
-			"item_name"			"Jumpgun"
-			"item_type_name"	"Jumpgun"
-			"item_logname"		"tf_weapon_ff_jumpgun"
-			"item_iconname"		"tf_weapon_ff_jumpgun"
-			"item_slot"			"primary"
-			"anim_slot"			"secondary"
-			"item_quality"		"normal"
-			"baseitem"			"0"
-			"enabled"			"1"
-			"hidden"			"1"
-			"propername"		"0"
-			"min_ilevel"		"1"
-			"max_ilevel"		"1"
-			"show_in_armory"	"0"
-			"act_as_weapon"		"1"
-			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_scattergun/c_scattergun.mdl"
-			"used_by_classes"
-			{
-				"mercenary"		"1"
-			}
-			"static_attrs"
-			{
-				"min_viewmodel_offset"	"10 0 -10"
-			}
-			"attributes"
-			{
-				"mercenary jumpgun knockback"
-				{
-					"attribute_class"	"set_scattergun_has_knockback"
-					"value"		"1"
-				}
-			}
-		}
 		// Hidden give-item so the Mercenary can be handed a Nailgun by classname.
 		"b123"
 		{
@@ -3975,43 +3868,13 @@
 			}
 		}
 		// Hidden give-item so the Mercenary can be handed a Super Nailgun by classname.
-		"b124"
-		{
-			"name"				"tf_weapon_ff_sng"
-			"item_class"		"tf_weapon_ff_sng"
-			"item_name"			"Super Nailgun"
-			"item_type_name"	"Super Nailgun"
-			"item_logname"		"tf_weapon_ff_sng"
-			"item_iconname"		"tf_weapon_ff_sng"
-			"item_slot"			"secondary"
-			"anim_slot"			"secondary"
-			"item_quality"		"normal"
-			"baseitem"			"0"
-			"enabled"			"1"
-			"hidden"			"1"
-			"propername"		"0"
-			"min_ilevel"		"1"
-			"max_ilevel"		"1"
-			"show_in_armory"	"0"
-			"act_as_weapon"		"1"
-			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_syringegun/c_syringegun.mdl"
-			"used_by_classes"
-			{
-				"mercenary"		"1"
-			}
-			"static_attrs"
-			{
-				"min_viewmodel_offset"	"10 0 -10"
-			}
-		}
-		// Hidden give-item so the Mercenary can be handed a Pellet Gun by classname.
+		// Hidden give-item so a dropped pistol becomes this gun.
 		"b125"
 		{
 			"name"				"tf_weapon_ff_pistol"
 			"item_class"		"tf_weapon_ff_pistol"
-			"item_name"			"Pellet Gun"
-			"item_type_name"	"Pellet Gun"
+			"item_name"			"Pistol"
+			"item_type_name"	"Pistol"
 			"item_logname"		"tf_weapon_ff_pistol"
 			"item_iconname"		"tf_weapon_ff_pistol"
 			"item_slot"			"secondary"
@@ -4068,36 +3931,6 @@
 			}
 		}
 		// Hidden give-item so the Mercenary can be handed a Tranquilizer by classname.
-		"b127"
-		{
-			"name"				"tf_weapon_ff_tranq"
-			"item_class"		"tf_weapon_ff_tranq"
-			"item_name"			"Tranquilizer"
-			"item_type_name"	"Tranquilizer"
-			"item_logname"		"tf_weapon_ff_tranq"
-			"item_iconname"		"tf_weapon_ff_tranq"
-			"item_slot"			"secondary"
-			"anim_slot"			"secondary"
-			"item_quality"		"normal"
-			"baseitem"			"0"
-			"enabled"			"1"
-			"hidden"			"1"
-			"propername"		"0"
-			"min_ilevel"		"1"
-			"max_ilevel"		"1"
-			"show_in_armory"	"0"
-			"act_as_weapon"		"1"
-			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_revolver/c_revolver.mdl"
-			"used_by_classes"
-			{
-				"mercenary"		"1"
-			}
-			"static_attrs"
-			{
-				"min_viewmodel_offset"	"10 0 -10"
-			}
-		}
 		// Hidden give-item so the Mercenary can be handed a Tommygun by classname.
 		"b128"
 		{
@@ -4223,36 +4056,6 @@
 			}
 		}
 		// Hidden give-item so the Mercenary can be handed a Railgun by classname.
-		"b132"
-		{
-			"name"				"tf_weapon_ff_rail"
-			"item_class"		"tf_weapon_ff_rail"
-			"item_name"			"Railgun"
-			"item_type_name"	"Railgun"
-			"item_logname"		"tf_weapon_ff_rail"
-			"item_iconname"		"tf_weapon_ff_rail"
-			"item_slot"			"primary"
-			"anim_slot"			"primary"
-			"item_quality"		"normal"
-			"baseitem"			"0"
-			"enabled"			"1"
-			"hidden"			"1"
-			"propername"		"0"
-			"min_ilevel"		"1"
-			"max_ilevel"		"1"
-			"show_in_armory"	"0"
-			"act_as_weapon"		"1"
-			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_drg_bison/c_drg_bison.mdl"
-			"used_by_classes"
-			{
-				"mercenary"		"1"
-			}
-			"static_attrs"
-			{
-				"min_viewmodel_offset"	"10 0 -10"
-			}
-		}
 		// Hidden give-item so the Mercenary can be handed a Flamethrower by classname.
 		"b133"
 		{
@@ -4356,75 +4159,7 @@
 			}
 		}
 		// Hidden give-item so the Mercenary can be handed a Knife by classname.
-		"b136"
-		{
-			"name"				"tf_weapon_ff_knife"
-			"item_class"		"tf_weapon_ff_knife"
-			"item_name"			"Knife"
-			"item_type_name"	"Knife"
-			"item_logname"		"tf_weapon_ff_knife"
-			"item_iconname"		"tf_weapon_ff_knife"
-			"item_slot"			"melee"
-			"anim_slot"			"melee"
-			"item_quality"		"normal"
-			"baseitem"			"0"
-			"enabled"			"1"
-			"hidden"			"1"
-			"propername"		"0"
-			"min_ilevel"		"1"
-			"max_ilevel"		"1"
-			"show_in_armory"	"0"
-			"act_as_weapon"		"1"
-			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_knife/c_knife.mdl"
-			"used_by_classes"
-			{
-				"mercenary"		"1"
-			}
-			"static_attrs"
-			{
-				"min_viewmodel_offset"	"10 0 -10"
-			}
-		}
 		// Hidden give-item so the Mercenary can be handed a Spanner by classname.
-		"b137"
-		{
-			"name"				"tf_weapon_ff_spanner"
-			"item_class"		"tf_weapon_ff_spanner"
-			"item_name"			"Spanner"
-			"item_type_name"	"Spanner"
-			"item_logname"		"tf_weapon_ff_spanner"
-			"item_iconname"		"tf_weapon_ff_spanner"
-			"item_slot"			"melee"
-			"anim_slot"			"melee"
-			"item_quality"		"normal"
-			"baseitem"			"0"
-			"enabled"			"1"
-			"hidden"			"1"
-			"propername"		"0"
-			"min_ilevel"		"1"
-			"max_ilevel"		"1"
-			"show_in_armory"	"0"
-			"act_as_weapon"		"1"
-			"attach_to_hands"	"1"
-			"model_player"		"models/weapons/c_models/c_wrench/c_wrench.mdl"
-			"used_by_classes"
-			{
-				"mercenary"		"1"
-			}
-			"static_attrs"
-			{
-				"min_viewmodel_offset"	"10 0 -10"
-			}
-			"attributes"
-			{
-				"mercenary spanner repair"
-				{
-					"attribute_class"	"mult_repair_value"
-					"value"		"2.5"
-				}
-			}
-		}
 		// Normal-quality alias. GiveNamedItem looks up the classname, and the unlock is named bN.
 		"b138"
 		{

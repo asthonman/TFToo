@@ -5362,8 +5362,7 @@ void CTFPlayer::GiveDefaultItems()
 	}
 
 	// Picked-up Fortress Forever guns use their own belts. A fresh spawn starts
-	// those empty. The resupply cabinet leaves them full. Metal stays, so a
-	// picked-up spanner can still repair.
+	// those empty. The resupply cabinet leaves them full.
 	if ( IsPlayerClass( TF_CLASS_MERCENARY ) && !m_bRegenerating )
 	{
 		SetAmmoCount( 0, TF_AMMO_FF_SHELL );
