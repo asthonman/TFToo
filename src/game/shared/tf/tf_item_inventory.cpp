@@ -551,6 +551,9 @@ int	CTFInventoryManager::GetAllUsableItemsForSlot( int iClass, int iSlot, CUtlVe
 		if ( bIsAccountIndex != ( pItemData->GetEquipType() == EEquipType_t::EQUIP_TYPE_ACCOUNT ) )
 			continue;
 
+		if ( pItemData->IsHidden() )
+			continue;
+
 		if ( !bIsAccountIndex && !pItemData->CanBeUsedByClass(iClass) )
 			continue;
 

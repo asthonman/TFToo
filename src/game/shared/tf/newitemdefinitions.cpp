@@ -266,6 +266,11 @@ void NewItem_AddStockItemsForSlot( int iClass, int iSlot, CUtlVector<CEconItemVi
 		if ( !pDef || !IsNewItemDefinitionIndex( pDef->GetDefinitionIndex() ) )
 			continue;
 
+		// Hidden items exist so a classname can be given. They are not a second
+		// loadout entry for the same gun.
+		if ( pDef->IsHidden() )
+			continue;
+
 		if ( NewItem_UsableSlot( pDef, iClass ) != iSlot )
 			continue;
 
