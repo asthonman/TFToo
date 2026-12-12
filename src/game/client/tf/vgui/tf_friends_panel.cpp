@@ -10,11 +10,12 @@
 #include "tf_friends_panel.h"
 #include "vgui_avatarimage.h"
 #include "vgui_controls/Menu.h"
+#include "vgui_controls/MessageBox.h"
 #include "vgui/IInput.h"
 #include "tf_partyclient.h"
 #include "tf_party.h"
 #include "ienginevgui.h"
-#include "clientmode_tf.h"
+#include "inetchannelinfo.h"
 
 using namespace vgui;
 using namespace GCSDK;
@@ -31,6 +32,82 @@ bool BSteamIDIsPlayingTF2( const CSteamID& steamID )
 		{
 			return true;
 		}
+	}
+
+	return false;
+}
+
+static bool TFToo_IsUsableIPv4( uint32 ip )
+{
+	if ( !ip )
+		return false;
+
+	uint8 a = (uint8)( ( ip >> 24 ) & 0xff );
+	uint8 b = (uint8)( ( ip >> 16 ) & 0xff );
+	// Loopback, and the 169.254.x.x address Steam Networking invents.
+	if ( a == 0 || a == 127 )
+		return false;
+	if ( a == 169 && b == 254 )
+		return false;
+	return true;
+}
+
+static bool TFToo_FormatIPv4( uint32 ip, uint16 port, char *psz, int nLen )
+{
+	if ( !TFToo_IsUsableIPv4( ip ) || !port )
+		return false;
+
+	V_snprintf( psz, nLen, "%u.%u.%u.%u:%u",
+		( ip >> 24 ) & 0xff, ( ip >> 16 ) & 0xff, ( ip >> 8 ) & 0xff, ip & 0xff, port );
+	return true;
+}
+
+static bool TFToo_AddressFromString( const char *psz, char *pszOut, int nLen )
+{
+	if ( !psz || !psz[0] )
+		return false;
+	if ( !V_strnicmp( psz, "loopback", 8 ) || !V_strnicmp( psz, "127.", 4 ) || !V_strnicmp( psz, "169.254.", 8 ) )
+		return false;
+
+	int a, b, c, d, port;
+	if ( sscanf( psz, "%d.%d.%d.%d:%d", &a, &b, &c, &d, &port ) != 5 )
+		return false;
+	if ( a < 1 || a > 255 || b < 0 || b > 255 || c < 0 || c > 255 || d < 0 || d > 255 )
+		return false;
+	if ( port <= 0 || port > 65535 )
+		return false;
+
+	V_snprintf( pszOut, nLen, "%d.%d.%d.%d:%d", a, b, c, d, port );
+	return true;
+}
+
+static bool TFToo_LocalConnectString( char *pszOut, int nLen )
+{
+	if ( !engine->IsInGame() || !steamapicontext || !steamapicontext->SteamFriends() || !steamapicontext->SteamUser() )
+		return false;
+
+	FriendGameInfo_t info;
+	char szAddr[64];
+	if ( steamapicontext->SteamFriends()->GetFriendGamePlayed( steamapicontext->SteamUser()->GetSteamID(), &info )
+		&& TFToo_FormatIPv4( info.m_unGameIP, info.m_usGamePort, szAddr, sizeof( szAddr ) ) )
+	{
+		V_snprintf( pszOut, nLen, "+connect %s", szAddr );
+		return true;
+	}
+
+	const char *pszConnect = steamapicontext->SteamFriends()->GetFriendRichPresence(
+		steamapicontext->SteamUser()->GetSteamID(), "connect" );
+	if ( TFToo_AddressFromString( StringAfterPrefix( pszConnect, "+connect " ), szAddr, sizeof( szAddr ) ) )
+	{
+		V_snprintf( pszOut, nLen, "+connect %s", szAddr );
+		return true;
+	}
+
+	INetChannelInfo *pChan = engine->GetNetChannelInfo();
+	if ( pChan && TFToo_AddressFromString( pChan->GetAddress(), szAddr, sizeof( szAddr ) ) )
+	{
+		V_snprintf( pszOut, nLen, "+connect %s", szAddr );
+		return true;
 	}
 
 	return false;
@@ -88,16 +165,10 @@ void CSteamFriendPanel::OnCommand( const char *command )
 		{
 			if ( gameInfo.m_gameID.AppID() == (uint32)engine->GetAppID() )
 			{
-				bool bTheyAreInACommunityServer = false;
-				if ( bTheyAreInACommunityServer )
+				char szAddress[64];
+				if ( TFToo_FormatIPv4( gameInfo.m_unGameIP, gameInfo.m_usGamePort, szAddress, sizeof( szAddress ) ) )
 				{
-					contextMenuBuilder.AddMenuItem( "#TF_Friends_JoinServer", new KeyValues( "Context_JoinServer" ), "server" );
-				}
-
-				// You can join someone if you're not in a party, or in a party of just you
-				if ( GTFPartyClient()->BCanRequestToJoinPlayer( m_steamID ) && GTFPartyClient()->GetNumPartyMembers() == 1 )
-				{
-					contextMenuBuilder.AddMenuItem( "#TF_Friends_JoinParty", new KeyValues( "Context_JoinParty" ), "party" );
+					contextMenuBuilder.AddMenuItem( "#TFToo_Friends_JoinGame", new KeyValues( "Context_JoinGame" ), "server" );
 				}
 			}
 		}
@@ -105,11 +176,8 @@ void CSteamFriendPanel::OnCommand( const char *command )
 		EPersonaState eState = steamapicontext->SteamFriends()->GetFriendPersonaState( m_steamID );
 		if ( eState != k_EPersonaStateOffline )
 		{
-			// You can always invite your online friends
-			if ( GTFPartyClient()->BCanInvitePlayer( m_steamID ) )
-			{
-				contextMenuBuilder.AddMenuItem( "#TF_Friends_InviteParty", new KeyValues( "Context_InviteParty" ), "party" );
-			}
+			// Valve's party invite talks to the matchmaking coordinator, which this mod does not use.
+			contextMenuBuilder.AddMenuItem( "#TFToo_Friends_InviteGame", new KeyValues( "Context_InviteGame" ), "server" );
 			contextMenuBuilder.AddMenuItem( "#TF_Friends_SendMessage", new KeyValues( "Context_SendMessage" ), "chat" );
 		}
 
@@ -139,6 +207,47 @@ void CSteamFriendPanel::DoInviteToParty()
 	GTFPartyClient()->BInvitePlayerToParty( m_steamID, false );
 }
 
+void CSteamFriendPanel::DoInviteToGame()
+{
+	char szConnect[128];
+	if ( !TFToo_LocalConnectString( szConnect, sizeof( szConnect ) ) )
+	{
+		MessageBox *pBox = new MessageBox( "#TFToo_Friends_InviteGame", "#TFToo_Friends_InviteNeedServer" );
+		pBox->DoModal();
+		return;
+	}
+
+	if ( steamapicontext && steamapicontext->SteamFriends() )
+	{
+		steamapicontext->SteamFriends()->InviteUserToGame( m_steamID, szConnect );
+	}
+}
+
+void CSteamFriendPanel::DoJoinGame()
+{
+	if ( !steamapicontext || !steamapicontext->SteamFriends() )
+		return;
+
+	char szAddr[64];
+	FriendGameInfo_t info;
+	bool bHaveAddress = false;
+	if ( steamapicontext->SteamFriends()->GetFriendGamePlayed( m_steamID, &info ) )
+	{
+		bHaveAddress = TFToo_FormatIPv4( info.m_unGameIP, info.m_usGamePort, szAddr, sizeof( szAddr ) );
+	}
+	if ( !bHaveAddress )
+	{
+		const char *pszConnect = steamapicontext->SteamFriends()->GetFriendRichPresence( m_steamID, "connect" );
+		bHaveAddress = TFToo_AddressFromString( StringAfterPrefix( pszConnect, "+connect " ), szAddr, sizeof( szAddr ) );
+	}
+	if ( !bHaveAddress )
+		return;
+
+	char szCmd[96];
+	V_snprintf( szCmd, sizeof( szCmd ), "connect %s", szAddr );
+	engine->ClientCmd_Unrestricted( szCmd );
+}
+
 void CSteamFriendPanel::DoSendMessage()
 {
 	steamapicontext->SteamFriends()->ActivateGameOverlayToUser( "chat", m_steamID );
@@ -151,7 +260,6 @@ void CSteamFriendPanel::UpdateControls()
 	const Color& colorOther = vgui::scheme()->GetIScheme( GetScheme() )->GetColor( "QuestMap_InactiveGrey", Color( 255, 255, 255, 255 ) );
 
 	CUtlString strName = "...";
-	wchar_t wzRichPresenceBuf[256] = { 0 };
 	wchar_t *pwzStatus = nullptr;
 
 
@@ -168,27 +276,11 @@ void CSteamFriendPanel::UpdateControls()
 			// If the friend is playing TF2, say so.  Other games we'll show as "Playing other game"
 			if ( gameInfo.m_gameID.AppID() == (uint32)engine->GetAppID() )
 			{
-				const char *pszTFToo = pSteamFriends->GetFriendRichPresence( m_steamID, "tftoo" );
-				const char *pszRichState = pSteamFriends->GetFriendRichPresence( m_steamID, "state" );
-				const char *pszRichMatchGroupLoc = pSteamFriends->GetFriendRichPresence( m_steamID, "matchgrouploc" );
-				const char *pszRichMap = pSteamFriends->GetFriendRichPresence( m_steamID, "currentmap" );
-				if ( pszTFToo && pszTFToo[0] )
-				{
-					pwzStatus = g_pVGuiLocalize->Find( "#TFToo_Friends_Playing" );
-					if ( !pwzStatus )
-						pwzStatus = L"Playing TFToo";
-				}
-				else if ( pszRichState && pszRichState[0] &&
-				     GetClientModeTFNormal()->BuildRichPresenceStatus( wzRichPresenceBuf, pszRichState,
-				                                                       pszRichMatchGroupLoc, pszRichMap ) )
-				{
-					pwzStatus = wzRichPresenceBuf;
-				}
-				else
-				{
-					// Show generic
-					pwzStatus = g_pVGuiLocalize->Find( "#TF_Friends_PlayingTF2" );
-				}
+				// Same Steam app as this mod. Do not call that "Playing TF2".
+				pSteamFriends->RequestFriendRichPresence( m_steamID );
+				pwzStatus = g_pVGuiLocalize->Find( "#TFToo_Friends_Playing" );
+				if ( !pwzStatus )
+					pwzStatus = L"Playing TFToo";
 				m_pStatusLabel->SetFgColor( colorInTF2 );
 				m_pInteractButton->SetVisible( true );
 			}
