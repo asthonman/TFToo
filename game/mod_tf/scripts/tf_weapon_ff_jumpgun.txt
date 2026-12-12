@@ -26,9 +26,9 @@
 	"clip_size"			"2"
 	"default_clip"		"2"
 
-	"bucket"			"2"
+	"bucket"			"0"
 	"bucket_position"	"3"
-	"MercSlot"			"2"
+	"MercSlot"			"0"
 	"MercPos"			"3"
 	"MercHold"			"SUPERSHOTGUN"
 	"autoswitchto"		"0"

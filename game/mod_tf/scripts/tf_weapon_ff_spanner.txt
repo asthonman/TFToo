@@ -26,9 +26,9 @@
 	"clip_size"			"-1"
 	"default_clip"		"-1"
 
-	"bucket"			"0"
+	"bucket"			"2"
 	"bucket_position"	"0"
-	"MercSlot"			"0"
+	"MercSlot"			"2"
 	"MercPos"			"0"
 	"MercHold"			"CROWBAR"
 	"autoswitchto"		"1"

@@ -47,7 +47,7 @@
 		"reload"		"Weapon_SMG.WorldReload"
 		"empty"			"Weapon_SMG.ClipEmpty"
 	}
-	"MercSlot"			"2"
+	"MercSlot"			"0"
 	"MercPos"			"5"
 	"MercHold"			"ASSAULT_RIFLE"
 }

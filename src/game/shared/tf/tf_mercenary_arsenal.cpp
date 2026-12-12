@@ -60,7 +60,7 @@ int Mercenary_DefaultSlot( const CTFWeaponBase *pWeapon )
 	case TF_WEAPON_PEP_BRAWLER_BLASTER:
 	case TF_WEAPON_SENTRY_REVENGE:
 	case TF_WEAPON_AK:
-		return 2;
+		return 0;
 
 	case TF_WEAPON_MINIGUN:
 	case TF_WEAPON_FLAMETHROWER:
@@ -107,7 +107,7 @@ int Mercenary_DefaultSlot( const CTFWeaponBase *pWeapon )
 
 	int iType = pWeapon->GetTFWpnData().m_iWeaponType;
 	if ( iType == TF_WPN_TYPE_MELEE || iType == TF_WPN_TYPE_MELEE_ALLCLASS )
-		return 0;
+		return 2;
 	if ( iType == TF_WPN_TYPE_GRENADE )
 		return 4;
 
@@ -656,7 +656,7 @@ static void MercStripMelee( CTFPlayer *pPlayer )
 	for ( int i = 0; i < MAX_WEAPONS; ++i )
 	{
 		CTFWeaponBase *pWeapon = dynamic_cast<CTFWeaponBase *>( pPlayer->GetWeapon( i ) );
-		if ( !pWeapon || pWeapon->GetSlot() != 0 )
+		if ( !pWeapon || pWeapon->GetSlot() != 2 )
 			continue;
 		if ( pPlayer->GetActiveWeapon() == pWeapon )
 			pPlayer->SwitchToNextBestWeapon( pWeapon );
