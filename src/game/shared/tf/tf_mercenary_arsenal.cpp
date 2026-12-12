@@ -452,7 +452,7 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 		pOut->pszClass = "tf_weapon_ff_gl";
 		return;
 	}
-	if ( FStrEq( pszClass, "tf_weapon_scattergun" ) )
+	if ( FStrEq( pszClass, "tf_weapon_scattergun" ) || FStrEq( pszClass, "tf_weapon_soda_popper" ) || FStrEq( pszClass, "tf_weapon_pep_brawler_blaster" ) )
 	{
 		pOut->result = MERC_GIVE;
 		pOut->pszClass = "tf_weapon_ff_ssg";
@@ -470,10 +470,10 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 		pOut->pszClass = "tf_weapon_ff_nailgun";
 		return;
 	}
-	if ( MercClassHas( pszClass, "smg" ) || FStrEq( pszClass, "tf_weapon_typewriter" ) )
+	if ( MercClassHas( pszClass, "smg" ) || FStrEq( pszClass, "tf_weapon_typewriter" ) || FStrEq( pszClass, "tf_weapon_ff_tommy" ) )
 	{
 		pOut->result = MERC_GIVE;
-		pOut->pszClass = "tf_weapon_ff_tommy";
+		pOut->pszClass = "tf_weapon_ff_ar";
 		return;
 	}
 	if ( FStrEq( pszClass, "tf_weapon_ak" ) )
@@ -510,6 +510,13 @@ static void MercConvertClass( const char *pszClass, CTFDroppedWeapon *pDrop, con
 	{
 		pOut->result = MERC_GIVE;
 		pOut->pszClass = "tf_weapon_ff_sniper";
+		return;
+	}
+	if ( FStrEq( pszClass, "tf_weapon_compound_bow" ) || FStrEq( pszClass, "tf_weapon_raygun" ) || FStrEq( pszClass, "tf_weapon_drg_pomson" )
+		|| FStrEq( pszClass, "tf_weapon_laser_pointer" ) || FStrEq( pszClass, "tf_weapon_mechanical_arm" ) )
+	{
+		pOut->result = MERC_GIVE;
+		pOut->pszClass = "tf_weapon_ff_rail";
 		return;
 	}
 	if ( FStrEq( pszClass, "tf_weapon_medigun" ) || MercClassStarts( pszClass, "tf_weapon_lunchbox" ) || FStrEq( pszClass, "tf_weapon_buff_item" )

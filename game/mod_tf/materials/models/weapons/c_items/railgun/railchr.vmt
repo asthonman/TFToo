@@ -1,0 +1,7 @@
+"VertexLitGeneric"
+{
+	"$baseTexture" "models/weapons/c_items/railgun/railchr"
+	"$envmap" "models/weapons/c_items/railgun/railchr"
+	"$envmapsphere" 1
+	"$envmapmode" 1
+}

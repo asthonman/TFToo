@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$baseTexture" "models/weapons/c_items/railgun/rg_barrel_chrome"
+	"$envmap" "models/weapons/c_items/railgun/rg_barrel_chrome"
+	"$envmapsphere"	1
+	"$envmapmode" 1
+
+	// requred to see specular on dx6+7 at all
+	"$multipass" 1
+}

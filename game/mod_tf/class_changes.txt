@@ -28,22 +28,23 @@ New class on menu page B, key 2. 150 health and 320 speed, soldier height. Stock
 He picks up dropped weapons on his own. Anything that is not a melee weapon, within a short step of him, is filtered into one Fortress Forever gun of that kind and added to a hotbar that can hold more than one weapon on the same key. A second copy of a gun he already has just fills its ammo. Melee stays on the ground. The resupply cabinet keeps the guns he has picked up and refills them. Dying does not. PDAs, the spellbook, the toolbox, the invis watch, the parachute, the grappling hook, and the boots are left on the ground. So is anything that does not match the table.
 Keys follow the HL2 deathmatch buckets: 1 is rifles, 2 is sidearms, 3 is melee, 4 is heavy weapons, 5 is explosives and grenades. Grenades no longer share one ammo pool. Each type is its own stack of 4, and an ammo pack fills those stacks.
 His flamethrower fires an incendiary cannon shot on secondary, not an airblast. The pipe launcher has to be in his hands to detonate, and he can pull it out empty while pipes are still out. The super shotgun reloads two shells at a time. The sniper rifle does not charge while he is moving.
-No Fortress Forever models were in this repo, so these guns use TF2 models, or the mercenary viewmodels that were already here. Bows and the other energy guns stay on the ground.
+No Fortress Forever models were in this repo, so these guns use TF2 models, or the mercenary viewmodels that were already here. The railgun uses a TFC coilgun model.
 Dropped weapon class -> what he receives:
 tf_weapon_rocketlauncher (and direct hit) , tf_weapon_particle_cannon -> tf_weapon_ff_rpg (key 5)
 tf_weapon_rocketlauncher_fireball -> tf_weapon_ff_flame (key 4)
 tf_weapon_pipebomblauncher -> tf_weapon_ff_pipe (key 5, does not stick)
 tf_weapon_grenadelauncher , tf_weapon_cannon -> tf_weapon_ff_gl (key 5)
-tf_weapon_scattergun -> tf_weapon_ff_ssg (key 1)
+tf_weapon_scattergun , tf_weapon_soda_popper , tf_weapon_pep_brawler_blaster -> tf_weapon_ff_ssg (key 1)
 tf_weapon_shotgun_primary , tf_weapon_shotgun_soldier , tf_weapon_shotgun_hwg , tf_weapon_shotgun_pyro , tf_weapon_shotgun_building_rescue -> tf_weapon_ff_shotgun (key 1)
 tf_weapon_syringegun_medic , tf_weapon_nailgun -> tf_weapon_ff_nailgun (key 2)
-tf_weapon_smg , tf_weapon_charged_smg , tf_weapon_typewriter -> tf_weapon_ff_tommy (key 2)
+tf_weapon_smg , tf_weapon_charged_smg , tf_weapon_typewriter , tf_weapon_ff_tommy -> tf_weapon_ff_ar (key 1)
 tf_weapon_ak -> tf_weapon_ff_ar (key 1, full auto)
 tf_weapon_pistol , tf_weapon_pistol_scout , tf_weapon_handgun_scout_primary , tf_weapon_handgun_scout_secondary -> tf_weapon_ff_pistol (key 2)
 tf_weapon_revolver -> tf_weapon_ff_revolver (key 2)
 tf_weapon_minigun -> tf_weapon_ff_ac (key 4)
 tf_weapon_flamethrower , tf_weapon_flamethrower_rocket , tf_weapon_flame_ball , tf_weapon_flaregun , tf_weapon_flaregun_revenge -> tf_weapon_ff_flame (key 4)
 tf_weapon_sniperrifle , tf_weapon_sniperrifle_decap , tf_weapon_sniperrifle_classic -> tf_weapon_ff_sniper (key 4)
+tf_weapon_compound_bow , tf_weapon_raygun , tf_weapon_drg_pomson , tf_weapon_laser_pointer , tf_weapon_mechanical_arm -> tf_weapon_ff_rail (key 4)
 tf_weapon_medigun , tf_weapon_lunchbox , tf_weapon_lunchbox_drink , tf_weapon_buff_item , tf_weapon_moneybag , tf_weapon_protectionbag , tf_weapon_speakeasy , tf_weapon_crossbow -> tf_weapon_ff_medkit (key 2)
 tf_weapon_greasegun , tf_weapon_gluegun , tf_weapon_paintgun , tf_weapon_helper -> tf_weapon_grenade_caltrop. Count is (clip + reserve) / 200 * 4, rounded, and clamped to 1 through 4. If the gun is empty the drop is left where it is.
 tf_weapon_sapper -> tf_weapon_grenade_emp, a stack of 4

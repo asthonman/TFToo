@@ -4056,6 +4056,37 @@
 			}
 		}
 		// Hidden give-item so the Mercenary can be handed a Railgun by classname.
+		"b132"
+		{
+			"name"				"tf_weapon_ff_rail"
+			"item_class"		"tf_weapon_ff_rail"
+			"item_name"			"Railgun"
+			"item_type_name"	"Railgun"
+			"item_logname"		"tf_weapon_ff_rail"
+			"item_iconname"		"tf_weapon_ff_rail"
+			"item_slot"			"primary"
+			"anim_slot"			"primary"
+			"item_quality"		"normal"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"1"
+			"propername"		"0"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"0"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"model_player"		"models/weapons/w_models/w_coilgun.mdl"
+			"model_world"		"models/weapons/w_models/w_coilgun.mdl"
+			"used_by_classes"
+			{
+				"mercenary"		"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -10"
+			}
+		}
 		// Hidden give-item so the Mercenary can be handed a Flamethrower by classname.
 		"b133"
 		{

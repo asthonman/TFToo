@@ -1,0 +1,50 @@
+// Mercenary railgun. View and world models are the TFC coilgun port, under their own names.
+"WeaponData"
+{
+	"printname"			"Railgun"
+	"BuiltRightHanded"	"0"
+	"weight"			"2"
+	"WeaponType"		"primary"
+	"MeleeWeapon"		"0"
+
+	"Damage"			"20"
+	"Range"				"8192"
+	"BulletsPerShot"	"1"
+	"Spread"			"0.0"
+	"PunchAngle"		"0"
+	"TimeFireDelay"		"0.1"
+	"TimeReload"		"1.0"
+	"TimeIdle"			"5.0"
+	"TimeIdleEmpty"		"0.25"
+	"AmmoPerShot"		"1"
+	"UseRapidFireCrits"	"0"
+	"SmackDelay"		"0.2"
+
+	"primary_ammo"		"None"
+	"secondary_ammo"	"None"
+	"clip_size"			"-1"
+	"default_clip"		"-1"
+
+	"bucket"			"3"
+	"bucket_position"	"2"
+	"MercSlot"			"3"
+	"MercPos"			"2"
+	"MercHold"			"RAILGUN"
+	"autoswitchto"		"0"
+
+	"HasTeamSkins_Viewmodel"	"0"
+	"HasTeamSkins_Worldmodel"	"0"
+
+	"viewmodel"			"models/weapons/v_models/v_coilgun.mdl"
+	"playermodel"		"models/weapons/w_models/w_coilgun.mdl"
+	"anim_prefix"		"primary"
+
+	"ProjectileType"	"projectile_energy_ball"
+	"SoundData"
+	{
+		"single_shot"	"Weapon_RighteousBison.Single"
+		"burst"			"Weapon_RighteousBison.Single"
+		"reload"		"Weapon_Shotgun.WorldReload"
+		"empty"			"Weapon_Pistol.ClipEmpty"
+	}
+}

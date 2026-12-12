@@ -18,6 +18,7 @@
 #include "tf_weapon_smg.h"
 #include "tf_weapon_minigun.h"
 #include "tf_weapon_sniperrifle.h"
+#include "tf_weapon_raygun.h"
 #include "tf_weapon_flamethrower.h"
 #include "tf_weapon_club.h"
 
@@ -34,6 +35,7 @@
 #define CTFFFAssaultRifle		C_TFFFAssaultRifle
 #define CTFFFAssaultCannon		C_TFFFAssaultCannon
 #define CTFFFSniperRifle		C_TFFFSniperRifle
+#define CTFFFRailgun			C_TFFFRailgun
 #define CTFFFFlameThrower		C_TFFFFlameThrower
 #define CTFFFMedkit				C_TFFFMedkit
 #define CTFFFCrowbar			C_TFFFCrowbar
@@ -144,6 +146,14 @@ public:
 	DECLARE_NETWORKCLASS();
 	DECLARE_PREDICTABLE();
 	virtual void ItemPostFrame( void );
+};
+
+class CTFFFRailgun : public CTFRaygun
+{
+public:
+	DECLARE_CLASS( CTFFFRailgun, CTFRaygun );
+	DECLARE_NETWORKCLASS();
+	DECLARE_PREDICTABLE();
 };
 
 class CTFFFFlameThrower : public CTFFlameThrower
