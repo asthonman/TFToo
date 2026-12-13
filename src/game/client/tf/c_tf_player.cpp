@@ -11451,6 +11451,7 @@ static void cc_tf_player_lastdisguise( const CCommand &args )
 		if ( WitchUsingDeck( pPlayer ) )
 		{
 			const bool bCooling = pPlayer->m_Shared.GetDeckCard() == DECK_NONE
+				|| pPlayer->m_Shared.GetDeckCard() == DECK_LUCKY
 				|| pPlayer->m_Shared.GetDeckReady() > gpGlobals->curtime;
 			const float flCost = (float)GetDeckShuffleCost( pPlayer );
 			if ( bCooling || pPlayer->m_Shared.IsWitchManaExhausted() || pPlayer->m_Shared.GetSpyCloakMeter() < flCost )

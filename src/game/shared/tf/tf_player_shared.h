@@ -446,9 +446,9 @@ public:
 	bool HealerIsDispenser( int index );
 	int		GetNumHealers( void ) { return m_nNumHealers; }
 
-	void	Burn( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBurningTime = -1.0f );
-	void	SelfBurn( float flBurningTime );		// Boss Burn
-	void    MakeBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBleedingTime, int nBleedDmg = TF_BLEEDING_DMG, bool bPermanentBleeding = false, int nDmgType = TF_DMG_CUSTOM_BLEEDING );
+	void	Burn( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBurningTime = -1.0f, bool bCrit = false );
+	void	SelfBurn( float flBurningTime, bool bCrit = false );		// Boss Burn
+	void    MakeBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBleedingTime, int nBleedDmg = TF_BLEEDING_DMG, bool bPermanentBleeding = false, int nDmgType = TF_DMG_CUSTOM_BLEEDING, bool bCrit = false );
 #ifdef GAME_DLL
 	void	StopBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon );
 #endif // GAME_DLL
@@ -529,6 +529,13 @@ public:
 	// 0 unless a deck cast is in progress. Already includes Lucky and L'Etranger.
 	float	GetDeckScaleOverride( void ) const	{ return m_flDeckScaleOverride; }
 	void	SetDeckScaleOverride( float flScale ) { m_flDeckScaleOverride = flScale; }
+	int		GetDeckCharges( void ) const	{ return m_nDeckCharges; }
+	void	SetDeckCharges( int nCharges )	{ m_nDeckCharges = nCharges; }
+	// 0, or 3 while a lucky wide buff is cast.
+	float	GetDeckRadiusScale( void ) const	{ return m_flDeckRadiusScale; }
+	void	SetDeckRadiusScale( float flScale ) { m_flDeckRadiusScale = flScale; }
+	bool	IsDeckForceCrit( void ) const	{ return m_bDeckForceCrit; }
+	void	SetDeckForceCrit( bool bCrit )	{ m_bDeckForceCrit = bCrit; }
 #ifdef GAME_DLL
 	bool	DeckNeedsDeal( void ) const		{ return m_bDeckNeedsDeal; }
 	void	SetDeckNeedsDeal( bool bNeed )	{ m_bDeckNeedsDeal = bNeed; }
@@ -1162,6 +1169,7 @@ private:
 	CHandle<CTFWeaponBase>	m_hBurnWeapon;
 	float					m_flFlameBurnTime;
 	float					m_flAfterburnDuration;
+	bool					m_bBurnCrit;
 
 	// Bleeding
 	struct bleed_struct_t
@@ -1173,6 +1181,7 @@ private:
 		int						nBleedDmg;
 		bool					bPermanentBleeding;
 		int						nDmgType;
+		bool					bCrit;
 	};
 	CUtlVector <bleed_struct_t> m_PlayerBleeds;
 #endif // GAME_DLL
@@ -1230,8 +1239,11 @@ private:
 	CNetworkVar( int, m_nDeckRoll );
 	CNetworkVar( bool, m_bDeckLucky );
 	CNetworkVar( float, m_flDeckReady );
+	CNetworkVar( int, m_nDeckCharges );
 	// Not networked. Armed only for the duration of one deck cast.
 	float m_flDeckScaleOverride;
+	float m_flDeckRadiusScale;
+	bool m_bDeckForceCrit;
 #ifdef GAME_DLL
 	bool m_bDeckNeedsDeal;
 #endif

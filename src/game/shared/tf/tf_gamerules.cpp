@@ -6102,7 +6102,7 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 	// anything that is not already a full crit.
 	if ( TF_IsSpellDamageCustom( info.GetDamageCustom() ) && !( bitsDamage & DMG_CRITICAL ) )
 	{
-		bool bFull = ( pTFAttacker && pTFAttacker->m_Shared.IsCritBoosted() );
+		bool bFull = ( pTFAttacker && ( pTFAttacker->m_Shared.IsCritBoosted() || pTFAttacker->m_Shared.IsDeckForceCrit() ) );
 		if ( !bFull )
 			bFull = TF_SpellInflictorIsCrit( info.GetInflictor() );
 		if ( !bFull && pWeapon && pWeapon->IsCurrentAttackACrit() )

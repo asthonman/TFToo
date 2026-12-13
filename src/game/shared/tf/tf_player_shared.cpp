@@ -424,6 +424,7 @@ BEGIN_RECV_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	RecvPropInt( RECVINFO( m_nDeckRoll ) ),
 	RecvPropBool( RECVINFO( m_bDeckLucky ) ),
 	RecvPropTime( RECVINFO( m_flDeckReady ) ),
+	RecvPropInt( RECVINFO( m_nDeckCharges ) ),
 	RecvPropInt( RECVINFO( m_nChemPacked ) ),
 	RecvPropFloat( RECVINFO( m_flChemBrewDone ) ),
 	RecvPropBool( RECVINFO( m_bChemJetting ) ),
@@ -644,6 +645,7 @@ BEGIN_SEND_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	SendPropInt( SENDINFO( m_nDeckRoll ), 6, SPROP_UNSIGNED ),
 	SendPropBool( SENDINFO( m_bDeckLucky ) ),
 	SendPropTime( SENDINFO( m_flDeckReady ) ),
+	SendPropInt( SENDINFO( m_nDeckCharges ), 4, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_nChemPacked ), 21, SPROP_UNSIGNED ),
 	SendPropFloat( SENDINFO( m_flChemBrewDone ) ),
 	SendPropBool( SENDINFO( m_bChemJetting ) ),
@@ -920,9 +922,13 @@ CTFPlayerShared::CTFPlayerShared()
 	m_nDeckRoll = 0;
 	m_bDeckLucky = false;
 	m_flDeckReady = 0.f;
+	m_nDeckCharges = 0;
 	m_flDeckScaleOverride = 0.f;
+	m_flDeckRadiusScale = 0.f;
+	m_bDeckForceCrit = false;
 #ifdef GAME_DLL
 	m_bDeckNeedsDeal = true;
+	m_bBurnCrit = false;
 #endif
 	m_nChemPacked = ChemPack_SetBrew( 0, CHEM_BREW_NONE );
 	m_flChemBrewDone = 0.f;
@@ -3505,7 +3511,7 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 					}
 				}
 	
-				CTakeDamageInfo info( m_hBurnAttacker, m_hBurnAttacker, m_hBurnWeapon, flBurnDamage, DMG_BURN | DMG_PREVENT_PHYSICS_FORCE, nKillType );
+				CTakeDamageInfo info( m_hBurnAttacker, m_hBurnAttacker, m_hBurnWeapon, flBurnDamage, DMG_BURN | DMG_PREVENT_PHYSICS_FORCE | ( m_bBurnCrit ? DMG_CRITICAL : 0 ), nKillType );
 				m_pOuter->TakeDamage( info );
 
 				// Give health to attacker if they are carrying the Vampire Powerup.
@@ -3621,7 +3627,10 @@ void CTFPlayerShared::ConditionGameRulesThink( void )
 			{
 				bleed.flBleedingTime = gpGlobals->curtime + TF_BLEEDING_FREQUENCY;
 
-				CTakeDamageInfo info( bleed.hBleedingAttacker, bleed.hBleedingAttacker, bleed.hBleedingWeapon, bleed.nBleedDmg, DMG_SLASH, bleed.nDmgType );
+				int nBits = DMG_SLASH;
+				if ( bleed.bCrit )
+					nBits |= DMG_CRITICAL;
+				CTakeDamageInfo info( bleed.hBleedingAttacker, bleed.hBleedingAttacker, bleed.hBleedingWeapon, bleed.nBleedDmg, nBits, bleed.nDmgType );
 				m_pOuter->TakeDamage( info );
 
 				// It's very possible we died from the take damage, which clears all our conditions
@@ -7241,8 +7250,9 @@ bool CTFPlayerShared::ShouldShowRecentlyTeleported( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float flBurningTime /*=-1*/ )
+void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float flBurningTime /*=-1*/, bool bCrit /*= false*/ )
 {
+	(void)bCrit;
 #ifdef GAME_DLL
 	// Don't bother igniting players who have just been killed by the fire damage.
 	if ( !m_pOuter->IsAlive() )
@@ -7270,6 +7280,7 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 
 	if ( !InCond( TF_COND_BURNING ) )
 	{
+		m_bBurnCrit = bCrit;
 		// Start burning
 		AddCond( TF_COND_BURNING, -1.f, pAttacker );
 		m_flFlameBurnTime = gpGlobals->curtime + TF_BURNING_FREQUENCY;
@@ -7403,6 +7414,7 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 
 	m_hBurnAttacker = pAttacker;
 	m_hBurnWeapon = pWeapon;
+	m_bBurnCrit = bCrit;
 
 #endif // GAME_DLL
 }
@@ -7412,17 +7424,19 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 // Purpose: A non-TF Player burned us
 // Used for Bosses, they inflict self burn
 //-----------------------------------------------------------------------------
-void CTFPlayerShared::SelfBurn( float flBurningTime )
+void CTFPlayerShared::SelfBurn( float flBurningTime, bool bCrit )
 {
+	(void)flBurningTime;
+	(void)bCrit;
 #ifdef GAME_DLL
-	Burn( m_pOuter, NULL, flBurningTime );
+	Burn( m_pOuter, NULL, flBurningTime, bCrit );
 #endif // GAME_DLL
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CTFPlayerShared::MakeBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBleedingTime, int nBleedDmg /* = TF_BLEEDING_DMG */, bool bPermanentBleeding /*= false*/, int nDmgType /*= TF_DMG_CUSTOM_BLEEDING*/ )
+void CTFPlayerShared::MakeBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBleedingTime, int nBleedDmg /* = TF_BLEEDING_DMG */, bool bPermanentBleeding /*= false*/, int nDmgType /*= TF_DMG_CUSTOM_BLEEDING*/, bool bCrit /*= false*/ )
 {
 #ifdef CLIENT_DLL
 
@@ -7447,6 +7461,7 @@ void CTFPlayerShared::MakeBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, flo
 			if ( flExpireTime > m_PlayerBleeds[i].flBleedingRemoveTime )
 			{
 				m_PlayerBleeds[i].flBleedingRemoveTime = flExpireTime;
+				m_PlayerBleeds[i].bCrit = bCrit;
 				return;
 			}
 		}
@@ -7461,7 +7476,8 @@ void CTFPlayerShared::MakeBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, flo
 		flExpireTime,		// flBleedingRemoveTime
 		nBleedDmg,			// nBleedDmg
 		bPermanentBleeding,
-		nDmgType			// DmgType
+		nDmgType,			// DmgType
+		bCrit
 	};
 	m_PlayerBleeds.AddToTail( bleedinfo );
 
@@ -7529,6 +7545,7 @@ void CTFPlayerShared::OnRemoveBurning( void )
 	m_hBurnAttacker = NULL;
 	m_hOriginalBurnAttacker = NULL;
 	m_hBurnWeapon = NULL;
+	m_bBurnCrit = false;
 	m_bGreaseBurn = false;
 	m_flNitricAssistUntil = 0.f;
 
