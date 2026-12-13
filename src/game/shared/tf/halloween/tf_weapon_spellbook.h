@@ -156,6 +156,15 @@ enum
 	WITCH_SPELL_BATS,
 	WITCH_SPELL_OVERHEAL,
 	WITCH_SPELL_METEOR,
+	// Wheel of Fate. Not map-wide: tossed or a circle around the witch.
+	WITCH_SPELL_HEADFATE,
+	WITCH_SPELL_JARATERAIN,
+	WITCH_SPELL_UBER,
+	WITCH_SPELL_LOWGRAVITY,
+	WITCH_SPELL_SUPERJUMP,
+	WITCH_SPELL_CRITS,
+	WITCH_SPELL_SUPERSPEED,
+	WITCH_SPELL_BLEEDBURN,
 	WITCH_SPELL_TYPE_COUNT
 };
 
@@ -175,7 +184,8 @@ const char *WitchSpellHudIcon( int spell );
 // Menu slot to Halloween spell index. Remote clients use the networked type for the selected slot.
 int GetWitchSpellGameIndex( CTFPlayer *pPlayer, int iSlot );
 int GetWitchSpellManaCost( CTFPlayer *pPlayer, int iSlot );
-// L'Etranger's slower drain also cuts this, except Overheal and meteor storm.
+// L'Etranger's slower drain also cuts this, except Overheal, meteor storm,
+// UberCharge, and Crit Boost. Those stay at full price.
 int GetWitchSpellManaCostForPlayer( CTFPlayer *pPlayer, int iSlot );
 // 0 at the start of a teleport charge, 1 after the stickybomb charge time.
 float WitchTeleportChargeFraction( CTFPlayer *pPlayer );
@@ -189,7 +199,7 @@ const char *GetWitchSpellIcon( CTFPlayer *pPlayer, int iSlot );
 bool IsWitchSpellStealth( CTFPlayer *pPlayer, int iSlot );
 bool IsWitchSpellOverheal( CTFPlayer *pPlayer, int iSlot );
 bool IsWitchSpellTeleport( CTFPlayer *pPlayer, int iSlot );
-// False for stealth, athletic, and blast jump. Those fire on the press.
+// False for stealth, athletic, blast jump, UberCharge, and Crit Boost. Those fire on the press.
 bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot );
 // Ground circle radius. 0 if the spell is not an area effect.
 float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot );
@@ -296,6 +306,11 @@ public:
 	static bool		CastRocketJump( CTFPlayer *pPlayer );
 	static bool		CastSelfSpeedBoost( CTFPlayer *pPlayer );
 	static bool		CastSelfStealth( CTFPlayer *pPlayer );
+	static bool		CastUber( CTFPlayer *pPlayer );
+	static bool		CastSuperJump( CTFPlayer *pPlayer );
+	static bool		CastCrits( CTFPlayer *pPlayer );
+	static bool		CastSuperSpeed( CTFPlayer *pPlayer );
+	static bool		CastBleedBurn( CTFPlayer *pPlayer );
 	
 	static bool		CastKartRocketJump( CTFPlayer *pPlayer );
 	static bool		CastKartUber( CTFPlayer *pPlayer );

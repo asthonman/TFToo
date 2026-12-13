@@ -181,6 +181,20 @@ static const spell_data_t g_KartSpellList[] =
 	spell_data_t( "#TF_Spell_BombHead",			1,		SPELL_SELF,		NULL,	CTFSpellBook::CastKartBombHead,				"Halloween.spell_overheal", 1.f,	MP_CONCEPT_PLAYER_CAST_FIREBALL,		MP_CONCEPT_PLAYER_SPELL_FIREBALL,		"../hud/bombhead_icon" ),
 };
 
+// Wheel of Fate. Not rolled by the Halloween book. Witch cards only.
+// Icons are the death_wheel materials the wheel HUD shows for that wedge.
+static const spell_data_t g_FateSpellList[] =
+{
+	spell_data_t( "#TF_Spell_HeadFate",		1, SPELL_JAR,	"tf_projectile_spellheadfate",		NULL,							"Halloween.MerasmusWheelBigHead",		1.f, MP_CONCEPT_PLAYER_CAST_METEOR_SWARM,	MP_CONCEPT_PLAYER_SPELL_METEOR_SWARM,	"..\\HUD\\death_wheel_5" ),
+	spell_data_t( "#TF_Spell_JarateRain",	1, SPELL_JAR,	"tf_projectile_spelljaraterain",	NULL,							"Halloween.MerasmusWheelJarate",		1.f, MP_CONCEPT_PLAYER_CAST_METEOR_SWARM,	MP_CONCEPT_PLAYER_SPELL_METEOR_SWARM,	"..\\HUD\\death_wheel_whammy" ),
+	spell_data_t( "#TF_Spell_Uber",			1, SPELL_SELF,	NULL,								CTFSpellBook::CastUber,		"Halloween.MerasmusWheelUber",			1.f, MP_CONCEPT_PLAYER_CAST_SELF_HEAL,		MP_CONCEPT_PLAYER_SPELL_SELF_HEAL,		"..\\HUD\\death_wheel_6" ),
+	spell_data_t( "#TF_Spell_LowGravity",	1, SPELL_JAR,	"tf_projectile_spelllowgravity",	NULL,							"Halloween.MerasmusWheelGravity",		1.f, MP_CONCEPT_PLAYER_CAST_TELEPORT,		MP_CONCEPT_PLAYER_SPELL_TELEPORT,		"..\\HUD\\death_wheel_4" ),
+	spell_data_t( "#TF_Spell_SuperJump",	1, SPELL_SELF,	NULL,								CTFSpellBook::CastSuperJump,	"Halloween.MerasmusWheelSuperJump",		1.f, MP_CONCEPT_PLAYER_CAST_MOVEMENT_BUFF,	MP_CONCEPT_PLAYER_SPELL_MOVEMENT_BUFF,	"..\\HUD\\death_wheel_1" ),
+	spell_data_t( "#TF_Spell_Crits",		1, SPELL_SELF,	NULL,								CTFSpellBook::CastCrits,		"Halloween.MerasmusWheelCrits",			1.f, MP_CONCEPT_PLAYER_CAST_SELF_HEAL,		MP_CONCEPT_PLAYER_SPELL_SELF_HEAL,		"..\\HUD\\death_wheel_7" ),
+	spell_data_t( "#TF_Spell_SuperSpeed",	1, SPELL_SELF,	NULL,								CTFSpellBook::CastSuperSpeed,	"Halloween.MerasmusWheelSuperSpeed",	1.f, MP_CONCEPT_PLAYER_CAST_MOVEMENT_BUFF,	MP_CONCEPT_PLAYER_SPELL_MOVEMENT_BUFF,	"..\\HUD\\death_wheel_3" ),
+	spell_data_t( "#TF_Spell_BleedBurn",	1, SPELL_SELF,	NULL,								CTFSpellBook::CastBleedBurn,	"Halloween.MerasmusWheelBurn",			1.f, MP_CONCEPT_PLAYER_CAST_FIREBALL,		MP_CONCEPT_PLAYER_SPELL_FIREBALL,		"..\\HUD\\death_wheel_whammy" ),
+};
+
 // Do not allow all spells in doomsday
 static const int g_doomsdayNormalSpellIndexList[] =
 {
@@ -256,6 +270,10 @@ const spell_data_t* GetSpellData( int iSpellIndex )
 	if ( iSpellIndex < nKartSpellRange )
 		return &g_KartSpellList[ iSpellIndex - nRareSpellRange];
 
+	const int nFateSpellRange = nKartSpellRange + ARRAYSIZE( g_FateSpellList );
+	if ( iSpellIndex < nFateSpellRange )
+		return &g_FateSpellList[ iSpellIndex - nKartSpellRange ];
+
 	return NULL;
 }
 
@@ -284,6 +302,14 @@ static const witch_spell_catalog_t s_WitchCatalog[WITCH_SPELL_TYPE_COUNT] =
 	{ 1,										50,		-1,	"spell_bats",		"spellbook_bats" },
 	{ 2,										100,	-1,	"spell_overheal",	"spellbook_overheal" },
 	{ ARRAYSIZE( g_NormalSpellList ) + 2,		100,	-1,	"spell_meteor",		"spellbook_meteor" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 0, 75, -1, "spell_headfate", "..\\HUD\\death_wheel_5" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 1, 75, -1, "spell_jaraterain", "..\\HUD\\death_wheel_whammy" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 2, 100, -1, "spell_uber", "..\\HUD\\death_wheel_6" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 3, 50, -1, "spell_lowgravity", "..\\HUD\\death_wheel_4" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 4, 50, -1, "spell_superjump", "..\\HUD\\death_wheel_1" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 5, 100, -1, "spell_crits", "..\\HUD\\death_wheel_7" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 6, 75, -1, "spell_superspeed", "..\\HUD\\death_wheel_3" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 7, 50, -1, "spell_bleedburn", "..\\HUD\\death_wheel_whammy" },
 };
 
 int GetWitchSpellCount( void )
@@ -372,6 +398,14 @@ const char *WitchSpellBlueprintLogName( int spell, int menuSlot )
 		{ "spell_bats_1", "spell_bats_2", "spell_bats_3", "spell_bats_4" },
 		{ "spell_overheal_1", "spell_overheal_2", "spell_overheal_3", "spell_overheal_4" },
 		{ "spell_meteor_1", "spell_meteor_2", "spell_meteor_3", "spell_meteor_4" },
+		{ "spell_headfate_1", "spell_headfate_2", "spell_headfate_3", "spell_headfate_4" },
+		{ "spell_jaraterain_1", "spell_jaraterain_2", "spell_jaraterain_3", "spell_jaraterain_4" },
+		{ "spell_uber_1", "spell_uber_2", "spell_uber_3", "spell_uber_4" },
+		{ "spell_lowgravity_1", "spell_lowgravity_2", "spell_lowgravity_3", "spell_lowgravity_4" },
+		{ "spell_superjump_1", "spell_superjump_2", "spell_superjump_3", "spell_superjump_4" },
+		{ "spell_crits_1", "spell_crits_2", "spell_crits_3", "spell_crits_4" },
+		{ "spell_superspeed_1", "spell_superspeed_2", "spell_superspeed_3", "spell_superspeed_4" },
+		{ "spell_bleedburn_1", "spell_bleedburn_2", "spell_bleedburn_3", "spell_bleedburn_4" },
 	};
 	return s_psz[spell][menuSlot];
 }
@@ -481,9 +515,11 @@ int GetWitchSpellManaCostForPlayer( CTFPlayer *pPlayer, int iSlot )
 	if ( !pPlayer || iCost <= 0 )
 		return iCost;
 
-	// Overheal and meteor storm stay at full price. Not listed on the gun.
+	// Overheal, meteor storm, UberCharge, and Crit Boost stay at full price.
 	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( pSpell && ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastUber
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastCrits
 		|| ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellmeteorshower" ) ) ) )
 		return iCost;
 
@@ -563,7 +599,7 @@ float GetWitchTeleportManaCost( CTFPlayer *pPlayer, int iSlot )
 	return flBase + WitchTeleportChargeFraction( pPlayer ) * 50.f;
 }
 
-// Stealth, athletic, and blast jump only affect her, so they fire on the press.
+// Stealth, athletic, blast jump, UberCharge, and Crit Boost only affect her, so they fire on the press.
 // Everything else waits for the release so the arc or circle can show.
 bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
 {
@@ -572,7 +608,9 @@ bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
 		return false;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth
 		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSelfSpeedBoost
-		|| pSpell->m_pCastSpell == &CTFSpellBook::CastRocketJump )
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastRocketJump
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastUber
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastCrits )
 		return false;
 	return true;
 }
@@ -584,10 +622,19 @@ float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return 0.f;
-	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal )
+	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperJump
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperSpeed
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastBleedBurn )
 		return 250.f;
 	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellmeteorshower" ) )
 		return 200.f;
+	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelljaraterain" ) )
+		return 200.f;
+	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellheadfate" ) )
+		return 400.f;
+	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelllowgravity" ) )
+		return 250.f;
 	if ( pSpell->m_eSpellType == SPELL_ROCKET )
 		return 200.f;
 	if ( pSpell->m_eSpellType == SPELL_JAR && pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellbats" ) )
@@ -595,16 +642,23 @@ float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 	return 0.f;
 }
 
-// Only Meteor and Overheal reward team coordination and leave her exposed.
-// Everything else is a private aim aid.
+// Buff circles and the tossed fate spells are team coordination tools.
+// Bleed and the private aim aids stay on the caster only.
 bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
 {
 	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return false;
-	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal )
+	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperJump
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperSpeed )
 		return true;
-	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellmeteorshower" ) )
+	if ( !pSpell->m_pSpellEntityName )
+		return false;
+	if ( !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellmeteorshower" )
+		|| !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelljaraterain" )
+		|| !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellheadfate" )
+		|| !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelllowgravity" ) )
 		return true;
 	return false;
 }
@@ -766,10 +820,15 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 	if ( !pSpell )
 		return;
 
-	const bool bOverheal = ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal );
-	if ( bOverheal )
+	if ( pSpell->m_eSpellType == SPELL_SELF )
 	{
-		DrawPreviewCircle( pWitch->GetAbsOrigin(), flRadius, 80, 200, 255 );
+		if ( flRadius <= 0.f )
+			return;
+		// Bleed is the hostile circle. The other self casts are buffs, drawn like Overheal.
+		if ( pSpell->m_pCastSpell == &CTFSpellBook::CastBleedBurn )
+			DrawPreviewCircle( pWitch->GetAbsOrigin(), flRadius, 220, 40, 40 );
+		else
+			DrawPreviewCircle( pWitch->GetAbsOrigin(), flRadius, 80, 200, 255 );
 		return;
 	}
 
@@ -817,10 +876,20 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 	}
 	if ( flRadius > 0.f )
 	{
-		// Meteor marks a patch of ground. Everything else is a 3D splash.
-		const bool bMeteor = pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellmeteorshower" );
+		// Meteor and jarate rain mark a patch of ground. Head Fate and low gravity are a 3D splash.
+		const char *pszEnt = pSpell->m_pSpellEntityName;
+		const bool bMeteor = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spellmeteorshower" );
+		const bool bJarate = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spelljaraterain" );
+		const bool bHead = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spellheadfate" );
+		const bool bGrav = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spelllowgravity" );
 		if ( bMeteor )
 			DrawPreviewCircle( land, flRadius, 255, 140, 40 );
+		else if ( bJarate )
+			DrawPreviewCircle( land, flRadius, 230, 200, 40 );
+		else if ( bHead )
+			DrawPreviewSphere( land, flRadius, 255, 120, 180 );
+		else if ( bGrav )
+			DrawPreviewSphere( land, flRadius, 140, 190, 255 );
 		else
 			DrawPreviewSphere( land, flRadius, 255, 140, 40 );
 	}
@@ -1239,6 +1308,15 @@ void CTFSpellBook::Precache()
 	PrecacheScriptSound( "Halloween.spell_stealth" );
 	PrecacheScriptSound( "Halloween.spell_teleport" );
 	PrecacheScriptSound( "Halloween.spell_overheal" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelBigHead" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelShrunkHead" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelJarate" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelUber" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelGravity" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelSuperJump" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelCrits" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelSuperSpeed" );
+	PrecacheScriptSound( "Halloween.MerasmusWheelBurn" );
 	PrecacheSound( "misc/halloween/merasmus_appear.wav" );
 
 	// The MIRV is a cannonball. Its first impact otherwise force-loads a
@@ -1299,6 +1377,15 @@ void CTFSpellBook::Precache()
 	PrecacheModel( "models/props_halloween/bombonomicon.mdl" ); // bomb head spell
 	PrecacheParticleSystem( "halloween_rockettrail" );
 	PrecacheParticleSystem( "ExplosionCore_MidAir" );
+
+#ifdef GAME_DLL
+	UTIL_PrecacheOther( "tf_projectile_jar" );
+	UTIL_PrecacheOther( "tf_projectile_spellheadfate" );
+	UTIL_PrecacheOther( "tf_projectile_spelljaraterain" );
+	UTIL_PrecacheOther( "tf_projectile_spelllowgravity" );
+	UTIL_PrecacheOther( "tf_spell_jaraterainspawner" );
+	UTIL_PrecacheOther( "tf_spell_timedbuff" );
+#endif
 
 #ifdef GAME_DLL
 	CEyeballBoss::PrecacheEyeballBoss();
@@ -2100,6 +2187,306 @@ bool CTFSpellBook::CastSpellIndex( int iSpellIndex )
 }
 
 #endif
+
+//-----------------------------------------------------------------------------
+#ifdef GAME_DLL
+// A timed attribute or gravity change. Recasting the same thing extends it.
+// Removing one buff does not strip another that is still running.
+class CWitchTimedBuff : public CBaseEntity
+{
+public:
+	DECLARE_CLASS( CWitchTimedBuff, CBaseEntity );
+
+	enum
+	{
+		KIND_ATTRIB = 0,
+		KIND_GRAVITY = 1,
+	};
+
+	CWitchTimedBuff()
+	{
+		m_iKind = KIND_ATTRIB;
+		m_flValue = 0.f;
+		m_flExpire = 0.f;
+		m_flSavedGravity = 0.f;
+		m_iszAttrib = NULL_STRING;
+		m_bSpawnCounter = false;
+	}
+
+	static CWitchTimedBuff *Find( CTFPlayer *pTarget, int iKind, const char *pszAttrib )
+	{
+		const char *pszWant = pszAttrib ? pszAttrib : "";
+		CBaseEntity *pEnt = NULL;
+		while ( ( pEnt = gEntList.FindEntityByClassname( pEnt, "tf_spell_timedbuff" ) ) != NULL )
+		{
+			CWitchTimedBuff *pBuff = static_cast< CWitchTimedBuff * >( pEnt );
+			if ( pBuff->m_hTarget.Get() != pTarget || pBuff->m_iKind != iKind )
+				continue;
+			if ( pBuff->m_bSpawnCounter != pTarget->m_iSpawnCounter )
+				continue;
+			if ( iKind == KIND_ATTRIB && Q_stricmp( STRING( pBuff->m_iszAttrib ), pszWant ) != 0 )
+				continue;
+			return pBuff;
+		}
+		return NULL;
+	}
+
+	static void ApplyAttrib( CTFPlayer *pTarget, const char *pszAttrib, float flValue, float flDuration )
+	{
+		if ( !pTarget || !pszAttrib || flDuration <= 0.f )
+			return;
+
+		CWitchTimedBuff *pBuff = Find( pTarget, KIND_ATTRIB, pszAttrib );
+		if ( !pBuff )
+		{
+			pBuff = static_cast< CWitchTimedBuff * >( CBaseEntity::Create( "tf_spell_timedbuff", pTarget->GetAbsOrigin(), vec3_angle, pTarget ) );
+			if ( !pBuff )
+				return;
+			pBuff->m_hTarget = pTarget;
+			pBuff->m_iKind = KIND_ATTRIB;
+			pBuff->m_iszAttrib = AllocPooledString( pszAttrib );
+			pBuff->m_flValue = flValue;
+			pBuff->m_bSpawnCounter = pTarget->m_iSpawnCounter;
+			pTarget->m_Shared.ApplyAttributeToPlayer( pszAttrib, flValue );
+		}
+		else if ( pBuff->m_flValue != flValue )
+		{
+			pBuff->m_flValue = flValue;
+			pTarget->m_Shared.ApplyAttributeToPlayer( pszAttrib, flValue );
+		}
+
+		const float flExpire = gpGlobals->curtime + flDuration;
+		if ( flExpire > pBuff->m_flExpire )
+			pBuff->m_flExpire = flExpire;
+	}
+
+	static void ApplyGravity( CTFPlayer *pTarget, float flGravity, float flDuration )
+	{
+		if ( !pTarget || flDuration <= 0.f )
+			return;
+
+		CWitchTimedBuff *pBuff = Find( pTarget, KIND_GRAVITY, NULL );
+		if ( !pBuff )
+		{
+			pBuff = static_cast< CWitchTimedBuff * >( CBaseEntity::Create( "tf_spell_timedbuff", pTarget->GetAbsOrigin(), vec3_angle, pTarget ) );
+			if ( !pBuff )
+				return;
+			pBuff->m_hTarget = pTarget;
+			pBuff->m_iKind = KIND_GRAVITY;
+			pBuff->m_flSavedGravity = pTarget->GetGravity();
+			pBuff->m_bSpawnCounter = pTarget->m_iSpawnCounter;
+			pTarget->SetGravity( flGravity );
+		}
+
+		const float flExpire = gpGlobals->curtime + flDuration;
+		if ( flExpire > pBuff->m_flExpire )
+			pBuff->m_flExpire = flExpire;
+	}
+
+	void Spawn() OVERRIDE
+	{
+		BaseClass::Spawn();
+		SetContextThink( &CWitchTimedBuff::BuffThink, gpGlobals->curtime + 0.05f, "BuffThink" );
+	}
+
+	void BuffThink()
+	{
+		CTFPlayer *pTarget = ToTFPlayer( m_hTarget.Get() );
+		if ( !pTarget || !pTarget->IsAlive() || pTarget->m_iSpawnCounter != m_bSpawnCounter || gpGlobals->curtime >= m_flExpire )
+		{
+			UTIL_Remove( this );
+			return;
+		}
+		SetContextThink( &CWitchTimedBuff::BuffThink, gpGlobals->curtime + 0.1f, "BuffThink" );
+	}
+
+	void UpdateOnRemove() OVERRIDE
+	{
+		CTFPlayer *pTarget = ToTFPlayer( m_hTarget.Get() );
+		m_hTarget = NULL;
+		if ( pTarget )
+		{
+			CBaseEntity *pEnt = NULL;
+			bool bKeep = false;
+			while ( ( pEnt = gEntList.FindEntityByClassname( pEnt, "tf_spell_timedbuff" ) ) != NULL )
+			{
+				CWitchTimedBuff *pOther = static_cast< CWitchTimedBuff * >( pEnt );
+				if ( pOther == this || pOther->m_hTarget.Get() != pTarget || pOther->m_iKind != m_iKind )
+					continue;
+				if ( m_iKind == KIND_ATTRIB && Q_stricmp( STRING( pOther->m_iszAttrib ), STRING( m_iszAttrib ) ) != 0 )
+					continue;
+				if ( pOther->m_flExpire > gpGlobals->curtime )
+				{
+					bKeep = true;
+					break;
+				}
+			}
+
+			if ( !bKeep )
+			{
+				if ( m_iKind == KIND_GRAVITY )
+					pTarget->SetGravity( m_flSavedGravity );
+				else if ( m_iszAttrib != NULL_STRING )
+					pTarget->m_Shared.RemoveAttributeFromPlayer( STRING( m_iszAttrib ) );
+			}
+		}
+		BaseClass::UpdateOnRemove();
+	}
+
+private:
+	EHANDLE m_hTarget;
+	int m_iKind;
+	string_t m_iszAttrib;
+	float m_flValue;
+	float m_flExpire;
+	float m_flSavedGravity;
+	bool m_bSpawnCounter;
+};
+
+LINK_ENTITY_TO_CLASS( tf_spell_timedbuff, CWitchTimedBuff );
+
+enum
+{
+	SPELL_HIT_ALL = 0,
+	SPELL_HIT_ALLIES,
+	SPELL_HIT_ENEMIES,
+};
+
+typedef void ( *SpellPlayerFn )( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration );
+
+static void ForSpellPlayers( CTFPlayer *pCaster, const Vector &origin, float flRadius, int nTeamMode, float flDuration, SpellPlayerFn pfn )
+{
+	if ( !pCaster || !pfn || flRadius <= 0.f )
+		return;
+
+	CTraceFilterIgnorePlayers traceFilter( pCaster, COLLISION_GROUP_PROJECTILE );
+	CBaseEntity *pList[MAX_PLAYERS_ARRAY_SAFE];
+	const int n = UTIL_EntitiesInSphere( pList, ARRAYSIZE( pList ), origin, flRadius, FL_CLIENT | FL_FAKECLIENT );
+	for ( int i = 0; i < n; ++i )
+	{
+		CTFPlayer *pTarget = ToTFPlayer( pList[i] );
+		if ( !pTarget || !pTarget->IsAlive() )
+			continue;
+		if ( pTarget->m_Shared.InCond( TF_COND_PHASE ) || pTarget->m_Shared.InCond( TF_COND_PASSTIME_INTERCEPTION ) )
+			continue;
+
+		const bool bAlly = ( pTarget->GetTeamNumber() == pCaster->GetTeamNumber() );
+		if ( nTeamMode == SPELL_HIT_ALLIES && !bAlly )
+			continue;
+		if ( nTeamMode == SPELL_HIT_ENEMIES && bAlly )
+			continue;
+
+		trace_t trace;
+		UTIL_TraceLine( origin, pTarget->WorldSpaceCenter(), ( MASK_SHOT & ~( CONTENTS_HITBOX ) ), &traceFilter, &trace );
+		if ( trace.DidHitWorld() )
+			continue;
+
+		pfn( pCaster, pTarget, flDuration );
+	}
+}
+
+static void SpellApplyJump( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration )
+{
+	(void)pCaster;
+	CWitchTimedBuff::ApplyAttrib( pTarget, "major increased jump height", 3.f, flDuration );
+	CWitchTimedBuff::ApplyAttrib( pTarget, "cancel falling damage", 1.f, flDuration );
+}
+
+static void SpellApplySpeed( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration )
+{
+	(void)pCaster;
+	CWitchTimedBuff::ApplyAttrib( pTarget, "major move speed bonus", 2.f, flDuration );
+}
+
+static void SpellApplyBleedBurn( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration )
+{
+	if ( !pCaster || !pTarget || pTarget->m_Shared.IsInvulnerable() )
+		return;
+
+	// MakeBleed asserts if the weapon is null. The gun she is holding is enough.
+	CTFWeaponBase *pWeapon = pCaster->GetActiveTFWeapon();
+	pTarget->m_Shared.Burn( pCaster, pWeapon, flDuration );
+	if ( pWeapon )
+		pTarget->m_Shared.MakeBleed( pCaster, pWeapon, flDuration );
+}
+
+static void SpellPlaySelfCircle( CTFPlayer *pPlayer, const char *pszRed, const char *pszBlue )
+{
+	if ( !pPlayer )
+		return;
+	const Vector origin = pPlayer->GetAbsOrigin();
+	CPVSFilter filter( origin );
+	const char *pszEffect = ( pPlayer->GetTeamNumber() == TF_TEAM_RED ) ? pszRed : pszBlue;
+	TE_TFParticleEffect( filter, 0.0, pszEffect, origin, vec3_angle, pPlayer, PATTACH_ABSORIGIN_FOLLOW );
+}
+#endif
+
+//-----------------------------------------------------------------------------
+bool CTFSpellBook::CastUber( CTFPlayer *pPlayer )
+{
+#ifdef GAME_DLL
+	if ( !pPlayer )
+		return false;
+	const float flDuration = 4.f * GetWitchSpellDurationScale( pPlayer );
+	pPlayer->m_Shared.AddCond( TF_COND_INVULNERABLE, flDuration, pPlayer );
+	SpellPlaySelfCircle( pPlayer, "spell_overheal_red", "spell_overheal_blue" );
+#endif
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+bool CTFSpellBook::CastSuperJump( CTFPlayer *pPlayer )
+{
+#ifdef GAME_DLL
+	if ( !pPlayer )
+		return false;
+	const float flDuration = 10.f * GetWitchSpellDurationScale( pPlayer );
+	ForSpellPlayers( pPlayer, pPlayer->GetAbsOrigin(), 250.f, SPELL_HIT_ALLIES, flDuration, SpellApplyJump );
+	SpellPlaySelfCircle( pPlayer, "spell_overheal_red", "spell_overheal_blue" );
+#endif
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+bool CTFSpellBook::CastCrits( CTFPlayer *pPlayer )
+{
+#ifdef GAME_DLL
+	if ( !pPlayer )
+		return false;
+	const float flDuration = 5.f * GetWitchSpellDurationScale( pPlayer );
+	pPlayer->m_Shared.AddCond( TF_COND_CRITBOOSTED_PUMPKIN, flDuration, pPlayer );
+	SpellPlaySelfCircle( pPlayer, "spell_overheal_red", "spell_overheal_blue" );
+#endif
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+bool CTFSpellBook::CastSuperSpeed( CTFPlayer *pPlayer )
+{
+#ifdef GAME_DLL
+	if ( !pPlayer )
+		return false;
+	const float flDuration = 8.f * GetWitchSpellDurationScale( pPlayer );
+	ForSpellPlayers( pPlayer, pPlayer->GetAbsOrigin(), 250.f, SPELL_HIT_ALLIES, flDuration, SpellApplySpeed );
+	SpellPlaySelfCircle( pPlayer, "spell_overheal_red", "spell_overheal_blue" );
+#endif
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+bool CTFSpellBook::CastBleedBurn( CTFPlayer *pPlayer )
+{
+#ifdef GAME_DLL
+	if ( !pPlayer )
+		return false;
+	const float flDuration = 6.f * GetWitchSpellDurationScale( pPlayer );
+	ForSpellPlayers( pPlayer, pPlayer->GetAbsOrigin(), 250.f, SPELL_HIT_ENEMIES, flDuration, SpellApplyBleedBurn );
+	const Vector origin = pPlayer->GetAbsOrigin();
+	CPVSFilter filter( origin );
+	TE_TFParticleEffect( filter, 0.0, "heavy_ring_of_fire", origin, vec3_angle );
+#endif
+	return true;
+}
 
 //-----------------------------------------------------------------------------
 bool CTFSpellBook::CastSelfHeal( CTFPlayer *pPlayer )
@@ -3550,6 +3937,277 @@ IMPLEMENT_NETWORKCLASS_ALIASED( TFProjectile_SpellMeteorShower, DT_TFProjectile_
 
 LINK_ENTITY_TO_CLASS( tf_projectile_spellmeteorshower, CTFProjectile_SpellMeteorShower );
 PRECACHE_WEAPON_REGISTER( tf_projectile_spellmeteorshower );
+
+
+// *************************************************************************************************************************
+// Head Fate. Large tossed splash. Enemies grow, allies shrink. Hitboxes follow.
+// *************************************************************************************************************************
+class CTFProjectile_SpellHeadFate : public CTFProjectile_SpellBats
+{
+public:
+	DECLARE_CLASS( CTFProjectile_SpellHeadFate, CTFProjectile_SpellBats );
+	DECLARE_NETWORKCLASS();
+
+	virtual float		GetDamageRadius() const				{ return 400.0f; }
+	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_NONE; }
+
+#ifdef GAME_DLL
+	virtual bool InitialExplodeEffects( CTFPlayer *pThrower, const trace_t *pTrace ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)pTrace;
+		return true;
+	}
+
+	virtual void ApplyBlastDamage( CTFPlayer *pThrower, Vector vecOrigin ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)vecOrigin;
+	}
+
+	virtual void ExplodeEffectOnTarget( CTFPlayer *pThrower, CTFPlayer *pTarget, CBaseCombatCharacter *pBaseTarget ) OVERRIDE
+	{
+		(void)pBaseTarget;
+		if ( !pThrower || !pTarget )
+			return;
+		if ( pTarget->m_Shared.InCond( TF_COND_PHASE ) || pTarget->m_Shared.InCond( TF_COND_PASSTIME_INTERCEPTION ) )
+			return;
+
+		const float flDuration = 10.f * GetWitchSpellDurationScale( pThrower );
+		if ( pTarget->GetTeamNumber() == pThrower->GetTeamNumber() )
+		{
+			CWitchTimedBuff::ApplyAttrib( pTarget, "head scale", 0.5f, flDuration );
+			CWitchTimedBuff::ApplyAttrib( pTarget, "voice pitch scale", 1.3f, flDuration );
+		}
+		else
+		{
+			CWitchTimedBuff::ApplyAttrib( pTarget, "head scale", 3.f, flDuration );
+			CWitchTimedBuff::ApplyAttrib( pTarget, "voice pitch scale", 0.85f, flDuration );
+		}
+	}
+
+	virtual const char *GetExplodeEffectParticle() const	{ return "bomibomicon_ring"; }
+	virtual const char *GetExplodeEffectSound() const		{ return "Halloween.MerasmusWheelShrunkHead"; }
+#endif
+
+#ifdef CLIENT_DLL
+	virtual const char *GetTrailParticleName( void ) { return GetTeamNumber() == TF_TEAM_RED ? "spell_fireball_small_red" : "spell_fireball_small_blue"; }
+#endif
+};
+
+IMPLEMENT_NETWORKCLASS_ALIASED( TFProjectile_SpellHeadFate, DT_TFProjectile_SpellHeadFate )
+	BEGIN_NETWORK_TABLE( CTFProjectile_SpellHeadFate, DT_TFProjectile_SpellHeadFate )
+	END_NETWORK_TABLE()
+
+LINK_ENTITY_TO_CLASS( tf_projectile_spellheadfate, CTFProjectile_SpellHeadFate );
+PRECACHE_WEAPON_REGISTER( tf_projectile_spellheadfate );
+
+
+// *************************************************************************************************************************
+#ifdef GAME_DLL
+class CTFSpell_JarateRainSpawner : public CBaseEntity
+{
+public:
+	DECLARE_DATADESC();
+	DECLARE_CLASS( CTFSpell_JarateRainSpawner, CBaseEntity );
+
+	virtual void Spawn() OVERRIDE
+	{
+		CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
+		m_flFinishTime = gpGlobals->curtime + 4.f * GetWitchSpellDurationScale( pOwner );
+		SetContextThink( &CTFSpell_JarateRainSpawner::JarateRainThink, gpGlobals->curtime, "JarateRainThink" );
+	}
+
+	void JarateRainThink( void )
+	{
+		CTFPlayer *pPlayer = ToTFPlayer( GetOwnerEntity() );
+		if ( pPlayer && m_flFinishTime > gpGlobals->curtime )
+		{
+			if ( pPlayer->GetTeamNumber() != GetTeamNumber() )
+			{
+				UTIL_Remove( this );
+				return;
+			}
+
+			Vector vecDir = Vector( 0.f, 0.f, 1.f );
+			float flOffsetMin = 400.f;
+			float flOffsetMax = 500.f;
+			if ( m_vecImpactNormal.z <= -0.6f )
+			{
+				flOffsetMin = 45.f;
+				flOffsetMax = 60.f;
+				vecDir.z = -1.f;
+			}
+			const float flRange = 200.f;
+			const float flRandomAngleOffset = 75.f;
+			const int nNumToSpawn = random->RandomInt( 1, 2 );
+			for ( int i = 0; i < nNumToSpawn; ++i )
+			{
+				Vector vecOnPlane = Vector( RandomFloat( -flRange, flRange ), RandomFloat( -flRange, flRange ), 0.f ).Normalized();
+				Vector vecPointOnPlane = GetAbsOrigin() + random->RandomFloat( -flRange, flRange ) * vecOnPlane;
+				const float flOffsetFromPlane = random->RandomFloat( flOffsetMin, flOffsetMax );
+				Vector vecEmit = vecPointOnPlane + flOffsetFromPlane * vecDir;
+				Vector vecVelocity = Vector( RandomFloat( -flRandomAngleOffset, flRandomAngleOffset ), RandomFloat( -flRandomAngleOffset, flRandomAngleOffset ), -700.f );
+
+				trace_t trace;
+				UTIL_TraceLine( GetAbsOrigin(), vecEmit, ( MASK_SHOT & ~( CONTENTS_HITBOX ) ), NULL, COLLISION_GROUP_NONE, &trace );
+				if ( !trace.DidHit() )
+					SpawnJar( pPlayer, trace.endpos, vec3_angle, vecVelocity );
+				else
+					SpawnJar( pPlayer, trace.endpos + ( trace.plane.normal * 1.0f ), vec3_angle, vecVelocity );
+			}
+
+			SetContextThink( &CTFSpell_JarateRainSpawner::JarateRainThink, gpGlobals->curtime + 0.2f, "JarateRainThink" );
+			return;
+		}
+
+		UTIL_Remove( this );
+	}
+
+	void SpawnJar( CTFPlayer *pOwner, const Vector &origin, const QAngle &angles, const Vector &velocity )
+	{
+		CTFProjectile_Jar *pJar = static_cast< CTFProjectile_Jar * >( CBaseEntity::CreateNoSpawn( "tf_projectile_jar", origin, angles, pOwner ) );
+		if ( !pJar )
+			return;
+
+		pJar->SetPipebombMode();
+		DispatchSpawn( pJar );
+
+		AngularImpulse angImpulse( RandomFloat( -300.f, 300.f ), RandomFloat( -300.f, 300.f ), RandomFloat( -300.f, 300.f ) );
+		pJar->InitGrenade( velocity, angImpulse, pOwner, 0, JAR_EXPLODE_RADIUS );
+		pJar->m_flFullDamage = 0;
+		pJar->ApplyLocalAngularVelocityImpulse( angImpulse );
+		pJar->ChangeTeam( GetTeamNumber() );
+	}
+
+	void SetImpactNormal( const Vector &vecNormal ) { m_vecImpactNormal = vecNormal; }
+
+private:
+	float m_flFinishTime;
+	Vector m_vecImpactNormal;
+};
+
+LINK_ENTITY_TO_CLASS( tf_spell_jaraterainspawner, CTFSpell_JarateRainSpawner );
+
+BEGIN_DATADESC( CTFSpell_JarateRainSpawner )
+END_DATADESC()
+#endif // GAME_DLL
+
+class CTFProjectile_SpellJarateRain : public CTFProjectile_SpellBats
+{
+public:
+	DECLARE_CLASS( CTFProjectile_SpellJarateRain, CTFProjectile_SpellBats );
+	DECLARE_NETWORKCLASS();
+
+	virtual float		GetModelScale() const				{ return 0.01f; }
+	virtual float		GetDamageRadius() const				{ return 200.0f; }
+	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_NONE; }
+
+#ifdef GAME_DLL
+	virtual void Explode( trace_t *pTrace, int bitsDamageType ) OVERRIDE
+	{
+		(void)bitsDamageType;
+		m_takedamage = DAMAGE_NO;
+
+		if ( pTrace->fraction != 1.0 )
+			SetAbsOrigin( pTrace->endpos + ( pTrace->plane.normal * 1.0f ) );
+
+		const Vector vecOrigin = GetAbsOrigin();
+		CPVSFilter filter( vecOrigin );
+		TE_TFParticleEffect( filter, 0.0, "bomibomicon_ring", vecOrigin, vec3_angle );
+		EmitSound( "Halloween.spell_meteor_impact" );
+
+		CTFSpell_JarateRainSpawner *pSpawner = static_cast< CTFSpell_JarateRainSpawner * >( CBaseEntity::CreateNoSpawn( "tf_spell_jaraterainspawner", vecOrigin, vec3_angle, GetThrower() ) );
+		if ( pSpawner )
+		{
+			pSpawner->SetImpactNormal( pTrace->plane.normal );
+			pSpawner->ChangeTeam( GetTeamNumber() );
+			DispatchSpawn( pSpawner );
+		}
+
+		SetModelName( NULL_STRING );
+		AddSolidFlags( FSOLID_NOT_SOLID );
+		SetTouch( NULL );
+		AddEffects( EF_NODRAW );
+		SetAbsVelocity( vec3_origin );
+		SetContextThink( &CBaseGrenade::SUB_Remove, gpGlobals->curtime, "RemoveThink" );
+	}
+#endif
+
+#ifdef CLIENT_DLL
+	virtual const char *GetTrailParticleName( void )
+	{
+		return GetTeamNumber() == TF_TEAM_BLUE ? "spell_fireball_small_blue" : "spell_fireball_small_red";
+	}
+#endif
+};
+
+IMPLEMENT_NETWORKCLASS_ALIASED( TFProjectile_SpellJarateRain, DT_TFProjectile_SpellJarateRain )
+	BEGIN_NETWORK_TABLE( CTFProjectile_SpellJarateRain, DT_TFProjectile_SpellJarateRain )
+	END_NETWORK_TABLE()
+
+LINK_ENTITY_TO_CLASS( tf_projectile_spelljaraterain, CTFProjectile_SpellJarateRain );
+PRECACHE_WEAPON_REGISTER( tf_projectile_spelljaraterain );
+
+
+// *************************************************************************************************************************
+// Low gravity. Tossed. Everyone in the splash floats. Enemies are also easier to knock back.
+// *************************************************************************************************************************
+class CTFProjectile_SpellLowGravity : public CTFProjectile_SpellBats
+{
+public:
+	DECLARE_CLASS( CTFProjectile_SpellLowGravity, CTFProjectile_SpellBats );
+	DECLARE_NETWORKCLASS();
+
+	virtual float		GetDamageRadius() const				{ return 250.0f; }
+	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_NONE; }
+
+#ifdef GAME_DLL
+	virtual bool InitialExplodeEffects( CTFPlayer *pThrower, const trace_t *pTrace ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)pTrace;
+		return true;
+	}
+
+	virtual void ApplyBlastDamage( CTFPlayer *pThrower, Vector vecOrigin ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)vecOrigin;
+	}
+
+	virtual void ExplodeEffectOnTarget( CTFPlayer *pThrower, CTFPlayer *pTarget, CBaseCombatCharacter *pBaseTarget ) OVERRIDE
+	{
+		(void)pBaseTarget;
+		if ( !pThrower || !pTarget )
+			return;
+		if ( pTarget->m_Shared.InCond( TF_COND_PHASE ) || pTarget->m_Shared.InCond( TF_COND_PASSTIME_INTERCEPTION ) )
+			return;
+
+		const float flDuration = 8.f * GetWitchSpellDurationScale( pThrower );
+		CWitchTimedBuff::ApplyGravity( pTarget, 0.25f, flDuration );
+		if ( pTarget->GetTeamNumber() != pThrower->GetTeamNumber() )
+			CWitchTimedBuff::ApplyAttrib( pTarget, "damage force reduction", 2.f, flDuration );
+	}
+
+	virtual const char *GetExplodeEffectParticle() const
+	{
+		return GetTeamNumber() == TF_TEAM_RED ? "spell_teleport_red" : "spell_teleport_blue";
+	}
+	virtual const char *GetExplodeEffectSound() const		{ return "Halloween.spell_teleport"; }
+#endif
+
+#ifdef CLIENT_DLL
+	virtual const char *GetTrailParticleName( void ) { return "merasmus_tp_bits"; }
+#endif
+};
+
+IMPLEMENT_NETWORKCLASS_ALIASED( TFProjectile_SpellLowGravity, DT_TFProjectile_SpellLowGravity )
+	BEGIN_NETWORK_TABLE( CTFProjectile_SpellLowGravity, DT_TFProjectile_SpellLowGravity )
+	END_NETWORK_TABLE()
+
+LINK_ENTITY_TO_CLASS( tf_projectile_spelllowgravity, CTFProjectile_SpellLowGravity );
+PRECACHE_WEAPON_REGISTER( tf_projectile_spelllowgravity );
 
 
 // *************************************************************************************************************************

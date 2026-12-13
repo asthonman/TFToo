@@ -2523,8 +2523,11 @@ void CTFPlayer::TFPlayerThink()
 		}
 	}
 
-	// Scale our head
+	// Scale our head. Invalidate so the hitbox follows the same grow the client draws.
+	const float flOldHeadScale = m_flHeadScale;
 	m_flHeadScale = Approach( GetDesiredHeadScale(), m_flHeadScale, GetHeadScaleSpeed() );
+	if ( flOldHeadScale != m_flHeadScale )
+		InvalidateBoneCache();
 
 	// scale our torso
 	m_flTorsoScale = Approach( GetDesiredTorsoScale(), m_flTorsoScale, GetTorsoScaleSpeed() );
@@ -24192,6 +24195,51 @@ float CTFPlayer::GetDesiredHeadScale() const
 	float flDesiredHeadScale = 1.f;
 	CALL_ATTRIB_HOOK_FLOAT( flDesiredHeadScale, head_scale );
 	return flDesiredHeadScale;
+}
+
+//-----------------------------------------------------------------------------
+// The client scales bip_head after SetupBones. Do the same here so shots
+// land on the big or tiny head, not the unscaled hitbox.
+//-----------------------------------------------------------------------------
+void CTFPlayer::SetupBones( matrix3x4_t *pBoneToWorld, int boneMask )
+{
+	BaseClass::SetupBones( pBoneToWorld, boneMask );
+
+	CStudioHdr *pHdr = GetModelPtr();
+	if ( !pBoneToWorld || !pHdr )
+		return;
+
+	const float flScale = m_flHeadScale;
+	if ( flScale == 1.f )
+		return;
+
+	const int iHeadBone = LookupBone( "bip_head" );
+	if ( iHeadBone < 0 || iHeadBone >= pHdr->numbones() )
+		return;
+	if ( !( pHdr->pBone( iHeadBone )->flags & boneMask ) )
+		return;
+
+	matrix3x4_t &head = pBoneToWorld[iHeadBone];
+	Vector headPosition;
+	MatrixGetTranslation( head, headPosition );
+	MatrixScaleBy( flScale, head );
+
+	const char *pszHelms[2] = { "prp_helmet", "prp_hat" };
+	for ( int i = 0; i < 2; ++i )
+	{
+		const int iHelm = LookupBone( pszHelms[i] );
+		if ( iHelm < 0 || iHelm >= pHdr->numbones() )
+			continue;
+		if ( !( pHdr->pBone( iHelm )->flags & boneMask ) )
+			continue;
+
+		matrix3x4_t &helm = pBoneToWorld[iHelm];
+		MatrixScaleBy( flScale, helm );
+		Vector helmPosition;
+		MatrixGetTranslation( helm, helmPosition );
+		const Vector offset = helmPosition - headPosition;
+		MatrixSetTranslation( ( offset * flScale ) + headPosition, helm );
+	}
 }
 
 //-----------------------------------------------------------------------------

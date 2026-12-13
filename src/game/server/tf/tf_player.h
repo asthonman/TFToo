@@ -1472,6 +1472,8 @@ public:
 
 	float				GetDesiredHeadScale() const;
 	float				GetHeadScaleSpeed() const;
+	// Head scale is visual on the client. The hitbox uses the same bone scale.
+	virtual void		SetupBones( matrix3x4_t *pBoneToWorld, int boneMask ) OVERRIDE;
 	float				GetDesiredTorsoScale() const;
 	float				GetTorsoScaleSpeed() const;
 	float				GetDesiredHandScale() const;

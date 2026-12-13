@@ -632,7 +632,7 @@ BEGIN_SEND_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	SendPropInt( SENDINFO( m_nTeamTeleporterUsed ), 3, SPROP_UNSIGNED ),
 	SendPropFloat( SENDINFO( m_flCloakMeter ), 16, SPROP_NOSCALE, 0.0, 100.0 ),
 	SendPropInt( SENDINFO( m_nWitchSpell ), 4, SPROP_UNSIGNED ),
-	SendPropInt( SENDINFO( m_nWitchSpellType ), 4, SPROP_UNSIGNED ),
+	SendPropInt( SENDINFO( m_nWitchSpellType ), 5, SPROP_UNSIGNED ),
 	SendPropBool( SENDINFO( m_bWitchManaExhausted ) ),
 	SendPropBool( SENDINFO( m_bWitchHoldingCast ) ),
 	SendPropFloat( SENDINFO( m_flWitchChargeBegin ) ),
