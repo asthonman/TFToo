@@ -3025,7 +3025,6 @@
 				"witch"		"1"
 			}
 		}
-		// Deck of Fate only. An old Overheal or Crit Boost card falls back to the slot default.
 		"b95"
 		{
 			"name"				"b95"
@@ -3040,7 +3039,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"1"
+			"hidden"			"0"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -3068,7 +3067,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"1"
+			"hidden"			"0"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -3096,7 +3095,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"1"
+			"hidden"			"0"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -3124,7 +3123,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"1"
+			"hidden"			"0"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -4709,6 +4708,7 @@
 				"witch"		"1"
 			}
 		}
+		// Deck of Fate only. An old UberCharge card falls back to the slot default.
 		"b155"
 		{
 			"name"				"b155"
@@ -4723,7 +4723,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -4751,7 +4751,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -4779,7 +4779,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -4807,7 +4807,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -5045,6 +5045,7 @@
 				"witch"		"1"
 			}
 		}
+		// Deck of Fate only. An old Crit Boost card falls back to the slot default.
 		"b167"
 		{
 			"name"				"b167"

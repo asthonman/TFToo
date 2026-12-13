@@ -373,7 +373,7 @@ bool WitchReplacesTeleportWithBlastJump( CTFPlayer *pPlayer )
 
 bool WitchSpellIsDeckOnly( int spell )
 {
-	return spell == WITCH_SPELL_OVERHEAL || spell == WITCH_SPELL_CRITS;
+	return spell == WITCH_SPELL_UBER || spell == WITCH_SPELL_CRITS;
 }
 
 int WitchSpellEffective( int spell, CTFPlayer *pPlayer )

@@ -181,7 +181,7 @@ int WitchSpellFromLogName( const char *pszLog );
 const char *WitchSpellBlueprintLogName( int spell, int menuSlot );
 // Blast jump is not its own card. An old blast-jump card is teleport.
 // Gilded Glory, while equipped, turns that teleport into blast jump.
-// Overheal and Crit Boost are Deck of Fate cards, not loadout spells.
+// UberCharge and Crit Boost are Deck of Fate cards, not loadout spells.
 bool WitchReplacesTeleportWithBlastJump( CTFPlayer *pPlayer );
 bool WitchSpellIsDeckOnly( int spell );
 int WitchSpellEffective( int spell, CTFPlayer *pPlayer );
