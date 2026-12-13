@@ -199,7 +199,7 @@ const char *GetWitchSpellIcon( CTFPlayer *pPlayer, int iSlot );
 bool IsWitchSpellStealth( CTFPlayer *pPlayer, int iSlot );
 bool IsWitchSpellOverheal( CTFPlayer *pPlayer, int iSlot );
 bool IsWitchSpellTeleport( CTFPlayer *pPlayer, int iSlot );
-// False for stealth, athletic, blast jump, UberCharge, and Crit Boost. Those fire on the press.
+// False for stealth, athletic, blast jump, and UberCharge. Those fire on the press.
 bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot );
 // Ground circle radius. 0 if the spell is not an area effect.
 float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot );

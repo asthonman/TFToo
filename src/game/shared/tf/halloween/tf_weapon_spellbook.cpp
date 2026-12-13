@@ -305,7 +305,7 @@ static const witch_spell_catalog_t s_WitchCatalog[WITCH_SPELL_TYPE_COUNT] =
 	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 0, 75, -1, "spell_headfate", "..\\HUD\\death_wheel_5" },
 	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 1, 75, -1, "spell_jaraterain", "..\\HUD\\death_wheel_whammy" },
 	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 2, 100, -1, "spell_uber", "..\\HUD\\death_wheel_6" },
-	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 3, 50, -1, "spell_lowgravity", "..\\HUD\\death_wheel_4" },
+	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 3, 75, -1, "spell_lowgravity", "..\\HUD\\death_wheel_4" },
 	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 4, 50, -1, "spell_superjump", "..\\HUD\\death_wheel_1" },
 	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 5, 100, -1, "spell_crits", "..\\HUD\\death_wheel_7" },
 	{ ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList ) + 6, 75, -1, "spell_superspeed", "..\\HUD\\death_wheel_3" },
@@ -599,7 +599,7 @@ float GetWitchTeleportManaCost( CTFPlayer *pPlayer, int iSlot )
 	return flBase + WitchTeleportChargeFraction( pPlayer ) * 50.f;
 }
 
-// Stealth, athletic, blast jump, UberCharge, and Crit Boost only affect her, so they fire on the press.
+// Stealth, athletic, blast jump, and UberCharge only affect her, so they fire on the press.
 // Everything else waits for the release so the arc or circle can show.
 bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
 {
@@ -609,14 +609,15 @@ bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth
 		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSelfSpeedBoost
 		|| pSpell->m_pCastSpell == &CTFSpellBook::CastRocketJump
-		|| pSpell->m_pCastSpell == &CTFSpellBook::CastUber
-		|| pSpell->m_pCastSpell == &CTFSpellBook::CastCrits )
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastUber )
 		return false;
 	return true;
 }
 
-// Overheal is a 250 sphere. Meteor shower spreads 200 from the impact.
-// Rocket spells use their projectile splash (fireball / lightning orb = 200).
+// Overheal is a 250 sphere. Meteor shower spreads SPELL_METEOR_AOE from the impact.
+// Head Fate and low gravity use that same splash. Rocket spells use their projectile splash.
+static const float SPELL_METEOR_AOE = 200.f;
+
 float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 {
 	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
@@ -625,16 +626,18 @@ float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
 		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperJump
 		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperSpeed
-		|| pSpell->m_pCastSpell == &CTFSpellBook::CastBleedBurn )
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastBleedBurn
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastCrits )
 		return 250.f;
-	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellmeteorshower" ) )
-		return 200.f;
-	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelljaraterain" ) )
-		return 200.f;
-	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellheadfate" ) )
-		return 400.f;
-	if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelllowgravity" ) )
-		return 250.f;
+	if ( pSpell->m_pSpellEntityName )
+	{
+		const char *pszEnt = pSpell->m_pSpellEntityName;
+		if ( !Q_stricmp( pszEnt, "tf_projectile_spellmeteorshower" )
+			|| !Q_stricmp( pszEnt, "tf_projectile_spelljaraterain" )
+			|| !Q_stricmp( pszEnt, "tf_projectile_spellheadfate" )
+			|| !Q_stricmp( pszEnt, "tf_projectile_spelllowgravity" ) )
+			return SPELL_METEOR_AOE;
+	}
 	if ( pSpell->m_eSpellType == SPELL_ROCKET )
 		return 200.f;
 	if ( pSpell->m_eSpellType == SPELL_JAR && pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spellbats" ) )
@@ -651,7 +654,8 @@ bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
 		return false;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
 		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperJump
-		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperSpeed )
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSuperSpeed
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastCrits )
 		return true;
 	if ( !pSpell->m_pSpellEntityName )
 		return false;
@@ -1381,6 +1385,7 @@ void CTFSpellBook::Precache()
 #ifdef GAME_DLL
 	UTIL_PrecacheOther( "tf_projectile_jar" );
 	UTIL_PrecacheOther( "tf_projectile_spellheadfate" );
+	UTIL_PrecacheOther( "tf_spell_headfatefield" );
 	UTIL_PrecacheOther( "tf_projectile_spelljaraterain" );
 	UTIL_PrecacheOther( "tf_projectile_spelllowgravity" );
 	UTIL_PrecacheOther( "tf_spell_jaraterainspawner" );
@@ -2410,6 +2415,20 @@ static void SpellApplyBleedBurn( CTFPlayer *pCaster, CTFPlayer *pTarget, float f
 		pTarget->m_Shared.MakeBleed( pCaster, pWeapon, flDuration );
 }
 
+static void SpellApplyCritBoost( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration )
+{
+	if ( !pTarget )
+		return;
+	pTarget->m_Shared.AddCond( TF_COND_CRITBOOSTED_PUMPKIN, flDuration, pCaster );
+}
+
+static void SpellApplyMiniCritBoost( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration )
+{
+	if ( !pTarget )
+		return;
+	pTarget->m_Shared.AddCond( TF_COND_OFFENSEBUFF, flDuration, pCaster );
+}
+
 static void SpellPlaySelfCircle( CTFPlayer *pPlayer, const char *pszRed, const char *pszBlue )
 {
 	if ( !pPlayer )
@@ -2453,8 +2472,25 @@ bool CTFSpellBook::CastCrits( CTFPlayer *pPlayer )
 #ifdef GAME_DLL
 	if ( !pPlayer )
 		return false;
+
+	const bool bCritBoosted = pPlayer->m_Shared.IsCritBoosted();
+	const bool bMiniBoosted = pPlayer->m_Shared.InCond( TF_COND_OFFENSEBUFF )
+		|| pPlayer->m_Shared.InCond( TF_COND_NOHEALINGDAMAGEBUFF )
+		|| pPlayer->m_Shared.InCond( TF_COND_ENERGY_BUFF );
+	bool bRandomCrit = false;
+	if ( !bCritBoosted && !bMiniBoosted )
+	{
+		CTFWeaponBase *pWeapon = pPlayer->GetActiveTFWeapon();
+		if ( pWeapon )
+		{
+			pWeapon->CalcIsAttackCritical();
+			bRandomCrit = pWeapon->IsCurrentAttackACrit();
+		}
+	}
+
 	const float flDuration = 5.f * GetWitchSpellDurationScale( pPlayer );
-	pPlayer->m_Shared.AddCond( TF_COND_CRITBOOSTED_PUMPKIN, flDuration, pPlayer );
+	const bool bFullCrits = bCritBoosted || bMiniBoosted || bRandomCrit;
+	ForSpellPlayers( pPlayer, pPlayer->GetAbsOrigin(), 250.f, SPELL_HIT_ALLIES, flDuration, bFullCrits ? SpellApplyCritBoost : SpellApplyMiniCritBoost );
 	SpellPlaySelfCircle( pPlayer, "spell_overheal_red", "spell_overheal_blue" );
 #endif
 	return true;
@@ -3778,7 +3814,7 @@ public:
 				flOffsetMax = 60.f;
 				vecDir.z = -1.f;
 			}
-			const float flRange = 200.f;
+			const float flRange = SPELL_METEOR_AOE;
 			const float flRandomAngleOffset = 75.f;
 
 			const int nNumToSpawn = random->RandomInt( 1, 2 );
@@ -3940,22 +3976,122 @@ PRECACHE_WEAPON_REGISTER( tf_projectile_spellmeteorshower );
 
 
 // *************************************************************************************************************************
-// Head Fate. Large tossed splash. Enemies grow, allies shrink. Hitboxes follow.
+// Head Fate. Meteor-sized splash that lingers. Enemies grow, allies shrink.
 // *************************************************************************************************************************
+#ifdef GAME_DLL
+static const float SPELL_HEADFATE_LINGER = 5.f;
+
+static void ApplyHeadFate( CTFPlayer *pThrower, CTFPlayer *pTarget, float flDuration )
+{
+	if ( !pThrower || !pTarget || flDuration <= 0.f )
+		return;
+	if ( pTarget->m_Shared.InCond( TF_COND_PHASE ) || pTarget->m_Shared.InCond( TF_COND_PASSTIME_INTERCEPTION ) )
+		return;
+
+	if ( pTarget->GetTeamNumber() == pThrower->GetTeamNumber() )
+	{
+		CWitchTimedBuff::ApplyAttrib( pTarget, "head scale", 0.5f, flDuration );
+		CWitchTimedBuff::ApplyAttrib( pTarget, "voice pitch scale", 1.3f, flDuration );
+	}
+	else
+	{
+		CWitchTimedBuff::ApplyAttrib( pTarget, "head scale", 3.f, flDuration );
+		CWitchTimedBuff::ApplyAttrib( pTarget, "voice pitch scale", 0.85f, flDuration );
+	}
+}
+
+class CTFSpell_HeadFateField : public CBaseEntity
+{
+public:
+	DECLARE_DATADESC();
+	DECLARE_CLASS( CTFSpell_HeadFateField, CBaseEntity );
+
+	CTFSpell_HeadFateField() : m_flFinishTime( 0.f ) {}
+
+	virtual void Spawn() OVERRIDE
+	{
+		CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
+		m_flFinishTime = gpGlobals->curtime + SPELL_HEADFATE_LINGER * GetWitchSpellDurationScale( pOwner );
+		if ( pOwner && pOwner->GetTeamNumber() == GetTeamNumber() )
+			CatchPlayers( pOwner );
+		SetContextThink( &CTFSpell_HeadFateField::FieldThink, gpGlobals->curtime + 0.1f, "HeadFateThink" );
+	}
+
+	void FieldThink( void )
+	{
+		CTFPlayer *pThrower = ToTFPlayer( GetOwnerEntity() );
+		if ( !pThrower || pThrower->GetTeamNumber() != GetTeamNumber() || gpGlobals->curtime >= m_flFinishTime )
+		{
+			UTIL_Remove( this );
+			return;
+		}
+
+		CatchPlayers( pThrower );
+		SetContextThink( &CTFSpell_HeadFateField::FieldThink, gpGlobals->curtime + 0.1f, "HeadFateThink" );
+	}
+
+private:
+	bool AlreadyCaught( CBaseEntity *pEnt ) const
+	{
+		for ( int i = 0; i < m_caught.Count(); ++i )
+		{
+			if ( m_caught[i].Get() == pEnt )
+				return true;
+		}
+		return false;
+	}
+
+	void CatchPlayers( CTFPlayer *pThrower )
+	{
+		const Vector origin = GetAbsOrigin();
+		CTraceFilterIgnorePlayers traceFilter( pThrower, COLLISION_GROUP_PROJECTILE );
+		CBaseEntity *pList[MAX_PLAYERS_ARRAY_SAFE];
+		const int n = UTIL_EntitiesInSphere( pList, ARRAYSIZE( pList ), origin, SPELL_METEOR_AOE, FL_CLIENT | FL_FAKECLIENT );
+		for ( int i = 0; i < n; ++i )
+		{
+			CTFPlayer *pTarget = ToTFPlayer( pList[i] );
+			if ( !pTarget || !pTarget->IsAlive() || AlreadyCaught( pTarget ) )
+				continue;
+
+			trace_t trace;
+			UTIL_TraceLine( origin, pTarget->GetAbsOrigin(), ( MASK_SHOT & ~( CONTENTS_HITBOX ) ), &traceFilter, &trace );
+			if ( trace.DidHitWorld() )
+				continue;
+
+			m_caught.AddToTail( pTarget );
+			ApplyHeadFate( pThrower, pTarget, SPELL_HEADFATE_LINGER * GetWitchSpellDurationScale( pThrower ) );
+		}
+	}
+
+	float m_flFinishTime;
+	CUtlVector<EHANDLE> m_caught;
+};
+
+LINK_ENTITY_TO_CLASS( tf_spell_headfatefield, CTFSpell_HeadFateField );
+
+BEGIN_DATADESC( CTFSpell_HeadFateField )
+END_DATADESC()
+#endif // GAME_DLL
+
 class CTFProjectile_SpellHeadFate : public CTFProjectile_SpellBats
 {
 public:
 	DECLARE_CLASS( CTFProjectile_SpellHeadFate, CTFProjectile_SpellBats );
 	DECLARE_NETWORKCLASS();
 
-	virtual float		GetDamageRadius() const				{ return 400.0f; }
+	virtual float		GetDamageRadius() const				{ return SPELL_METEOR_AOE; }
 	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_NONE; }
 
 #ifdef GAME_DLL
 	virtual bool InitialExplodeEffects( CTFPlayer *pThrower, const trace_t *pTrace ) OVERRIDE
 	{
-		(void)pThrower;
 		(void)pTrace;
+		CTFSpell_HeadFateField *pField = static_cast< CTFSpell_HeadFateField * >( CBaseEntity::CreateNoSpawn( "tf_spell_headfatefield", GetAbsOrigin(), vec3_angle, pThrower ) );
+		if ( pField )
+		{
+			pField->ChangeTeam( GetTeamNumber() );
+			DispatchSpawn( pField );
+		}
 		return true;
 	}
 
@@ -3967,23 +4103,9 @@ public:
 
 	virtual void ExplodeEffectOnTarget( CTFPlayer *pThrower, CTFPlayer *pTarget, CBaseCombatCharacter *pBaseTarget ) OVERRIDE
 	{
+		(void)pThrower;
+		(void)pTarget;
 		(void)pBaseTarget;
-		if ( !pThrower || !pTarget )
-			return;
-		if ( pTarget->m_Shared.InCond( TF_COND_PHASE ) || pTarget->m_Shared.InCond( TF_COND_PASSTIME_INTERCEPTION ) )
-			return;
-
-		const float flDuration = 10.f * GetWitchSpellDurationScale( pThrower );
-		if ( pTarget->GetTeamNumber() == pThrower->GetTeamNumber() )
-		{
-			CWitchTimedBuff::ApplyAttrib( pTarget, "head scale", 0.5f, flDuration );
-			CWitchTimedBuff::ApplyAttrib( pTarget, "voice pitch scale", 1.3f, flDuration );
-		}
-		else
-		{
-			CWitchTimedBuff::ApplyAttrib( pTarget, "head scale", 3.f, flDuration );
-			CWitchTimedBuff::ApplyAttrib( pTarget, "voice pitch scale", 0.85f, flDuration );
-		}
 	}
 
 	virtual const char *GetExplodeEffectParticle() const	{ return "bomibomicon_ring"; }
@@ -4159,7 +4281,7 @@ public:
 	DECLARE_CLASS( CTFProjectile_SpellLowGravity, CTFProjectile_SpellBats );
 	DECLARE_NETWORKCLASS();
 
-	virtual float		GetDamageRadius() const				{ return 250.0f; }
+	virtual float		GetDamageRadius() const				{ return SPELL_METEOR_AOE; }
 	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_NONE; }
 
 #ifdef GAME_DLL
