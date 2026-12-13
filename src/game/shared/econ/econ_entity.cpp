@@ -24,6 +24,7 @@
 #include "tf_gamerules.h"
 #include "c_playerresource.h"
 #include "tf_shareddefs.h"
+#include "newitemdefinitions.h"
 #endif
 
 #else // defined( CLIENT_DLL )
@@ -1223,11 +1224,39 @@ void CEconEntity::UpdateAttachmentModels( void )
 #endif // !defined( DOTA_DLL )
 }
 
+#if defined( TF_CLIENT_DLL )
+// Workshop item 1096115995. Ertz (76561198014201234) and Countess Kibbleknight (76561198031608022).
+static bool BouncingBettySelfMade( const CEconEntity *pEnt )
+{
+	if ( !pEnt || !pEnt->GetAttributeContainer() )
+		return false;
+
+	const CEconItemView *pItem = pEnt->GetAttributeContainer()->GetItem();
+	if ( !pItem || pItem->GetItemDefIndex() != ItemDefIndexFromAltId( "b104" ) )
+		return false;
+
+	C_TFPlayer *pPlayer = ToTFPlayer( pEnt->GetOwnerEntity() );
+	if ( !pPlayer )
+		return false;
+
+	CSteamID id;
+	if ( !pPlayer->GetSteamID( &id ) )
+		return false;
+
+	const uint64 steam = id.ConvertToUint64();
+	return steam == 76561198014201234ull || steam == 76561198031608022ull;
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
 bool CEconEntity::HasCustomParticleSystems( void ) const
 {
+#if defined( TF_CLIENT_DLL )
+	if ( BouncingBettySelfMade( this ) )
+		return true;
+#endif
 	return m_bHasParticleSystems;
 }
 
@@ -1453,6 +1482,16 @@ void CEconEntity::GetEconParticleSystems( CUtlVector<const attachedparticlesyste
 		{
 			out_pvecParticleSystems->AddToTail( GetItemSchema()->GetAttributeControlledParticleSystem( iQualityParticleType ) );
 		}
+
+#if defined( TF_CLIENT_DLL )
+		// Same sparkle a Self-Made quality uses, for the two people who made this gun.
+		if ( BouncingBettySelfMade( this ) )
+		{
+			static CSchemaParticleHandle s_SelfMadeSparkle( "community_sparkle" );
+			if ( s_SelfMadeSparkle )
+				out_pvecParticleSystems->AddToTail( s_SelfMadeSparkle );
+		}
+#endif
 	}
 
 	// Do we have particle systems added on via static attributes (ie., pipe smoke)?
