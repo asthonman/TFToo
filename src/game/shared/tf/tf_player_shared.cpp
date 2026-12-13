@@ -420,6 +420,10 @@ BEGIN_RECV_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	RecvPropBool( RECVINFO( m_bWitchManaExhausted ) ),
 	RecvPropBool( RECVINFO( m_bWitchHoldingCast ) ),
 	RecvPropFloat( RECVINFO( m_flWitchChargeBegin ) ),
+	RecvPropInt( RECVINFO( m_nDeckCard ) ),
+	RecvPropInt( RECVINFO( m_nDeckRoll ) ),
+	RecvPropBool( RECVINFO( m_bDeckLucky ) ),
+	RecvPropTime( RECVINFO( m_flDeckReady ) ),
 	RecvPropInt( RECVINFO( m_nChemPacked ) ),
 	RecvPropFloat( RECVINFO( m_flChemBrewDone ) ),
 	RecvPropBool( RECVINFO( m_bChemJetting ) ),
@@ -636,6 +640,10 @@ BEGIN_SEND_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerShared )
 	SendPropBool( SENDINFO( m_bWitchManaExhausted ) ),
 	SendPropBool( SENDINFO( m_bWitchHoldingCast ) ),
 	SendPropFloat( SENDINFO( m_flWitchChargeBegin ) ),
+	SendPropInt( SENDINFO( m_nDeckCard ), 4, SPROP_UNSIGNED ),
+	SendPropInt( SENDINFO( m_nDeckRoll ), 6, SPROP_UNSIGNED ),
+	SendPropBool( SENDINFO( m_bDeckLucky ) ),
+	SendPropTime( SENDINFO( m_flDeckReady ) ),
 	SendPropInt( SENDINFO( m_nChemPacked ), 21, SPROP_UNSIGNED ),
 	SendPropFloat( SENDINFO( m_flChemBrewDone ) ),
 	SendPropBool( SENDINFO( m_bChemJetting ) ),
@@ -908,6 +916,14 @@ CTFPlayerShared::CTFPlayerShared()
 	m_bWitchManaExhausted = false;
 	m_bWitchHoldingCast = false;
 	m_flWitchChargeBegin = 0.f;
+	m_nDeckCard = DECK_NONE;
+	m_nDeckRoll = 0;
+	m_bDeckLucky = false;
+	m_flDeckReady = 0.f;
+	m_flDeckScaleOverride = 0.f;
+#ifdef GAME_DLL
+	m_bDeckNeedsDeal = true;
+#endif
 	m_nChemPacked = ChemPack_SetBrew( 0, CHEM_BREW_NONE );
 	m_flChemBrewDone = 0.f;
 	for ( int i = 0; i < 4; ++i )
@@ -13446,6 +13462,21 @@ bool CTFPlayer::DoClassSpecialSkill( void )
 				return true;
 			}
 
+			// The deck does not spend mana to cast, so an empty meter does not lock it.
+			if ( WitchUsingDeck( this ) )
+			{
+				if ( m_Shared.m_flStealthNextChangeTime > gpGlobals->curtime )
+					return true;
+				if ( m_Shared.GetStealthNoAttackExpireTime() > gpGlobals->curtime )
+				{
+#ifdef CLIENT_DLL
+					EmitSound( "Player.DenyWeaponSelection" );
+#endif
+					return false;
+				}
+				return WitchDeckOnSpecial( this );
+			}
+
 			// Empty mana stays locked until the meter is full again.
 			if ( m_Shared.IsWitchManaExhausted() )
 			{
@@ -13582,6 +13613,16 @@ void CTFPlayer::UpdateWitchHeldCast( void )
 		&& WitchTeleportChargeFraction( this ) >= 1.f;
 	if ( !bCharged && ( m_nButtons & IN_ATTACK2 ) )
 		return;
+
+	if ( WitchUsingDeck( this ) )
+	{
+		m_Shared.SetWitchHoldingCast( false );
+		m_Shared.SetWitchChargeBegin( 0.f );
+		if ( m_Shared.InCond( TF_COND_STEALTHED ) || m_Shared.InCond( TF_COND_STEALTHED_USER_BUFF ) )
+			return;
+		WitchDeckOnRelease( this );
+		return;
+	}
 
 	m_Shared.SetWitchHoldingCast( false );
 
@@ -15984,6 +16025,7 @@ void CTFPlayerShared::UpdateCloakMeter( void )
 	if ( m_pOuter->IsPlayerClass( TF_CLASS_WITCH ) )
 	{
 #ifdef GAME_DLL
+		WitchDeckThink( m_pOuter );
 		const int iType = WitchSpellInSlot( m_pOuter, m_nWitchSpell );
 		if ( m_nWitchSpellType != iType )
 			m_nWitchSpellType = iType;

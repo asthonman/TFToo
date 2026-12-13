@@ -33,6 +33,7 @@
 	#define CTFWeaponPDA_Spellbook	C_TFWeaponPDA_Spellbook
 	#define CTFWeaponPDA_Chemistry	C_TFWeaponPDA_Chemistry
 	#define CTFWeaponJetBoots		C_TFWeaponJetBoots
+	#define CTFWeaponPDA_Deck		C_TFWeaponPDA_Deck
 	
 	#define CTFWeaponPDAExpansion_Dispenser		C_TFWeaponPDAExpansion_Dispenser
 	#define CTFWeaponPDAExpansion_Teleporter	C_TFWeaponPDAExpansion_Teleporter
@@ -204,6 +205,34 @@ public:
 
 #ifdef CLIENT_DLL
 	virtual void	OnDataChanged( DataUpdateType_t type ) OVERRIDE;
+	virtual CHudBaseBuildMenu *GetBuildMenu() const OVERRIDE { return NULL; }
+#endif
+};
+
+// Deck of Fate. Passive PDA. Not in the weapon switch, and it draws no model.
+class CTFWeaponPDA_Deck : public CTFWeaponPDA
+{
+public:
+	DECLARE_CLASS( CTFWeaponPDA_Deck, CTFWeaponPDA );
+	DECLARE_NETWORKCLASS();
+	DECLARE_PREDICTABLE();
+
+	virtual const char *GetPanelName() { return ""; }
+	virtual int		GetWeaponID( void ) const { return TF_WEAPON_NONE; }
+	virtual bool	ShouldShowControlPanels( void ) { return false; }
+	virtual bool	VisibleInWeaponSelection( void ) { return false; }
+	virtual bool	CanBeSelected( void ) { return false; }
+	virtual bool	AllowsAutoSwitchTo( void ) { return false; }
+	virtual bool	CanDeploy( void ) { return false; }
+	virtual void	Spawn( void );
+	virtual void	Precache( void );
+	virtual void	PrimaryAttack( void ) {}
+	virtual void	SecondaryAttack( void ) {}
+
+#ifdef CLIENT_DLL
+	virtual bool	ShouldDraw( void ) OVERRIDE { return false; }
+	virtual void	OnDataChanged( DataUpdateType_t type ) OVERRIDE;
+	virtual void	UpdateOnRemove( void ) OVERRIDE;
 	virtual CHudBaseBuildMenu *GetBuildMenu() const OVERRIDE { return NULL; }
 #endif
 };

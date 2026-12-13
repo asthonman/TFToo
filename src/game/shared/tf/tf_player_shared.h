@@ -517,6 +517,22 @@ public:
 	// gpGlobals->curtime when a teleport charge started. 0 if she is not charging.
 	float	GetWitchChargeBegin( void ) const	{ return m_flWitchChargeBegin; }
 	void	SetWitchChargeBegin( float flBegin ) { m_flWitchChargeBegin = flBegin; }
+	// Deck of Fate. Card is DECK_NONE while the deck is cooling down.
+	int		GetDeckCard( void ) const		{ return m_nDeckCard; }
+	void	SetDeckCard( int iCard )		{ m_nDeckCard = iCard; }
+	int		GetDeckRoll( void ) const		{ return m_nDeckRoll; }
+	void	SetDeckRoll( int iRoll )		{ m_nDeckRoll = iRoll; }
+	bool	IsDeckLucky( void ) const		{ return m_bDeckLucky; }
+	void	SetDeckLucky( bool bLucky )		{ m_bDeckLucky = bLucky; }
+	float	GetDeckReady( void ) const		{ return m_flDeckReady; }
+	void	SetDeckReady( float flReady )	{ m_flDeckReady = flReady; }
+	// 0 unless a deck cast is in progress. Already includes Lucky and L'Etranger.
+	float	GetDeckScaleOverride( void ) const	{ return m_flDeckScaleOverride; }
+	void	SetDeckScaleOverride( float flScale ) { m_flDeckScaleOverride = flScale; }
+#ifdef GAME_DLL
+	bool	DeckNeedsDeal( void ) const		{ return m_bDeckNeedsDeal; }
+	void	SetDeckNeedsDeal( bool bNeed )	{ m_bDeckNeedsDeal = bNeed; }
+#endif
 
 	// Grease-gun ice. Absolute gpGlobals->curtime. Ground friction and accel only.
 	void	AddIcePhysics( float flSeconds, CBaseEntity *pProvider = NULL );
@@ -1210,6 +1226,15 @@ private:
 	// Holding right-click to aim a spell. Teammates draw the arc or circle.
 	CNetworkVar( bool, m_bWitchHoldingCast );
 	CNetworkVar( float, m_flWitchChargeBegin );
+	CNetworkVar( int, m_nDeckCard );
+	CNetworkVar( int, m_nDeckRoll );
+	CNetworkVar( bool, m_bDeckLucky );
+	CNetworkVar( float, m_flDeckReady );
+	// Not networked. Armed only for the duration of one deck cast.
+	float m_flDeckScaleOverride;
+#ifdef GAME_DLL
+	bool m_bDeckNeedsDeal;
+#endif
 	// Chemist concoctions. Fuel is m_flCloakMeter. Each concoction refills on its own.
 	CNetworkVar( int, m_nChemPacked );
 	CNetworkVar( float, m_flChemBrewDone );

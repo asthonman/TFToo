@@ -11448,6 +11448,19 @@ static void cc_tf_player_lastdisguise( const CCommand &args )
 	if ( pPlayer->IsPlayerClass( TF_CLASS_WITCH ) )
 	{
 		pPlayer->CancelWitchHeldCast();
+		if ( WitchUsingDeck( pPlayer ) )
+		{
+			const bool bCooling = pPlayer->m_Shared.GetDeckCard() == DECK_NONE
+				|| pPlayer->m_Shared.GetDeckReady() > gpGlobals->curtime;
+			const float flCost = (float)GetDeckShuffleCost( pPlayer );
+			if ( bCooling || pPlayer->m_Shared.IsWitchManaExhausted() || pPlayer->m_Shared.GetSpyCloakMeter() < flCost )
+			{
+				pPlayer->EmitSound( "Player.DenyWeaponSelection" );
+				return;
+			}
+			engine->ClientCmd( "deck_shuffle" );
+			return;
+		}
 		if ( tf_witch_spell_cycle.GetBool() )
 		{
 			const int nSpells = GetWitchSpellCount();

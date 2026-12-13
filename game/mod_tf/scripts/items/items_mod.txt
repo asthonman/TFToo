@@ -5380,6 +5380,36 @@
 				"witch"		"1"
 			}
 		}
+		// Deck of Fate. Not the stock spellbook. No world model, and it is not
+		// in the weapon switch. Right-click casts the face-up card. B shuffles.
+		"b179"
+		{
+			"name"				"b179"
+			"item_class"		"tf_weapon_pda_deck"
+			"item_name"			"#TF_Weapon_DeckOfFate"
+			"item_type_name"	"#TF_Weapon_TarotSet"
+			"item_description"	"#TF_Weapon_DeckOfFate_Desc"
+			"item_logname"		"deck_of_fate"
+			"item_iconname"		"deck_of_fate"
+			"item_slot"			"pda"
+			"anim_slot"			"FORCE_NOT_USED"
+			"item_quality"		"unique"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"1"
+			"min_ilevel"		"666"
+			"max_ilevel"		"666"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"0"
+			"image_inventory"	"backpack/weapons/w_models/w_deck_of_fate"
+			"image_inventory_size_w"	"128"
+			"image_inventory_size_h"	"128"
+			"used_by_classes"
+			{
+				"witch"			"1"
+			}
+		}
 
 	}
 }

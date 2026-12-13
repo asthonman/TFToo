@@ -1676,9 +1676,8 @@ void CTFPlayer::ThinkAthleticGrow( void )
 //-----------------------------------------------------------------------------
 // Hidden spellbook. Secondary fire spends mana and this fires the spell.
 //-----------------------------------------------------------------------------
-bool CTFPlayer::CastWitchSpell( int iSlot )
+bool CTFPlayer::CastWitchSpellIndex( int iIndex )
 {
-	const int iIndex = GetWitchSpellGameIndex( this, iSlot );
 	if ( iIndex < 0 )
 		return false;
 
@@ -1713,6 +1712,11 @@ bool CTFPlayer::CastWitchSpell( int iSlot )
 	}
 
 	return pBook->CastSpellIndex( iIndex );
+}
+
+bool CTFPlayer::CastWitchSpell( int iSlot )
+{
+	return CastWitchSpellIndex( GetWitchSpellGameIndex( this, iSlot ) );
 }
 
 void CTFPlayer::SelectWitchSpell( int iSlot )
@@ -1759,6 +1763,18 @@ static void CC_WitchLastSpell( const CCommand &args )
 	pPlayer->SwitchLastWitchSpell();
 }
 static ConCommand witch_lastspell( "witch_lastspell", CC_WitchLastSpell, "Switch the Witch to her previous spell.", 0 );
+
+static void CC_DeckShuffle( const CCommand &args )
+{
+	(void)args;
+	CTFPlayer *pPlayer = ToTFPlayer( UTIL_GetCommandClient() );
+	if ( !pPlayer || !pPlayer->IsPlayerClass( TF_CLASS_WITCH ) )
+		return;
+
+	pPlayer->CancelWitchHeldCast();
+	WitchDeckShuffle( pPlayer );
+}
+static ConCommand deck_shuffle( "deck_shuffle", CC_DeckShuffle, "Shuffle the Deck of Fate.", 0 );
 #endif
 
 #ifndef CLIENT_DLL
@@ -5608,14 +5624,14 @@ bool CTFPlayer::ItemIsAllowed( CEconItemView *pItem )
 		}
 
 		// Brick's shove and Mason's Missile are secondaries. The Witch
-		// spellbook and Chemist chemistry set are PDAs. Medieval mode
-		// keeps all four.
+		// spellbook, Deck of Fate, and Chemist chemistry set are PDAs.
 		if ( !bMedievalModeAllowed && pData && pData->GetItemClass() )
 		{
 			const char *pszItemClass = pData->GetItemClass();
 			if ( FStrEq( pszItemClass, "tf_weapon_brickshove" )
 				|| FStrEq( pszItemClass, "tf_weapon_throwable_brick" )
 				|| FStrEq( pszItemClass, "tf_weapon_pda_spellbook" )
+				|| FStrEq( pszItemClass, "tf_weapon_pda_deck" )
 				|| FStrEq( pszItemClass, "tf_weapon_pda_chemistry" ) )
 			{
 				bMedievalModeAllowed = true;

@@ -491,6 +491,41 @@ END_PREDICTION_DATA()
 LINK_ENTITY_TO_CLASS( tf_weapon_jetboots, CTFWeaponJetBoots );
 PRECACHE_WEAPON_REGISTER( tf_weapon_jetboots );
 
+IMPLEMENT_NETWORKCLASS_ALIASED( TFWeaponPDA_Deck, DT_TFWeaponPDA_Deck )
+BEGIN_NETWORK_TABLE( CTFWeaponPDA_Deck, DT_TFWeaponPDA_Deck )
+END_NETWORK_TABLE()
+BEGIN_PREDICTION_DATA( CTFWeaponPDA_Deck )
+END_PREDICTION_DATA()
+LINK_ENTITY_TO_CLASS( tf_weapon_pda_deck, CTFWeaponPDA_Deck );
+PRECACHE_WEAPON_REGISTER( tf_weapon_pda_deck );
+
+void CTFWeaponPDA_Deck::Spawn( void )
+{
+	BaseClass::Spawn();
+	AddEffects( EF_NODRAW );
+}
+
+void CTFWeaponPDA_Deck::Precache( void )
+{
+	CTFWeaponBase::Precache();
+	PrecacheScriptSound( "Halloween.dance_howl" );
+	PrecacheScriptSound( "Halloween.dance_loop" );
+	PrecacheParticleSystem( "bomibomicon_ring" );
+	PrecacheParticleSystem( "heavy_ring_of_fire" );
+}
+
+#ifdef CLIENT_DLL
+void CTFWeaponPDA_Deck::OnDataChanged( DataUpdateType_t type )
+{
+	CTFWeaponBase::OnDataChanged( type );
+}
+
+void CTFWeaponPDA_Deck::UpdateOnRemove( void )
+{
+	CTFWeaponBase::UpdateOnRemove();
+}
+#endif
+
 void CTFWeaponJetBoots::Precache( void )
 {
 	// Not the PDA precache. That registers an empty vgui screen.

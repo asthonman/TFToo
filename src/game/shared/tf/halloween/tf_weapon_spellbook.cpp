@@ -193,6 +193,9 @@ static const spell_data_t g_FateSpellList[] =
 	spell_data_t( "#TF_Spell_Crits",		1, SPELL_SELF,	NULL,								CTFSpellBook::CastCrits,		"Halloween.MerasmusWheelCrits",			1.f, MP_CONCEPT_PLAYER_CAST_SELF_HEAL,		MP_CONCEPT_PLAYER_SPELL_SELF_HEAL,		"..\\HUD\\death_wheel_7" ),
 	spell_data_t( "#TF_Spell_SuperSpeed",	1, SPELL_SELF,	NULL,								CTFSpellBook::CastSuperSpeed,	"Halloween.MerasmusWheelSuperSpeed",	1.f, MP_CONCEPT_PLAYER_CAST_MOVEMENT_BUFF,	MP_CONCEPT_PLAYER_SPELL_MOVEMENT_BUFF,	"..\\HUD\\death_wheel_3" ),
 	spell_data_t( "#TF_Spell_BleedBurn",	1, SPELL_SELF,	NULL,								CTFSpellBook::CastBleedBurn,	"Halloween.MerasmusWheelBurn",			1.f, MP_CONCEPT_PLAYER_CAST_FIREBALL,		MP_CONCEPT_PLAYER_SPELL_FIREBALL,		"..\\HUD\\death_wheel_whammy" ),
+	// Appended. The witch catalog addresses the entries above by +0..+7.
+	spell_data_t( "#TF_Spell_Dance",		1, SPELL_JAR,	"tf_projectile_spelldance",			NULL,							"Halloween.dance_howl",					1.f, MP_CONCEPT_PLAYER_CAST_MERASMUS_ZAP,	MP_CONCEPT_PLAYER_SPELL_MERASMUS_ZAP,	"..\\HUD\\death_wheel_8" ),
+	spell_data_t( "#TF_Spell_BleedBurn",	1, SPELL_JAR,	"tf_projectile_spellbleed",			NULL,							"Halloween.MerasmusWheelBurn",			1.f, MP_CONCEPT_PLAYER_CAST_FIREBALL,		MP_CONCEPT_PLAYER_SPELL_FIREBALL,		"..\\HUD\\death_wheel_whammy" ),
 };
 
 // Do not allow all spells in doomsday
@@ -548,6 +551,11 @@ float GetWitchSpellDurationScale( CTFPlayer *pPlayer )
 	if ( !pPlayer || !pPlayer->IsPlayerClass( TF_CLASS_WITCH ) )
 		return 1.0f;
 
+	// A deck cast stores L'Etranger times Lucky here, then projectiles keep that copy.
+	const float flOverride = pPlayer->m_Shared.GetDeckScaleOverride();
+	if ( flOverride > 0.f )
+		return flOverride;
+
 	float flRaw = 1.0f;
 	CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pPlayer, flRaw, mult_cloak_meter_consume_rate );
 	if ( flRaw <= 0.0f || flRaw >= 1.0f )
@@ -555,6 +563,15 @@ float GetWitchSpellDurationScale( CTFPlayer *pPlayer )
 
 	// Inverse of the consume rewrite. 0.6 -> 1.4, the +40% cloak duration.
 	return 2.0f - flRaw;
+}
+
+// flStored > 0 is a snapshot taken while the deck override was armed.
+// 0 means this was not a deck cast, so read the live scale.
+static float SpellDurationScale( CTFPlayer *pPlayer, float flStored )
+{
+	if ( flStored > 0.f )
+		return flStored;
+	return GetWitchSpellDurationScale( pPlayer );
 }
 
 const char *GetWitchSpellUiName( CTFPlayer *pPlayer, int iSlot )
@@ -601,9 +618,9 @@ float GetWitchTeleportManaCost( CTFPlayer *pPlayer, int iSlot )
 
 // Stealth, athletic, blast jump, and UberCharge only affect her, so they fire on the press.
 // Everything else waits for the release so the arc or circle can show.
-bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
+// Deck Uber is the exception: the spellbook cast is self-only, the card is an ally circle.
+static bool SpellDataHasPreview( const spell_data_t *pSpell )
 {
-	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return false;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth
@@ -614,13 +631,17 @@ bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
 	return true;
 }
 
+bool WitchSpellHasPreview( CTFPlayer *pPlayer, int iSlot )
+{
+	return SpellDataHasPreview( WitchSpellDataForSlot( pPlayer, iSlot ) );
+}
+
 // Overheal is a 250 sphere. Meteor shower spreads SPELL_METEOR_AOE from the impact.
 // Head Fate and low gravity use that same splash. Rocket spells use their projectile splash.
 static const float SPELL_METEOR_AOE = 200.f;
 
-float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
+static float SpellDataPreviewRadius( const spell_data_t *pSpell )
 {
-	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
 	if ( !pSpell )
 		return 0.f;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
@@ -637,6 +658,9 @@ float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 			|| !Q_stricmp( pszEnt, "tf_projectile_spellheadfate" )
 			|| !Q_stricmp( pszEnt, "tf_projectile_spelllowgravity" ) )
 			return SPELL_METEOR_AOE;
+		if ( !Q_stricmp( pszEnt, "tf_projectile_spelldance" )
+			|| !Q_stricmp( pszEnt, "tf_projectile_spellbleed" ) )
+			return 250.f;
 	}
 	if ( pSpell->m_eSpellType == SPELL_ROCKET )
 		return 200.f;
@@ -645,11 +669,13 @@ float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 	return 0.f;
 }
 
-// Buff circles and the tossed fate spells are team coordination tools.
-// Bleed and the private aim aids stay on the caster only.
-bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
+float WitchSpellPreviewRadius( CTFPlayer *pPlayer, int iSlot )
 {
-	const spell_data_t *pSpell = WitchSpellDataForSlot( pPlayer, iSlot );
+	return SpellDataPreviewRadius( WitchSpellDataForSlot( pPlayer, iSlot ) );
+}
+
+static bool SpellDataIsTeamVisible( const spell_data_t *pSpell )
+{
 	if ( !pSpell )
 		return false;
 	if ( pSpell->m_pCastSpell == &CTFSpellBook::CastSelfHeal
@@ -665,6 +691,291 @@ bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
 		|| !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelllowgravity" ) )
 		return true;
 	return false;
+}
+
+bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
+{
+	return SpellDataIsTeamVisible( WitchSpellDataForSlot( pPlayer, iSlot ) );
+}
+
+//-----------------------------------------------------------------------------
+// Deck of Fate. Ten ordinary cards weigh 10. Dance weighs 3. Lucky weighs 1.
+// Casting spends no mana. The cooldown is the whole deck, and L'Etranger does
+// not shorten it. Lucky triples the next duration and halves that cooldown.
+//-----------------------------------------------------------------------------
+static const int s_nDeckWeight[DECK_COUNT] =
+{
+	10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 3, 1
+};
+
+static const float s_flDeckCooldown[DECK_COUNT] =
+{
+	8.f, 14.f, 12.f, 10.f, 22.f, 12.f, 8.f, 22.f, 10.f, 8.f, 4.f, 6.f
+};
+
+static int DeckFateBase( void )
+{
+	return ARRAYSIZE( g_NormalSpellList ) + ARRAYSIZE( g_RareSpellList ) + ARRAYSIZE( g_KartSpellList );
+}
+
+static int DeckSpellIndexForCard( int iCard )
+{
+	int iOff = -1;
+	switch ( iCard )
+	{
+	case DECK_HEADFATE:		iOff = 0; break;
+	case DECK_JARATE:		iOff = 1; break;
+	case DECK_UBER:			iOff = 2; break;
+	case DECK_LOWGRAVITY:	iOff = 3; break;
+	case DECK_SUPERJUMP:	iOff = 4; break;
+	case DECK_CRITS:		iOff = 5; break;
+	case DECK_SUPERSPEED:	iOff = 6; break;
+	case DECK_DANCE:		iOff = 8; break;
+	case DECK_BLEED:		iOff = 9; break;
+	default:				return -1;
+	}
+	return DeckFateBase() + iOff;
+}
+
+bool WitchUsingDeck( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer || !pPlayer->IsPlayerClass( TF_CLASS_WITCH ) )
+		return false;
+
+	for ( int i = 0; i < MAX_WEAPONS; ++i )
+	{
+		CBaseCombatWeapon *pWeapon = pPlayer->GetWeapon( i );
+		if ( pWeapon && FClassnameIs( pWeapon, "tf_weapon_pda_deck" ) )
+			return true;
+	}
+	return false;
+}
+
+static const spell_data_t *DeckResolvedSpell( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return NULL;
+
+	const int iCard = pPlayer->m_Shared.GetDeckCard();
+	if ( iCard < 0 || iCard >= DECK_COUNT || iCard == DECK_LUCKY )
+		return NULL;
+
+	int iIndex = -1;
+	if ( iCard == DECK_COMMON || iCard == DECK_RARE )
+		iIndex = pPlayer->m_Shared.GetDeckRoll();
+	else
+		iIndex = DeckSpellIndexForCard( iCard );
+	return GetSpellData( iIndex );
+}
+
+static bool DeckCardHasPreview( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return false;
+	const int iCard = pPlayer->m_Shared.GetDeckCard();
+	if ( iCard == DECK_UBER )
+		return true;
+	if ( iCard == DECK_NONE || iCard == DECK_LUCKY || iCard < 0 || iCard >= DECK_COUNT )
+		return false;
+	return SpellDataHasPreview( DeckResolvedSpell( pPlayer ) );
+}
+
+static float DeckCardPreviewRadius( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return 0.f;
+	if ( pPlayer->m_Shared.GetDeckCard() == DECK_UBER )
+		return 250.f;
+	return SpellDataPreviewRadius( DeckResolvedSpell( pPlayer ) );
+}
+
+static bool DeckCardIsTeamVisible( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return false;
+	if ( pPlayer->m_Shared.GetDeckCard() == DECK_UBER )
+		return true;
+	return SpellDataIsTeamVisible( DeckResolvedSpell( pPlayer ) );
+}
+
+int GetDeckShuffleCost( CTFPlayer *pPlayer )
+{
+	const int iCost = 50;
+	const float flFactor = WitchCloakConsumeFactor( pPlayer );
+	if ( flFactor >= 1.0f )
+		return iCost;
+
+	const int iAdjusted = (int)( iCost * flFactor + 0.5f );
+	return iAdjusted > 0 ? iAdjusted : 1;
+}
+
+const char *GetDeckCardIcon( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return "..\\hud\\deck_back";
+
+	const int iCard = pPlayer->m_Shared.GetDeckCard();
+	if ( iCard == DECK_LUCKY )
+		return "..\\hud\\deck_lucky";
+	if ( iCard < 0 || iCard >= DECK_COUNT )
+		return "..\\hud\\deck_back";
+
+	const spell_data_t *pSpell = DeckResolvedSpell( pPlayer );
+	if ( pSpell && pSpell->m_pIconName && pSpell->m_pIconName[0] )
+		return pSpell->m_pIconName;
+	return "..\\hud\\deck_back";
+}
+
+#ifdef GAME_DLL
+static void DeckDeal( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return;
+
+	const bool bLucky = pPlayer->m_Shared.IsDeckLucky();
+	int nTotal = 0;
+	for ( int i = 0; i < DECK_COUNT; ++i )
+	{
+		if ( bLucky && i == DECK_DANCE )
+			continue;
+		nTotal += s_nDeckWeight[i];
+	}
+	if ( nTotal <= 0 )
+		return;
+
+	int nPick = random->RandomInt( 0, nTotal - 1 );
+	int iCard = 0;
+	for ( ; iCard < DECK_COUNT; ++iCard )
+	{
+		if ( bLucky && iCard == DECK_DANCE )
+			continue;
+		nPick -= s_nDeckWeight[iCard];
+		if ( nPick < 0 )
+			break;
+	}
+	if ( iCard >= DECK_COUNT )
+		iCard = DECK_COMMON;
+
+	int iRoll = 0;
+	if ( iCard == DECK_COMMON )
+		iRoll = random->RandomInt( 0, ARRAYSIZE( g_NormalSpellList ) - 1 );
+	else if ( iCard == DECK_RARE )
+		iRoll = ARRAYSIZE( g_NormalSpellList ) + random->RandomInt( 0, 2 );
+	else if ( iCard != DECK_LUCKY )
+		iRoll = DeckSpellIndexForCard( iCard );
+
+	pPlayer->m_Shared.SetDeckCard( iCard );
+	pPlayer->m_Shared.SetDeckRoll( iRoll );
+	pPlayer->EmitSound( "Halloween.spelltick_set" );
+}
+
+static bool WitchDeckCommit( CTFPlayer *pPlayer );
+
+void WitchDeckShuffle( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer || !WitchUsingDeck( pPlayer ) )
+		return;
+	if ( pPlayer->m_Shared.GetDeckCard() == DECK_NONE || pPlayer->m_Shared.GetDeckCard() >= DECK_COUNT )
+		return;
+	if ( pPlayer->m_Shared.GetDeckReady() > gpGlobals->curtime )
+		return;
+	if ( pPlayer->m_Shared.IsWitchManaExhausted() )
+		return;
+
+	const float flCost = (float)GetDeckShuffleCost( pPlayer );
+	if ( pPlayer->m_Shared.GetSpyCloakMeter() < flCost )
+		return;
+
+	float flMeter = pPlayer->m_Shared.GetSpyCloakMeter() - flCost;
+	if ( flMeter <= 0.f )
+	{
+		flMeter = 0.f;
+		pPlayer->m_Shared.SetWitchManaExhausted( true );
+	}
+	pPlayer->m_Shared.SetSpyCloakMeter( flMeter );
+	DeckDeal( pPlayer );
+}
+
+void WitchDeckThink( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return;
+
+	if ( !pPlayer->IsAlive() )
+	{
+		pPlayer->m_Shared.SetDeckNeedsDeal( true );
+		return;
+	}
+
+	if ( !WitchUsingDeck( pPlayer ) )
+		return;
+
+	if ( pPlayer->m_Shared.DeckNeedsDeal() )
+	{
+		pPlayer->m_Shared.SetDeckCard( DECK_NONE );
+		pPlayer->m_Shared.SetDeckReady( 0.f );
+		pPlayer->m_Shared.SetDeckLucky( false );
+		pPlayer->m_Shared.SetDeckNeedsDeal( false );
+	}
+
+	if ( pPlayer->m_Shared.GetDeckCard() == DECK_NONE && pPlayer->m_Shared.GetDeckReady() <= gpGlobals->curtime )
+		DeckDeal( pPlayer );
+}
+#endif
+
+bool WitchDeckOnSpecial( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return false;
+
+	const int iCard = pPlayer->m_Shared.GetDeckCard();
+	if ( iCard == DECK_NONE || iCard < 0 || iCard >= DECK_COUNT || pPlayer->m_Shared.GetDeckReady() > gpGlobals->curtime )
+	{
+#ifdef CLIENT_DLL
+		pPlayer->EmitSound( "Player.DenyWeaponSelection" );
+#endif
+		return false;
+	}
+
+	if ( DeckCardHasPreview( pPlayer ) )
+	{
+		pPlayer->m_Shared.SetWitchHoldingCast( true );
+		pPlayer->m_Shared.SetWitchChargeBegin( 0.f );
+		return true;
+	}
+
+	pPlayer->m_Shared.SetNextStealthTime( gpGlobals->curtime + 0.5f );
+	CTFSpellBook::PlayWitchThrowViewmodel( pPlayer );
+#ifdef GAME_DLL
+	WitchDeckCommit( pPlayer );
+#endif
+	return true;
+}
+
+void WitchDeckOnRelease( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return;
+
+	const int iCard = pPlayer->m_Shared.GetDeckCard();
+	if ( iCard == DECK_NONE || iCard < 0 || iCard >= DECK_COUNT || pPlayer->m_Shared.GetDeckReady() > gpGlobals->curtime )
+		return;
+
+	const spell_data_t *pSpell = DeckResolvedSpell( pPlayer );
+	if ( pSpell && pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelltransposeteleport" )
+		&& WitchTeleportSpawnBlocked( pPlayer ) )
+	{
+#ifdef CLIENT_DLL
+		pPlayer->EmitSound( "Player.DenyWeaponSelection" );
+#endif
+		return;
+	}
+
+	pPlayer->m_Shared.SetNextStealthTime( gpGlobals->curtime + 0.5f );
+	CTFSpellBook::PlayWitchThrowViewmodel( pPlayer );
+#ifdef GAME_DLL
+	WitchDeckCommit( pPlayer );
+#endif
 }
 
 static float SpellTossRightOffset( CTFPlayer *pPlayer )
@@ -803,12 +1114,33 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 	if ( !pLocal )
 		return;
 
-	const int iSpell = pWitch->m_Shared.GetWitchSpell();
-	if ( !WitchSpellHasPreview( pWitch, iSpell ) )
-		return;
+	const bool bDeck = WitchUsingDeck( pWitch );
+	const spell_data_t *pSpell = NULL;
+	bool bTeamVisible = false;
+	float flRadius = 0.f;
+	if ( bDeck )
+	{
+		if ( !DeckCardHasPreview( pWitch ) )
+			return;
+		pSpell = DeckResolvedSpell( pWitch );
+		if ( !pSpell )
+			return;
+		bTeamVisible = DeckCardIsTeamVisible( pWitch );
+		flRadius = DeckCardPreviewRadius( pWitch );
+	}
+	else
+	{
+		const int iSpell = pWitch->m_Shared.GetWitchSpell();
+		if ( !WitchSpellHasPreview( pWitch, iSpell ) )
+			return;
+		bTeamVisible = WitchSpellIsTeamVisible( pWitch, iSpell );
+		flRadius = WitchSpellPreviewRadius( pWitch, iSpell );
+		pSpell = GetSpellData( GetWitchSpellGameIndex( pWitch, iSpell ) );
+		if ( !pSpell )
+			return;
+	}
 
 	// Meteor and Overheal are team coordination tools. Everything else is private.
-	const bool bTeamVisible = WitchSpellIsTeamVisible( pWitch, iSpell );
 	if ( bTeamVisible )
 	{
 		if ( pLocal->GetTeamNumber() != pWitch->GetTeamNumber() )
@@ -818,11 +1150,6 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 	{
 		return;
 	}
-
-	const float flRadius = WitchSpellPreviewRadius( pWitch, iSpell );
-	const spell_data_t *pSpell = GetSpellData( GetWitchSpellGameIndex( pWitch, iSpell ) );
-	if ( !pSpell )
-		return;
 
 	if ( pSpell->m_eSpellType == SPELL_SELF )
 	{
@@ -845,7 +1172,7 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 	Vector vecVel = ( ( vecForward * 1000.f ) + ( vecUp * 200.f ) ) * pSpell->m_flSpeedScale;
 	if ( bRocket )
 		vecVel = vecForward * 1000.f * pSpell->m_flSpeedScale;
-	else if ( IsWitchSpellTeleport( pWitch, iSpell ) )
+	else if ( pSpell->m_pSpellEntityName && !Q_stricmp( pSpell->m_pSpellEntityName, "tf_projectile_spelltransposeteleport" ) )
 	{
 		// Sticky curve: 900 at a tap, 2400 after the same 4 second charge.
 		const float flSpeed = RemapValClamped( WitchTeleportChargeFraction( pWitch ), 0.f, 1.f, TF_PIPEBOMB_MIN_CHARGE_VEL, TF_PIPEBOMB_MAX_CHARGE_VEL );
@@ -886,6 +1213,8 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 		const bool bJarate = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spelljaraterain" );
 		const bool bHead = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spellheadfate" );
 		const bool bGrav = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spelllowgravity" );
+		const bool bBleed = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spellbleed" );
+		const bool bDance = pszEnt && !Q_stricmp( pszEnt, "tf_projectile_spelldance" );
 		if ( bMeteor )
 			DrawPreviewCircle( land, flRadius, 255, 140, 40 );
 		else if ( bJarate )
@@ -894,6 +1223,10 @@ void DrawWitchSpellPreview( CTFPlayer *pWitch )
 			DrawPreviewSphere( land, flRadius, 255, 120, 180 );
 		else if ( bGrav )
 			DrawPreviewSphere( land, flRadius, 140, 190, 255 );
+		else if ( bBleed )
+			DrawPreviewSphere( land, flRadius, 220, 40, 40 );
+		else if ( bDance )
+			DrawPreviewSphere( land, flRadius, 180, 80, 220 );
 		else
 			DrawPreviewSphere( land, flRadius, 255, 140, 40 );
 	}
@@ -1069,6 +1402,30 @@ bool CHudSpellMenu::ShouldDraw( void )
 	{
 		if ( CTFMinigameLogic::GetMinigameLogic() && CTFMinigameLogic::GetMinigameLogic()->GetActiveMinigame() && TFGameRules() && ( TFGameRules()->State_Get() != GR_STATE_RND_RUNNING ) )
 			return false;
+
+		if ( WitchUsingDeck( pPlayer ) )
+		{
+			if ( m_pSpellIcon )
+				m_pSpellIcon->SetImage( GetDeckCardIcon( pPlayer ) );
+			if ( m_pKeyBinding )
+				m_pKeyBinding->SetVisible( false );
+			if ( pPlayer->m_Shared.GetDeckCard() == DECK_NONE && pPlayer->m_Shared.GetDeckReady() > gpGlobals->curtime )
+			{
+				const float flRemain = pPlayer->m_Shared.GetDeckReady() - gpGlobals->curtime;
+				int nSec = (int)flRemain;
+				if ( flRemain > (float)nSec )
+					++nSec;
+				if ( nSec < 1 )
+					nSec = 1;
+				SetDialogVariable( "counttext", nSec );
+			}
+			else
+			{
+				SetDialogVariable( "counttext", "" );
+			}
+			PlaceBesideManaMeter();
+			return CHudElement::ShouldDraw();
+		}
 
 		const int iSlot = pPlayer->m_Shared.GetWitchSpell();
 		UpdateSpellText( GetWitchSpellGameIndex( pPlayer, iSlot ), GetWitchSpellManaCostForPlayer( pPlayer, iSlot ) );
@@ -2429,6 +2786,13 @@ static void SpellApplyMiniCritBoost( CTFPlayer *pCaster, CTFPlayer *pTarget, flo
 	pTarget->m_Shared.AddCond( TF_COND_OFFENSEBUFF, flDuration, pCaster );
 }
 
+static void SpellApplyUber( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration )
+{
+	if ( !pTarget )
+		return;
+	pTarget->m_Shared.AddCond( TF_COND_INVULNERABLE, flDuration, pCaster );
+}
+
 static void SpellPlaySelfCircle( CTFPlayer *pPlayer, const char *pszRed, const char *pszBlue )
 {
 	if ( !pPlayer )
@@ -2523,6 +2887,85 @@ bool CTFSpellBook::CastBleedBurn( CTFPlayer *pPlayer )
 #endif
 	return true;
 }
+
+#ifdef GAME_DLL
+static bool WitchDeckCommit( CTFPlayer *pPlayer )
+{
+	if ( !pPlayer )
+		return false;
+
+	const int iCard = pPlayer->m_Shared.GetDeckCard();
+	if ( iCard == DECK_NONE || iCard < 0 || iCard >= DECK_COUNT )
+		return false;
+	if ( pPlayer->m_Shared.GetDeckReady() > gpGlobals->curtime )
+		return false;
+
+	const bool bWasLucky = pPlayer->m_Shared.IsDeckLucky();
+	float flMul = 1.f;
+	float flCdMul = 1.f;
+	if ( iCard == DECK_LUCKY )
+	{
+		pPlayer->m_Shared.SetDeckLucky( true );
+	}
+	else if ( bWasLucky )
+	{
+		flMul = 3.f;
+		flCdMul = 0.5f;
+		pPlayer->m_Shared.SetDeckLucky( false );
+	}
+
+	bool bOk = true;
+	if ( iCard != DECK_LUCKY )
+	{
+		// Read the L'Etranger scale with the override clear, then arm base times Lucky.
+		pPlayer->m_Shared.SetDeckScaleOverride( 0.f );
+		const float flBase = GetWitchSpellDurationScale( pPlayer );
+		pPlayer->m_Shared.SetDeckScaleOverride( flBase * flMul );
+
+		if ( iCard == DECK_UBER )
+		{
+			const float flDuration = 4.f * GetWitchSpellDurationScale( pPlayer );
+			ForSpellPlayers( pPlayer, pPlayer->GetAbsOrigin(), 250.f, SPELL_HIT_ALLIES, flDuration, SpellApplyUber );
+			SpellPlaySelfCircle( pPlayer, "spell_overheal_red", "spell_overheal_blue" );
+			CTFSpellBook::PlayWitchCastEffects( pPlayer, "Halloween.MerasmusWheelUber" );
+		}
+		else if ( iCard == DECK_DANCE )
+		{
+			bOk = pPlayer->CastWitchSpellIndex( DeckSpellIndexForCard( DECK_DANCE ) );
+			if ( bOk )
+			{
+				const float flDuration = 4.f * GetWitchSpellDurationScale( pPlayer );
+				pPlayer->m_Shared.AddCond( TF_COND_HALLOWEEN_THRILLER, flDuration, pPlayer );
+				pPlayer->Taunt();
+			}
+		}
+		else
+		{
+			int iIndex = pPlayer->m_Shared.GetDeckRoll();
+			if ( iCard != DECK_COMMON && iCard != DECK_RARE )
+				iIndex = DeckSpellIndexForCard( iCard );
+			bOk = pPlayer->CastWitchSpellIndex( iIndex );
+		}
+
+		pPlayer->m_Shared.SetDeckScaleOverride( 0.f );
+	}
+	else
+	{
+		CTFSpellBook::PlayWitchCastEffects( pPlayer, "Halloween.spell_overheal" );
+	}
+
+	if ( !bOk )
+	{
+		pPlayer->m_Shared.SetDeckLucky( bWasLucky );
+		pPlayer->m_Shared.SetDeckScaleOverride( 0.f );
+		return false;
+	}
+
+	pPlayer->m_Shared.SetDeckCard( DECK_NONE );
+	pPlayer->m_Shared.SetDeckReady( gpGlobals->curtime + s_flDeckCooldown[iCard] * flCdMul );
+	return true;
+}
+#endif
 
 //-----------------------------------------------------------------------------
 bool CTFSpellBook::CastSelfHeal( CTFPlayer *pPlayer )
@@ -2818,14 +3261,17 @@ public:
 	{
 		m_bIsMeteor = false;
 #ifdef GAME_DLL
-		//m_pszExplodeParticleName = "ExplosionCore_buildings";
 		m_pszExplodeParticleName = "bombinomicon_burningdebris";
+		m_flStoredScale = 0.f;
 #endif // GAME_DLL
 	}
 	
 #ifdef GAME_DLL
 	virtual void Spawn() OVERRIDE
 	{
+		m_flStoredScale = 0.f;
+		if ( CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() ) )
+			m_flStoredScale = pOwner->m_Shared.GetDeckScaleOverride();
 		SetModelScale( GetFireballScale() );
 		BaseClass::Spawn();
 	}
@@ -3054,6 +3500,7 @@ private:
 
 #ifdef GAME_DLL
 	const char *m_pszExplodeParticleName;
+	float m_flStoredScale;
 #endif // GAME_DLL
 };
 
@@ -3079,8 +3526,19 @@ public:
 	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_SPELL_BATS; }
 
 #ifdef GAME_DLL
+	float m_flStoredScale;
+
+	void CaptureDeckScale( void )
+	{
+		m_flStoredScale = 0.f;
+		CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
+		if ( pOwner )
+			m_flStoredScale = pOwner->m_Shared.GetDeckScaleOverride();
+	}
+
 	virtual void Spawn( void )
 	{
+		CaptureDeckScale();
 		SetModelScale( GetModelScale() );
 		BaseClass::Spawn();
 	}
@@ -3235,7 +3693,7 @@ public:
 				pBleedWeapon = pThrower->GetActiveTFWeapon();
 			if ( pBleedWeapon )
 			{
-				pTarget->m_Shared.MakeBleed( pThrower, pBleedWeapon, 3.0f * GetWitchSpellDurationScale( pThrower ) );
+				pTarget->m_Shared.MakeBleed( pThrower, pBleedWeapon, 3.0f * SpellDurationScale( pThrower, m_flStoredScale ) );
 			}
 		}
 		else
@@ -3782,13 +4240,15 @@ public:
 	DECLARE_DATADESC();
 	DECLARE_CLASS( CTFSpell_MeteorShowerSpawner, CBaseEntity );
 
-	CTFSpell_MeteorShowerSpawner() : m_flFinishTime( 0.f ), m_bCrit( false ) {}
+	CTFSpell_MeteorShowerSpawner() : m_flFinishTime( 0.f ), m_bCrit( false ), m_flScale( 0.f ) {}
 	void SetCrit( bool bCrit ) { m_bCrit = bCrit; }
+	void SetDurationScale( float flScale ) { m_flScale = flScale; }
 
 	virtual void Spawn() OVERRIDE
 	{
 		CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
-		m_flFinishTime = gpGlobals->curtime + 4.f * GetWitchSpellDurationScale( pOwner );
+		const float flScale = ( m_flScale > 0.f ) ? m_flScale : GetWitchSpellDurationScale( pOwner );
+		m_flFinishTime = gpGlobals->curtime + 4.f * flScale;
 		SetContextThink( &CTFSpell_MeteorShowerSpawner::MeteorShowerThink, gpGlobals->curtime, "MeteorShowerThink" );
 	}
 
@@ -3881,6 +4341,7 @@ public:
 
 private:
 	float m_flFinishTime;
+	float m_flScale;
 	Vector m_vecImpactNormal;
 	bool m_bCrit;
 };
@@ -3932,6 +4393,7 @@ public:
 		{
 			pSpawner->SetImpaceNormal( pTrace->plane.normal );
 			pSpawner->SetCrit( IsCritical() );
+			pSpawner->SetDurationScale( m_flStoredScale );
 			pSpawner->ChangeTeam( GetTeamNumber() );
 			DispatchSpawn( pSpawner );
 		}
@@ -4006,12 +4468,14 @@ public:
 	DECLARE_DATADESC();
 	DECLARE_CLASS( CTFSpell_HeadFateField, CBaseEntity );
 
-	CTFSpell_HeadFateField() : m_flFinishTime( 0.f ) {}
+	CTFSpell_HeadFateField() : m_flFinishTime( 0.f ), m_flScale( 0.f ), m_flUsedScale( 1.f ) {}
+	void SetDurationScale( float flScale ) { m_flScale = flScale; }
 
 	virtual void Spawn() OVERRIDE
 	{
 		CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
-		m_flFinishTime = gpGlobals->curtime + SPELL_HEADFATE_LINGER * GetWitchSpellDurationScale( pOwner );
+		m_flUsedScale = ( m_flScale > 0.f ) ? m_flScale : GetWitchSpellDurationScale( pOwner );
+		m_flFinishTime = gpGlobals->curtime + SPELL_HEADFATE_LINGER * m_flUsedScale;
 		if ( pOwner && pOwner->GetTeamNumber() == GetTeamNumber() )
 			CatchPlayers( pOwner );
 		SetContextThink( &CTFSpell_HeadFateField::FieldThink, gpGlobals->curtime + 0.1f, "HeadFateThink" );
@@ -4059,11 +4523,13 @@ private:
 				continue;
 
 			m_caught.AddToTail( pTarget );
-			ApplyHeadFate( pThrower, pTarget, SPELL_HEADFATE_LINGER * GetWitchSpellDurationScale( pThrower ) );
+			ApplyHeadFate( pThrower, pTarget, SPELL_HEADFATE_LINGER * m_flUsedScale );
 		}
 	}
 
 	float m_flFinishTime;
+	float m_flScale;
+	float m_flUsedScale;
 	CUtlVector<EHANDLE> m_caught;
 };
 
@@ -4089,6 +4555,7 @@ public:
 		CTFSpell_HeadFateField *pField = static_cast< CTFSpell_HeadFateField * >( CBaseEntity::CreateNoSpawn( "tf_spell_headfatefield", GetAbsOrigin(), vec3_angle, pThrower ) );
 		if ( pField )
 		{
+			pField->SetDurationScale( m_flStoredScale );
 			pField->ChangeTeam( GetTeamNumber() );
 			DispatchSpawn( pField );
 		}
@@ -4133,10 +4600,14 @@ public:
 	DECLARE_DATADESC();
 	DECLARE_CLASS( CTFSpell_JarateRainSpawner, CBaseEntity );
 
+	CTFSpell_JarateRainSpawner() : m_flFinishTime( 0.f ), m_flScale( 0.f ) {}
+	void SetDurationScale( float flScale ) { m_flScale = flScale; }
+
 	virtual void Spawn() OVERRIDE
 	{
 		CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
-		m_flFinishTime = gpGlobals->curtime + 4.f * GetWitchSpellDurationScale( pOwner );
+		const float flScale = ( m_flScale > 0.f ) ? m_flScale : GetWitchSpellDurationScale( pOwner );
+		m_flFinishTime = gpGlobals->curtime + 4.f * flScale;
 		SetContextThink( &CTFSpell_JarateRainSpawner::JarateRainThink, gpGlobals->curtime, "JarateRainThink" );
 	}
 
@@ -4206,6 +4677,7 @@ public:
 
 private:
 	float m_flFinishTime;
+	float m_flScale;
 	Vector m_vecImpactNormal;
 };
 
@@ -4243,6 +4715,7 @@ public:
 		if ( pSpawner )
 		{
 			pSpawner->SetImpactNormal( pTrace->plane.normal );
+			pSpawner->SetDurationScale( m_flStoredScale );
 			pSpawner->ChangeTeam( GetTeamNumber() );
 			DispatchSpawn( pSpawner );
 		}
@@ -4306,7 +4779,7 @@ public:
 		if ( pTarget->m_Shared.InCond( TF_COND_PHASE ) || pTarget->m_Shared.InCond( TF_COND_PASSTIME_INTERCEPTION ) )
 			return;
 
-		const float flDuration = 8.f * GetWitchSpellDurationScale( pThrower );
+		const float flDuration = 8.f * SpellDurationScale( pThrower, m_flStoredScale );
 		CWitchTimedBuff::ApplyGravity( pTarget, 0.25f, flDuration );
 		if ( pTarget->GetTeamNumber() != pThrower->GetTeamNumber() )
 			CWitchTimedBuff::ApplyAttrib( pTarget, "damage force reduction", 2.f, flDuration );
@@ -4330,6 +4803,120 @@ IMPLEMENT_NETWORKCLASS_ALIASED( TFProjectile_SpellLowGravity, DT_TFProjectile_Sp
 
 LINK_ENTITY_TO_CLASS( tf_projectile_spelllowgravity, CTFProjectile_SpellLowGravity );
 PRECACHE_WEAPON_REGISTER( tf_projectile_spelllowgravity );
+
+
+// *************************************************************************************************************************
+// Dance Off. Thrown at enemies. She also dances herself when the card is cast.
+// *************************************************************************************************************************
+class CTFProjectile_SpellDance : public CTFProjectile_SpellBats
+{
+public:
+	DECLARE_CLASS( CTFProjectile_SpellDance, CTFProjectile_SpellBats );
+	DECLARE_NETWORKCLASS();
+
+	virtual float		GetDamageRadius() const				{ return 250.0f; }
+	virtual float		GetModelScale() const				{ return 0.01f; }
+	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_NONE; }
+
+#ifdef GAME_DLL
+	virtual bool InitialExplodeEffects( CTFPlayer *pThrower, const trace_t *pTrace ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)pTrace;
+		return true;
+	}
+
+	virtual void ApplyBlastDamage( CTFPlayer *pThrower, Vector vecOrigin ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)vecOrigin;
+	}
+
+	virtual void ExplodeEffectOnTarget( CTFPlayer *pThrower, CTFPlayer *pTarget, CBaseCombatCharacter *pBaseTarget ) OVERRIDE
+	{
+		(void)pBaseTarget;
+		if ( !pThrower || !pTarget )
+			return;
+		if ( pTarget->GetTeamNumber() == pThrower->GetTeamNumber() )
+			return;
+		if ( pTarget->m_Shared.InCond( TF_COND_PHASE ) || pTarget->m_Shared.InCond( TF_COND_PASSTIME_INTERCEPTION ) )
+			return;
+
+		const float flDuration = 4.f * SpellDurationScale( pThrower, m_flStoredScale );
+		pTarget->m_Shared.AddCond( TF_COND_HALLOWEEN_THRILLER, flDuration, pThrower );
+		pTarget->Taunt();
+	}
+
+	virtual const char *GetExplodeEffectParticle() const	{ return "bomibomicon_ring"; }
+	virtual const char *GetExplodeEffectSound() const		{ return "Halloween.dance_howl"; }
+#endif
+
+#ifdef CLIENT_DLL
+	virtual const char *GetTrailParticleName( void ) { return GetTeamNumber() == TF_TEAM_RED ? "spell_fireball_small_red" : "spell_fireball_small_blue"; }
+#endif
+};
+
+IMPLEMENT_NETWORKCLASS_ALIASED( TFProjectile_SpellDance, DT_TFProjectile_SpellDance )
+	BEGIN_NETWORK_TABLE( CTFProjectile_SpellDance, DT_TFProjectile_SpellDance )
+	END_NETWORK_TABLE()
+
+LINK_ENTITY_TO_CLASS( tf_projectile_spelldance, CTFProjectile_SpellDance );
+PRECACHE_WEAPON_REGISTER( tf_projectile_spelldance );
+
+
+// *************************************************************************************************************************
+// Thrown bleed and afterburn. Enemies only. The spellbook card is still the circle.
+// *************************************************************************************************************************
+class CTFProjectile_SpellBleed : public CTFProjectile_SpellBats
+{
+public:
+	DECLARE_CLASS( CTFProjectile_SpellBleed, CTFProjectile_SpellBats );
+	DECLARE_NETWORKCLASS();
+
+	virtual float		GetDamageRadius() const				{ return 250.0f; }
+	virtual float		GetModelScale() const				{ return 0.01f; }
+	virtual int			GetCustomDamageType() const OVERRIDE	{ return TF_DMG_CUSTOM_NONE; }
+
+#ifdef GAME_DLL
+	virtual bool InitialExplodeEffects( CTFPlayer *pThrower, const trace_t *pTrace ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)pTrace;
+		return true;
+	}
+
+	virtual void ApplyBlastDamage( CTFPlayer *pThrower, Vector vecOrigin ) OVERRIDE
+	{
+		(void)pThrower;
+		(void)vecOrigin;
+	}
+
+	virtual void ExplodeEffectOnTarget( CTFPlayer *pThrower, CTFPlayer *pTarget, CBaseCombatCharacter *pBaseTarget ) OVERRIDE
+	{
+		(void)pBaseTarget;
+		if ( !pThrower || !pTarget )
+			return;
+		if ( pTarget->GetTeamNumber() == pThrower->GetTeamNumber() )
+			return;
+
+		SpellApplyBleedBurn( pThrower, pTarget, 6.f * SpellDurationScale( pThrower, m_flStoredScale ) );
+	}
+
+	virtual const char *GetExplodeEffectParticle() const	{ return "heavy_ring_of_fire"; }
+	virtual const char *GetExplodeEffectSound() const		{ return "Halloween.MerasmusWheelBurn"; }
+#endif
+
+#ifdef CLIENT_DLL
+	virtual const char *GetTrailParticleName( void ) { return GetTeamNumber() == TF_TEAM_RED ? "spell_fireball_small_red" : "spell_fireball_small_blue"; }
+#endif
+};
+
+IMPLEMENT_NETWORKCLASS_ALIASED( TFProjectile_SpellBleed, DT_TFProjectile_SpellBleed )
+	BEGIN_NETWORK_TABLE( CTFProjectile_SpellBleed, DT_TFProjectile_SpellBleed )
+	END_NETWORK_TABLE()
+
+LINK_ENTITY_TO_CLASS( tf_projectile_spellbleed, CTFProjectile_SpellBleed );
+PRECACHE_WEAPON_REGISTER( tf_projectile_spellbleed );
 
 
 // *************************************************************************************************************************

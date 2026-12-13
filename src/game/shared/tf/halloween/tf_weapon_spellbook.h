@@ -211,6 +211,35 @@ bool WitchTeleportSpawnBlocked( CTFPlayer *pPlayer );
 void DrawWitchSpellPreview( CTFPlayer *pWitch );
 #endif
 
+// Deck of Fate. The face-up card is dealt. DECK_NONE is the cooldown back.
+enum
+{
+	DECK_COMMON = 0,
+	DECK_RARE,
+	DECK_HEADFATE,
+	DECK_JARATE,
+	DECK_UBER,
+	DECK_LOWGRAVITY,
+	DECK_SUPERJUMP,
+	DECK_CRITS,
+	DECK_SUPERSPEED,
+	DECK_BLEED,
+	DECK_DANCE,
+	DECK_LUCKY,
+	DECK_COUNT
+};
+static const int DECK_NONE = 15;
+
+bool WitchUsingDeck( CTFPlayer *pPlayer );
+bool WitchDeckOnSpecial( CTFPlayer *pPlayer );
+void WitchDeckOnRelease( CTFPlayer *pPlayer );
+int GetDeckShuffleCost( CTFPlayer *pPlayer );
+const char *GetDeckCardIcon( CTFPlayer *pPlayer );
+#ifdef GAME_DLL
+void WitchDeckShuffle( CTFPlayer *pPlayer );
+void WitchDeckThink( CTFPlayer *pPlayer );
+#endif
+
 //=============================================================================
 //
 // CTFSpellBook class.

@@ -479,6 +479,7 @@ public:
 	void UpdateWitchHeldCast( void );
 #ifdef GAME_DLL
 	bool CastWitchSpell( int iSlot );
+	bool CastWitchSpellIndex( int iIndex );
 	void SelectWitchSpell( int iSlot );
 	void SwitchLastWitchSpell( void );
 	EHANDLE m_hWitchSpellbook;
