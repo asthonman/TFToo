@@ -709,6 +709,8 @@ bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
 // triple radius instead of duration. Stealth and Athletic triple duration and
 // share Overheal's 250. Blast Jump does not. Halloween charge counts carry over,
 // and double when lucky if that count was already more than one.
+// Overheal is a rare roll, not a common one. Skeleton Horde and Monoculus are
+// rare rolls only while the map has a nav mesh, and they are not loadout spells.
 //-----------------------------------------------------------------------------
 static const int s_nDeckWeight[DECK_COUNT] =
 {
@@ -887,6 +889,35 @@ const char *GetDeckCardIcon( CTFPlayer *pPlayer )
 }
 
 #ifdef GAME_DLL
+static bool MapHasSpellNavMesh( void )
+{
+	return TheNavMesh && TheNavMesh->GetNavAreaCount() > 0;
+}
+
+// Overheal is index 2 of the common list. The deck treats it as rare.
+static int DeckRollCommon( void )
+{
+	const int nCommon = ARRAYSIZE( g_NormalSpellList ) - 1;
+	int iRoll = random->RandomInt( 0, nCommon - 1 );
+	if ( iRoll >= 2 )
+		++iRoll;
+	return iRoll;
+}
+
+static int DeckRollRare( void )
+{
+	const int nBase = ARRAYSIZE( g_NormalSpellList );
+	// Lightning, athletic, meteor, overheal. The last two rare spells need a nav mesh.
+	const int nSummons = MapHasSpellNavMesh() ? g_NavMeshSpells : 0;
+	const int nPool = 4 + nSummons;
+	const int iPick = random->RandomInt( 0, nPool - 1 );
+	if ( iPick < 3 )
+		return nBase + iPick;
+	if ( iPick == 3 )
+		return 2;
+	return nBase + ( iPick - 1 );
+}
+
 static int DeckChargesForSpell( const spell_data_t *pSpell, bool bLucky )
 {
 	int nCharges = 1;
@@ -928,9 +959,9 @@ static void DeckDeal( CTFPlayer *pPlayer )
 
 	int iRoll = 0;
 	if ( iCard == DECK_COMMON )
-		iRoll = random->RandomInt( 0, ARRAYSIZE( g_NormalSpellList ) - 1 );
+		iRoll = DeckRollCommon();
 	else if ( iCard == DECK_RARE )
-		iRoll = ARRAYSIZE( g_NormalSpellList ) + random->RandomInt( 0, 2 );
+		iRoll = DeckRollRare();
 	else if ( iCard != DECK_LUCKY )
 		iRoll = DeckSpellIndexForCard( iCard );
 
@@ -4054,16 +4085,12 @@ public:
 
 	virtual bool InitialExplodeEffects( CTFPlayer *pThrower, const trace_t *pTrace ) OVERRIDE
 	{
-		// Spawn a tonne of extra skelatone grenades (mirv style)
-
-		CTFSpellBook *pSpellBook = dynamic_cast< CTFSpellBook* >( pThrower->GetEntityForLoadoutSlot( LOADOUT_POSITION_ACTION ) );
-		if ( !pSpellBook )
+		// The Witch's book is not in the action slot. The horde does not use it.
+		if ( !pThrower )
 			return false;
 
 		for ( int i = 0; i < 3; i++ )
 		{
-			Vector offset = RandomVector( -32, 32 );
-			offset.z = 16;
 			CreateSpellSpawnZombie( pThrower, GetAbsOrigin(), 0 );
 		}
 
@@ -4349,6 +4376,13 @@ public:
 				if ( pSpellBook )
 				{
 					pSpellBook->SetSelectedSpell( GetSpellIndexFromContext( MP_CONCEPT_PLAYER_SPELL_MONOCULOUS ) );
+				}
+				else if ( WitchUsingDeck( pThrower ) && pThrower->m_Shared.GetDeckCard() == DECK_NONE )
+				{
+					pThrower->m_Shared.SetDeckCard( DECK_RARE );
+					pThrower->m_Shared.SetDeckRoll( GetSpellIndexFromContext( MP_CONCEPT_PLAYER_SPELL_MONOCULOUS ) );
+					pThrower->m_Shared.SetDeckCharges( 1 );
+					pThrower->m_Shared.SetDeckReady( 0.f );
 				}
 
 				return false;
