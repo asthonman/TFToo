@@ -7424,6 +7424,11 @@ void CTFPlayerShared::Burn( CTFPlayer *pAttacker, CTFWeaponBase *pWeapon, float 
 // Purpose: A non-TF Player burned us
 // Used for Bosses, they inflict self burn
 //-----------------------------------------------------------------------------
+void CTFPlayerShared::SelfBurn( float flBurningTime )
+{
+	SelfBurn( flBurningTime, false );
+}
+
 void CTFPlayerShared::SelfBurn( float flBurningTime, bool bCrit )
 {
 	(void)flBurningTime;

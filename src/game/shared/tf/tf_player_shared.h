@@ -447,7 +447,8 @@ public:
 	int		GetNumHealers( void ) { return m_nNumHealers; }
 
 	void	Burn( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBurningTime = -1.0f, bool bCrit = false );
-	void	SelfBurn( float flBurningTime, bool bCrit = false );		// Boss Burn
+	void	SelfBurn( float flBurningTime );
+	void	SelfBurn( float flBurningTime, bool bCrit );
 	void    MakeBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon, float flBleedingTime, int nBleedDmg = TF_BLEEDING_DMG, bool bPermanentBleeding = false, int nDmgType = TF_DMG_CUSTOM_BLEEDING, bool bCrit = false );
 #ifdef GAME_DLL
 	void	StopBleed( CTFPlayer *pPlayer, CTFWeaponBase *pWeapon );
