@@ -6616,7 +6616,7 @@ void CTFPlayer::ApplyActiveBlueprints( void )
 		{
 			CEconItemView *pItem = GetLoadoutItem( TF_CLASS_WITCH, LOADOUT_POSITION_PDA_SLOT1 + i );
 			int spell = WitchSpellFromLogName( TFInventoryItemLogName( pItem ) );
-			if ( spell < 0 )
+			if ( spell < 0 || WitchSpellIsDeckOnly( spell ) )
 				spell = WitchSpellDefaultForMenuSlot( i );
 			nNew[i] = WitchSpellEffective( spell, this );
 		}

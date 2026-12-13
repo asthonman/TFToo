@@ -1240,12 +1240,24 @@ void CClassLoadoutPanel::UpdateModelPanels( void )
 		{
 			const int menuSlot = i - LOADOUT_POSITION_PDA_SLOT1;
 			const int raw = WitchSpellFromLogName( TFInventoryItemLogName( pItemData ) );
-			const int shown = WitchSpellEffective( raw, NULL );
-			if ( raw >= 0 && shown != raw )
+			if ( WitchSpellIsDeckOnly( raw ) )
 			{
-				CEconItemView *pShown = NewItem_AlwaysOwnedViewForLogName( WitchSpellBlueprintLogName( shown, menuSlot ) );
-				if ( pShown )
-					pItemData = pShown;
+				CEconItemView *pStock = NewItem_AlwaysOwnedViewForLogName( WitchSpellBlueprintLogName( WitchSpellDefaultForMenuSlot( menuSlot ), menuSlot ) );
+				if ( pStock && pStock->GetItemID() != INVALID_ITEM_ID && pStock->GetItemID() != 0 )
+				{
+					TFInventoryManager()->EquipItemInLoadout( m_iCurrentClassIndex, i, pStock->GetItemID() );
+					pItemData = pStock;
+				}
+			}
+			else
+			{
+				const int shown = WitchSpellEffective( raw, NULL );
+				if ( raw >= 0 && shown != raw )
+				{
+					CEconItemView *pShown = NewItem_AlwaysOwnedViewForLogName( WitchSpellBlueprintLogName( shown, menuSlot ) );
+					if ( pShown )
+						pItemData = pShown;
+				}
 			}
 		}
 		// Hide the blueprint model before SetItem so the panel keeps its name and skips the spinner.

@@ -371,6 +371,11 @@ bool WitchReplacesTeleportWithBlastJump( CTFPlayer *pPlayer )
 #endif
 }
 
+bool WitchSpellIsDeckOnly( int spell )
+{
+	return spell == WITCH_SPELL_OVERHEAL || spell == WITCH_SPELL_CRITS;
+}
+
 int WitchSpellEffective( int spell, CTFPlayer *pPlayer )
 {
 	// An old blast-jump card is just teleport. The gun is what turns it on.
@@ -431,7 +436,7 @@ int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot )
 		&& pPlayer->m_Shared.GetActiveBlueprintClass() == TF_CLASS_WITCH )
 	{
 		const int snapped = pPlayer->m_Shared.GetActiveBlueprint( menuSlot );
-		if ( snapped >= 0 && snapped < WITCH_SPELL_TYPE_COUNT )
+		if ( snapped >= 0 && snapped < WITCH_SPELL_TYPE_COUNT && !WitchSpellIsDeckOnly( snapped ) )
 			return snapped;
 	}
 
@@ -445,8 +450,8 @@ int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot )
 		pItem = TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_WITCH, LOADOUT_POSITION_PDA_SLOT1 + menuSlot );
 #endif
 	const int spell = WitchSpellFromLogName( TFInventoryItemLogName( pItem ) );
-	if ( spell < 0 )
-		return WitchSpellDefaultForMenuSlot( menuSlot );
+	if ( spell < 0 || WitchSpellIsDeckOnly( spell ) )
+		return WitchSpellEffective( WitchSpellDefaultForMenuSlot( menuSlot ), pPlayer );
 	return WitchSpellEffective( spell, pPlayer );
 }
 
@@ -618,7 +623,7 @@ float GetWitchTeleportManaCost( CTFPlayer *pPlayer, int iSlot )
 
 // Stealth, athletic, blast jump, and spellbook Uber only affect her, so they fire on the press.
 // Everything else waits for the release so the arc or circle can show.
-// Deck Uber is an ally circle. A lucky self card holds too, so teammates see the 250.
+// Deck Uber is an ally circle. A lucky Stealth or Athletic card holds too, so teammates see the 250.
 static bool SpellDataHasPreview( const spell_data_t *pSpell )
 {
 	if ( !pSpell )
@@ -701,9 +706,9 @@ bool WitchSpellIsTeamVisible( CTFPlayer *pPlayer, int iSlot )
 //-----------------------------------------------------------------------------
 // Deck of Fate. Uber and Crit Boost weigh 5. Dance weighs 3. Lucky weighs 1.
 // Lucky is not cast. It waits 2 seconds, then the next spell crits. Wide buffs
-// triple radius instead of duration. Self spells triple duration and share
-// Overheal's 250. Halloween charge counts carry over, and double when lucky
-// if that count was already more than one. The last charge starts the cooldown.
+// triple radius instead of duration. Stealth and Athletic triple duration and
+// share Overheal's 250. Blast Jump does not. Halloween charge counts carry over,
+// and double when lucky if that count was already more than one.
 //-----------------------------------------------------------------------------
 static const int s_nDeckWeight[DECK_COUNT] =
 {
@@ -775,8 +780,7 @@ static bool DeckSpellIsPureSelf( const spell_data_t *pSpell )
 	if ( !pSpell || !pSpell->m_pCastSpell )
 		return false;
 	return pSpell->m_pCastSpell == &CTFSpellBook::CastSelfStealth
-		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSelfSpeedBoost
-		|| pSpell->m_pCastSpell == &CTFSpellBook::CastRocketJump;
+		|| pSpell->m_pCastSpell == &CTFSpellBook::CastSelfSpeedBoost;
 }
 
 // Wide non-damaging areas. Lucky triples this radius and does not triple the duration.
@@ -2915,19 +2919,6 @@ static void SpellApplyAthleticShare( CTFPlayer *pCaster, CTFPlayer *pTarget, flo
 	pTarget->m_Shared.AddCond( TF_COND_HALLOWEEN_SPEED_BOOST, flDuration, pCaster );
 }
 
-static void SpellApplyBlastShare( CTFPlayer *pCaster, CTFPlayer *pTarget, float flDuration )
-{
-	(void)flDuration;
-	if ( !pTarget || pTarget == pCaster )
-		return;
-	Vector vel = pTarget->GetAbsVelocity();
-	if ( vel.z < 0 )
-		vel.z = 0;
-	pTarget->SetAbsVelocity( vel );
-	pTarget->ApplyAbsVelocityImpulse( Vector( 0, 0, 800 ) );
-	pTarget->TakeHealth( 25, DMG_GENERIC );
-}
-
 static void DeckApplyLuckySelf( CTFPlayer *pPlayer, const spell_data_t *pSpell )
 {
 	if ( !pPlayer || !pSpell || !pSpell->m_pCastSpell )
@@ -2944,10 +2935,6 @@ static void DeckApplyLuckySelf( CTFPlayer *pPlayer, const spell_data_t *pSpell )
 	{
 		pfn = SpellApplyAthleticShare;
 		flDuration = 20.f * GetWitchSpellDurationScale( pPlayer );
-	}
-	else if ( pSpell->m_pCastSpell == &CTFSpellBook::CastRocketJump )
-	{
-		pfn = SpellApplyBlastShare;
 	}
 	if ( !pfn )
 		return;
@@ -3207,6 +3194,8 @@ bool CTFSpellBook::CastRocketJump( CTFPlayer *pPlayer )
 
 	Vector vForward( 0, 0, 800 );
 	pPlayer->ApplyAbsVelocityImpulse( vForward );
+	// Same 75% fall resistance as leaving a jump pad, including that landing.
+	pPlayer->SetJumpPadFallResist( true );
 		
 	const Vector& origin = pPlayer->GetAbsOrigin();
 	CPVSFilter filter( origin );
