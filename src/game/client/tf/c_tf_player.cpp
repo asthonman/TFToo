@@ -4033,6 +4033,8 @@ C_TFPlayer::C_TFPlayer() :
 	m_pDisguisingEffect = NULL;
 	m_pSaveMeEffect = NULL;
 	m_pTauntWithMeEffect = NULL;
+	m_pMercAuthorSparkle = NULL;
+	m_bMercAuthorSparkleNo = false;
 	m_hOldObserverTarget = NULL;
 	m_iOldObserverMode = OBS_MODE_NONE;
 	m_pStunnedEffect = NULL;
@@ -7478,10 +7480,52 @@ void C_TFPlayer::UpdateChemDrips( void )
 	TintActiveParticles( m_pChemDrip, r, g, b );
 }
 
+//-----------------------------------------------------------------------------
+// SFM workshop 416722824. Maxxy (76561198033547232) built the mercenary.
+//-----------------------------------------------------------------------------
+void C_TFPlayer::UpdateMercenaryAuthorSparkle( void )
+{
+	const bool bShow = IsAlive() && !IsDormant() && IsPlayerClass( TF_CLASS_MERCENARY );
+	if ( !bShow )
+	{
+		if ( m_pMercAuthorSparkle )
+		{
+			ParticleProp()->StopEmissionAndDestroyImmediately( m_pMercAuthorSparkle );
+			m_pMercAuthorSparkle = NULL;
+		}
+		return;
+	}
+
+	if ( m_pMercAuthorSparkle || m_bMercAuthorSparkleNo )
+		return;
+
+	if ( LookupAttachment( "head" ) <= 0 )
+		return;
+
+	CSteamID id;
+	if ( !GetSteamID( &id ) || !id.IsValid() )
+	{
+		player_info_t pi;
+		if ( engine->GetPlayerInfo( entindex(), &pi ) && !pi.friendsID )
+			m_bMercAuthorSparkleNo = true;
+		return;
+	}
+
+	if ( id.GetAccountID() != 73281504u )
+	{
+		m_bMercAuthorSparkleNo = true;
+		return;
+	}
+
+	m_pMercAuthorSparkle = ParticleProp()->Create( "community_sparkle", PATTACH_POINT_FOLLOW, "head" );
+}
+
 void C_TFPlayer::ClientThink()
 {
 	// Pass on through to the base class.
 	BaseClass::ClientThink();
+
+	UpdateMercenaryAuthorSparkle();
 
 	if ( IsPlayerClass( TF_CLASS_WITCH ) && m_Shared.IsWitchHoldingCast() )
 		DrawWitchSpellPreview( this );
