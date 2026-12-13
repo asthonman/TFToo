@@ -183,6 +183,16 @@
 			"hidden"				"0"
 			"stored_as_integer"		"0"
 		}
+		"b19"
+		{
+			"name"					"replaces teleport with blast jump"
+			"attribute_class"		"replace_teleport_with_blastjump"
+			"description_string"	"#Attrib_ReplaceTeleportWithBlastJump"
+			"description_format"	"value_is_or"
+			"effect_type"			"negative"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
 	}
 	"items"
 	{
@@ -2115,7 +2125,8 @@
 
 		// Witch spellbook blueprints. Four slots. The first base item in a
 		// slot is what she has when that slot is empty: stealth, teleport,
-		// fireball, lightning. Blast jump costs half of teleport.
+		// fireball, lightning. Blast jump is not a card. The Gilded Glory
+		// replaces Teleport with it.
 		"b63"
 		{
 			"name"				"b63"
@@ -2564,6 +2575,8 @@
 				"witch"		"1"
 			}
 		}
+		// Not a spell you pick. Kept so an old loadout id still resolves.
+		// Gilded Glory replaces Teleport with Blast Jump instead.
 		"b79"
 		{
 			"name"				"b79"
@@ -2578,7 +2591,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -2606,7 +2619,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -2634,7 +2647,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -2662,7 +2675,7 @@
 			"item_quality"		"normal"
 			"baseitem"			"1"
 			"enabled"			"1"
-			"hidden"			"0"
+			"hidden"			"1"
 			"propername"		"0"
 			"min_ilevel"		"1"
 			"max_ilevel"		"1"
@@ -4413,7 +4426,8 @@
 		}
 		// Witch secondary unlock. Workshop 384927774, The Gilded Glory.
 		// Right-click swaps with the enemy under the crosshair. Switch speed
-		// is the stock "deploy time increased" attribute.
+		// is the stock "deploy time increased" attribute. While it is equipped,
+		// her Teleport spell is Blast Jump instead.
 		"b146"
 		{
 			"name"				"b146"
@@ -4460,6 +4474,11 @@
 				"cannot cast spells"
 				{
 					"attribute_class"	"cannot_cast_spells"
+					"value"		"1"
+				}
+				"replaces teleport with blast jump"
+				{
+					"attribute_class"	"replace_teleport_with_blastjump"
 					"value"		"1"
 				}
 			}

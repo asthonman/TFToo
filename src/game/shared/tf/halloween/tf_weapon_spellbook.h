@@ -165,6 +165,10 @@ int GetWitchSpellCount( void );
 int WitchSpellDefaultForMenuSlot( int menuSlot );
 int WitchSpellFromLogName( const char *pszLog );
 const char *WitchSpellBlueprintLogName( int spell, int menuSlot );
+// Blast jump is not its own card. An old blast-jump card is teleport.
+// Gilded Glory, while equipped, turns that teleport into blast jump.
+bool WitchReplacesTeleportWithBlastJump( CTFPlayer *pPlayer );
+int WitchSpellEffective( int spell, CTFPlayer *pPlayer );
 // The spell she can cast. A loadout edit waits for spawn or a resupply locker.
 int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot );
 const char *WitchSpellHudIcon( int spell );

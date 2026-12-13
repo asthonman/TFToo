@@ -261,7 +261,7 @@ const spell_data_t* GetSpellData( int iSpellIndex )
 
 //-----------------------------------------------------------------------------
 // Witch. Four equipped spells. Defaults are stealth, teleport, fireball, lightning.
-// Blast jump costs half of teleport. The other Halloween spells stay equippable.
+// Blast jump is not a card. Gilded Glory replaces Teleport with it.
 //-----------------------------------------------------------------------------
 struct witch_spell_catalog_t
 {
@@ -316,6 +316,40 @@ int WitchSpellFromLogName( const char *pszLog )
 			return i;
 	}
 	return -1;
+}
+
+static bool ItemReplacesTeleportWithBlastJump( const CEconItemView *pItem )
+{
+	if ( !pItem || !pItem->IsValid() )
+		return false;
+
+	static CSchemaAttributeDefHandle pAttr( "replaces teleport with blast jump" );
+	float flReplace = 0.f;
+	return FindAttribute_UnsafeBitwiseCast<attrib_value_t>( pItem, pAttr, &flReplace ) && flReplace != 0.f;
+}
+
+bool WitchReplacesTeleportWithBlastJump( CTFPlayer *pPlayer )
+{
+#ifdef GAME_DLL
+	if ( !pPlayer )
+		return false;
+	return ItemReplacesTeleportWithBlastJump( pPlayer->GetLoadoutItem( TF_CLASS_WITCH, LOADOUT_POSITION_SECONDARY ) );
+#else
+	(void)pPlayer;
+	if ( !TFInventoryManager() )
+		return false;
+	return ItemReplacesTeleportWithBlastJump( TFInventoryManager()->GetItemInLoadoutForClass( TF_CLASS_WITCH, LOADOUT_POSITION_SECONDARY ) );
+#endif
+}
+
+int WitchSpellEffective( int spell, CTFPlayer *pPlayer )
+{
+	// An old blast-jump card is just teleport. The gun is what turns it on.
+	if ( spell == WITCH_SPELL_BLASTJUMP )
+		spell = WITCH_SPELL_TELEPORT;
+	if ( spell == WITCH_SPELL_TELEPORT && WitchReplacesTeleportWithBlastJump( pPlayer ) )
+		return WITCH_SPELL_BLASTJUMP;
+	return spell;
 }
 
 const char *WitchSpellBlueprintLogName( int spell, int menuSlot )
@@ -376,7 +410,7 @@ int WitchSpellInSlot( CTFPlayer *pPlayer, int menuSlot )
 	const int spell = WitchSpellFromLogName( TFInventoryItemLogName( pItem ) );
 	if ( spell < 0 )
 		return WitchSpellDefaultForMenuSlot( menuSlot );
-	return spell;
+	return WitchSpellEffective( spell, pPlayer );
 }
 
 // Remote clients do not have her loadout. The selected slot's spell id is networked.

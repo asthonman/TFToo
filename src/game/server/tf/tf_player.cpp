@@ -6599,7 +6599,7 @@ void CTFPlayer::ApplyActiveBlueprints( void )
 			int spell = WitchSpellFromLogName( TFInventoryItemLogName( pItem ) );
 			if ( spell < 0 )
 				spell = WitchSpellDefaultForMenuSlot( i );
-			nNew[i] = spell;
+			nNew[i] = WitchSpellEffective( spell, this );
 		}
 
 		if ( iSelected >= 0 && iSelected < WITCH_SPELL_SLOTS )

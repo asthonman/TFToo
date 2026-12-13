@@ -20,6 +20,7 @@
 #include "vgui/IInput.h"
 #include "vgui_controls/PanelListPanel.h"
 #include "IconPanel.h"
+#include "halloween/tf_weapon_spellbook.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
@@ -1232,6 +1233,21 @@ void CClassLoadoutPanel::UpdateModelPanels( void )
 	for ( int i = 0; i < m_pItemModelPanels.Count(); i++ )
 	{
 		CEconItemView *pItemData = TFInventoryManager()->GetItemInLoadoutForClass( m_iCurrentClassIndex, i );
+		// Gilded Glory replaces Teleport with Blast Jump. The slot shows that
+		// card. The saved loadout stays Teleport, same as the sentry slot
+		// staying a sentry while the Gunslinger makes it a mini-sentry.
+		if ( m_iCurrentClassIndex == TF_CLASS_WITCH && IsPdaBlueprintSlot( i ) && pItemData && pItemData->IsValid() )
+		{
+			const int menuSlot = i - LOADOUT_POSITION_PDA_SLOT1;
+			const int raw = WitchSpellFromLogName( TFInventoryItemLogName( pItemData ) );
+			const int shown = WitchSpellEffective( raw, NULL );
+			if ( raw >= 0 && shown != raw )
+			{
+				CEconItemView *pShown = NewItem_AlwaysOwnedViewForLogName( WitchSpellBlueprintLogName( shown, menuSlot ) );
+				if ( pShown )
+					pItemData = pShown;
+			}
+		}
 		// Hide the blueprint model before SetItem so the panel keeps its name and skips the spinner.
 		if ( IsPdaBlueprintSlot( i ) )
 		{
