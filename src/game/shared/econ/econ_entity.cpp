@@ -1237,17 +1237,27 @@ void CEconEntity::UpdateAttachmentModels( void )
 }
 
 #if defined( TF_CLIENT_DLL )
-// Workshop item 1096115995. Ertz (76561198014201234, account 53935506) and
-// Countess Kibbleknight (76561198031608022, account 71342294).
+// Workshop item 1096115995, the Bouncing Betty. Ertz (76561198014201234,
+// account 53935506) and Countess Kibbleknight (76561198031608022, account 71342294).
+// Workshop item 384927774, The Gilded Glory. Models and textures: OverPovered
+// (76561198027900325, account 67634597).
 static bool IsBouncingBettyItem( const CEconItemView *pItem )
 {
-	return pItem && pItem->GetItemDefIndex() == ItemDefIndexFromAltId( "b104" );
+	if ( !pItem )
+		return false;
+
+	const item_definition_index_t idx = pItem->GetItemDefIndex();
+	return idx == ItemDefIndexFromAltId( "b104" ) || idx == ItemDefIndexFromAltId( "b146" );
 }
 
-// 1 = one of the two authors, 0 = someone else, -1 = owner SteamID isn't in yet.
+// 1 = an author of this gun, 0 = someone else, -1 = owner SteamID isn't in yet.
 static int BouncingBettyAuthorState( const CEconEntity *pEnt )
 {
-	if ( !pEnt || !pEnt->GetAttributeContainer() || !IsBouncingBettyItem( pEnt->GetAttributeContainer()->GetItem() ) )
+	if ( !pEnt || !pEnt->GetAttributeContainer() )
+		return 0;
+
+	const CEconItemView *pItem = pEnt->GetAttributeContainer()->GetItem();
+	if ( !IsBouncingBettyItem( pItem ) )
 		return 0;
 
 	C_TFPlayer *pPlayer = ToTFPlayer( pEnt->GetOwnerEntity() );
@@ -1259,8 +1269,11 @@ static int BouncingBettyAuthorState( const CEconEntity *pEnt )
 		return -1;
 
 	const uint32 nAccount = id.GetAccountID();
-	if ( nAccount == 53935506u || nAccount == 71342294u )
-		return 1;
+	const item_definition_index_t idx = pItem->GetItemDefIndex();
+	if ( idx == ItemDefIndexFromAltId( "b104" ) )
+		return ( nAccount == 53935506u || nAccount == 71342294u ) ? 1 : 0;
+	if ( idx == ItemDefIndexFromAltId( "b146" ) )
+		return ( nAccount == 67634597u ) ? 1 : 0;
 
 	return 0;
 }
@@ -1578,7 +1591,7 @@ void CEconEntity::GetEconParticleSystems( CUtlVector<const attachedparticlesyste
 		}
 
 #if defined( TF_CLIENT_DLL )
-		// Same sparkle a Self-Made quality uses, for the two people who made this gun.
+		// Same sparkle a Self-Made quality uses, for the authors of these guns.
 		if ( BouncingBettySelfMade( this ) && iQualityParticleType <= 0 )
 		{
 			static CSchemaParticleHandle s_SelfMadeSparkle( "community_sparkle" );

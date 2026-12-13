@@ -138,6 +138,8 @@ private:
 
 #ifdef GAME_DLL
 void RemoveAll2013HalloweenTeleportSpellsInMidFlight( void );
+// Exchange places the way the teleport spell does when it hits a living enemy.
+void WitchSwapPlacesWithEnemy( CTFPlayer *pWitch, CTFPlayer *pEnemy );
 #endif
 
 // Witch spellbook. Four blueprint slots, same idea as the chemistry set.

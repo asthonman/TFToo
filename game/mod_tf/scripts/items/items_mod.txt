@@ -163,6 +163,26 @@
 			"hidden"				"1"
 			"stored_as_integer"		"0"
 		}
+		"b17"
+		{
+			"name"					"swap places with enemy"
+			"attribute_class"		"swap_places_with_enemy"
+			"description_string"	"#Attrib_SwapPlacesWithEnemy"
+			"description_format"	"value_is_or"
+			"effect_type"			"positive"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
+		"b18"
+		{
+			"name"					"cannot cast spells"
+			"attribute_class"		"cannot_cast_spells"
+			"description_string"	"#Attrib_CannotCastSpells"
+			"description_format"	"value_is_or"
+			"effect_type"			"negative"
+			"hidden"				"0"
+			"stored_as_integer"		"0"
+		}
 	}
 	"items"
 	{
@@ -4389,6 +4409,59 @@
 			"used_by_classes"
 			{
 				"mercenary"		"1"
+			}
+		}
+		// Witch secondary unlock. Workshop 384927774, The Gilded Glory.
+		// Right-click swaps with the enemy under the crosshair. Switch speed
+		// is the stock "deploy time increased" attribute.
+		"b146"
+		{
+			"name"				"b146"
+			"item_class"		"tf_weapon_revolver"
+			"item_name"			"#TF_Weapon_GildedGlory"
+			"item_type_name"	"#TF_Weapon_Revolver"
+			"item_logname"		"gilded_glory"
+			"item_iconname"		"revolver"
+			"base_item_name"	"TF_WEAPON_REVOLVER"
+			"item_slot"			"secondary"
+			"anim_slot"			"SECONDARY"
+			"item_quality"		"unique"
+			"baseitem"			"0"
+			"enabled"			"1"
+			"hidden"			"0"
+			"propername"		"1"
+			"min_ilevel"		"1"
+			"max_ilevel"		"1"
+			"show_in_armory"	"1"
+			"act_as_weapon"		"1"
+			"attach_to_hands"	"1"
+			"particle_suffix"	"revolver"
+			"model_player"		"models/workshop/weapons/c_models/c_minirevolver/c_minirevolver.mdl"
+			"used_by_classes"
+			{
+				"witch"			"1"
+			}
+			"static_attrs"
+			{
+				"min_viewmodel_offset"	"10 0 -6"
+			}
+			"attributes"
+			{
+				"swap places with enemy"
+				{
+					"attribute_class"	"swap_places_with_enemy"
+					"value"		"1"
+				}
+				"deploy time increased"
+				{
+					"attribute_class"	"mult_deploy_time"
+					"value"		"1.2"
+				}
+				"cannot cast spells"
+				{
+					"attribute_class"	"cannot_cast_spells"
+					"value"		"1"
+				}
 			}
 		}
 	}

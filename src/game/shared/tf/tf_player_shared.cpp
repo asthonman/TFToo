@@ -13373,6 +13373,69 @@ bool CTFPlayer::DoClassSpecialSkill( void )
 		break;
 	case TF_CLASS_WITCH:
 		{
+			CTFWeaponBase *pActiveWeapon = GetActiveTFWeapon();
+			int iSwapPlaces = 0;
+			int iNoSpells = 0;
+			if ( pActiveWeapon )
+			{
+				CALL_ATTRIB_HOOK_INT_ON_OTHER( pActiveWeapon, iSwapPlaces, swap_places_with_enemy );
+				CALL_ATTRIB_HOOK_INT_ON_OTHER( pActiveWeapon, iNoSpells, cannot_cast_spells );
+			}
+
+			// The Gilded Glory. Right-click is the swap, not a spell.
+			if ( iSwapPlaces )
+			{
+				const float flCost = 50.f;
+				if ( !CanAttack() || m_Shared.IsWitchManaExhausted() || m_Shared.GetSpyCloakMeter() < flCost )
+				{
+#ifdef CLIENT_DLL
+					EmitSound( "Player.DenyWeaponSelection" );
+#endif
+					return true;
+				}
+
+				Vector vecForward;
+				AngleVectors( EyeAngles() + GetPunchAngle(), &vecForward );
+				const Vector vecSrc = Weapon_ShootPosition();
+				const Vector vecEnd = vecSrc + vecForward * 8192.f;
+
+				trace_t tr;
+				CTraceFilterIgnoreTeammates filter( this, COLLISION_GROUP_NONE, GetTeamNumber() );
+				UTIL_TraceLine( vecSrc, vecEnd, MASK_SHOT, &filter, &tr );
+
+				CTFPlayer *pHit = ToTFPlayer( tr.m_pEnt );
+				if ( !pHit || !pHit->IsAlive() || pHit == this || pHit->GetTeamNumber() == GetTeamNumber() )
+				{
+#ifdef CLIENT_DLL
+					EmitSound( "Player.DenyWeaponSelection" );
+#endif
+					return true;
+				}
+
+				float flMeter = m_Shared.GetSpyCloakMeter() - flCost;
+				if ( flMeter <= 0.f )
+				{
+					flMeter = 0.f;
+					m_Shared.SetWitchManaExhausted( true );
+				}
+				m_Shared.SetSpyCloakMeter( flMeter );
+
+#ifdef GAME_DLL
+				WitchSwapPlacesWithEnemy( this, pHit );
+				EmitSound( "Building_Teleporter.Ready" );
+				RemoveInvisibility();
+#endif
+				return true;
+			}
+
+			if ( iNoSpells )
+			{
+#ifdef CLIENT_DLL
+				EmitSound( "Player.DenyWeaponSelection" );
+#endif
+				return true;
+			}
+
 			// Timed stealth stays up if she presses again or picks another spell.
 			// It ends when the timer runs out, or when an attack breaks it.
 			if ( m_Shared.InCond( TF_COND_STEALTHED ) || m_Shared.InCond( TF_COND_STEALTHED_USER_BUFF ) )
@@ -13496,6 +13559,16 @@ void CTFPlayer::UpdateWitchHeldCast( void )
 {
 	if ( !IsPlayerClass( TF_CLASS_WITCH ) || !m_Shared.IsWitchHoldingCast() )
 		return;
+
+	CTFWeaponBase *pActiveWeapon = GetActiveTFWeapon();
+	int iNoSpells = 0;
+	if ( pActiveWeapon )
+		CALL_ATTRIB_HOOK_INT_ON_OTHER( pActiveWeapon, iNoSpells, cannot_cast_spells );
+	if ( iNoSpells )
+	{
+		CancelWitchHeldCast();
+		return;
+	}
 
 	if ( m_nButtons & IN_ATTACK )
 	{

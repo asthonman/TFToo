@@ -1240,6 +1240,7 @@ void CTFSpellBook::Precache()
 	PrecacheParticleSystem( "spell_lightningball_hit_red" );
 	
 	PrecacheParticleSystem( "eyeboss_tp_vortex" );
+	PrecacheParticleSystem( "eyeboss_tp_player" );
 	PrecacheParticleSystem( "spell_overheal_red" );
 	PrecacheParticleSystem( "spell_overheal_blue" );
 	PrecacheParticleSystem( "spell_teleport_red" );
@@ -3518,6 +3519,49 @@ PRECACHE_WEAPON_REGISTER( tf_projectile_spellmeteorshower );
 
 
 // *************************************************************************************************************************
+#ifdef GAME_DLL
+//-----------------------------------------------------------------------------
+// Same exchange the teleport spell does when its projectile hits a living enemy.
+// Positions swap, each keeps their own angles, velocities swap.
+//-----------------------------------------------------------------------------
+void WitchSwapPlacesWithEnemy( CTFPlayer *pWitch, CTFPlayer *pEnemy )
+{
+	if ( !pWitch || !pEnemy || pWitch == pEnemy )
+		return;
+	if ( !pWitch->IsAlive() || !pEnemy->IsAlive() )
+		return;
+	if ( pEnemy->GetTeamNumber() == pWitch->GetTeamNumber() )
+		return;
+
+	const Vector vecWitch = pWitch->GetAbsOrigin();
+	const Vector vecEnemy = pEnemy->GetAbsOrigin();
+	const QAngle angWitch = pWitch->GetAbsAngles();
+	const QAngle angEnemy = pEnemy->GetAbsAngles();
+	const Vector velWitch = pWitch->GetAbsVelocity();
+	const Vector velEnemy = pEnemy->GetAbsVelocity();
+
+	CPVSFilter filterWitch( vecWitch );
+	TE_TFParticleEffect( filterWitch, 0.0, "eyeboss_tp_player", vecWitch, vec3_angle );
+	CPVSFilter filterEnemy( vecEnemy );
+	TE_TFParticleEffect( filterEnemy, 0.0, "eyeboss_tp_player", vecEnemy, vec3_angle );
+
+	pWitch->Teleport( &vecEnemy, &angWitch, &velEnemy );
+	pEnemy->Teleport( &vecWitch, &angEnemy, &velWitch );
+	pWitch->SetGroundEntity( NULL );
+	pEnemy->SetGroundEntity( NULL );
+
+	pWitch->SetFOV( pWitch, 0, 0.3f, 120 );
+	color32 fadeColor = { 255, 255, 255, 100 };
+	UTIL_ScreenFade( pWitch, fadeColor, 0.25, 0.4, FFADE_IN );
+	UTIL_ScreenFade( pEnemy, fadeColor, 0.25, 0.4, FFADE_IN );
+
+	if ( TFGameRules() )
+	{
+		TFGameRules()->HaveAllPlayersSpeakConceptIfAllowed( MP_CONCEPT_PLAYER_SPELL_TELEPORT, ( pWitch->GetTeamNumber() == TF_TEAM_RED ) ? TF_TEAM_BLUE : TF_TEAM_RED );
+	}
+}
+#endif
+
 class CTFProjectile_SpellTransposeTeleport : public CTFProjectile_SpellBats
 {
 public:
@@ -3811,33 +3855,7 @@ public:
 
 			if ( pHit->IsAlive() )
 			{
-				const Vector vecWitch = pThrower->GetAbsOrigin();
-				const Vector vecEnemy = pHit->GetAbsOrigin();
-				const QAngle angWitch = pThrower->GetAbsAngles();
-				const QAngle angEnemy = pHit->GetAbsAngles();
-				const Vector velWitch = pThrower->GetAbsVelocity();
-				const Vector velEnemy = pHit->GetAbsVelocity();
-
-				CPVSFilter filterWitch( vecWitch );
-				TE_TFParticleEffect( filterWitch, 0.0, GetExplodeEffectParticle(), vecWitch, vec3_angle );
-				CPVSFilter filterEnemy( vecEnemy );
-				TE_TFParticleEffect( filterEnemy, 0.0, GetExplodeEffectParticle(), vecEnemy, vec3_angle );
-
-				pThrower->Teleport( &vecEnemy, &angWitch, &velEnemy );
-				pHit->Teleport( &vecWitch, &angEnemy, &velWitch );
-				pThrower->SetGroundEntity( NULL );
-				pHit->SetGroundEntity( NULL );
-
-				pThrower->SetFOV( pThrower, 0, 0.3f, 120 );
-				color32 fadeColor = {255,255,255,100};
-				UTIL_ScreenFade( pThrower, fadeColor, 0.25, 0.4, FFADE_IN );
-				UTIL_ScreenFade( pHit, fadeColor, 0.25, 0.4, FFADE_IN );
-
-				if ( TFGameRules() )
-				{
-					TFGameRules()->HaveAllPlayersSpeakConceptIfAllowed( MP_CONCEPT_PLAYER_SPELL_TELEPORT, ( pThrower->GetTeamNumber() == TF_TEAM_RED ) ? TF_TEAM_BLUE : TF_TEAM_RED );
-				}
-
+				WitchSwapPlacesWithEnemy( pThrower, pHit );
 				return true;
 			}
 		}
