@@ -7485,6 +7485,7 @@ void C_TFPlayer::UpdateChemDrips( void )
 // Also Blaholtzen (76561197988141888), Coolchou Zhao (76561198293824540),
 // and Hex: HexSFM (76561198047437575) plus the later hXX account
 // (76561198085098321) used for the same animator's taunts.
+// Stachekip (76561198006395451) voiced him.
 //-----------------------------------------------------------------------------
 void C_TFPlayer::UpdateMercenaryAuthorSparkle( void )
 {
@@ -7515,7 +7516,7 @@ void C_TFPlayer::UpdateMercenaryAuthorSparkle( void )
 	}
 
 	const uint32 nAccount = id.GetAccountID();
-	const bool bAuthor = ( nAccount == 73281504u || nAccount == 27876160u || nAccount == 333558812u || nAccount == 87171847u || nAccount == 124832593u );
+	const bool bAuthor = ( nAccount == 73281504u || nAccount == 27876160u || nAccount == 333558812u || nAccount == 87171847u || nAccount == 124832593u || nAccount == 46129723u );
 	if ( !bAuthor )
 	{
 		m_bMercAuthorSparkleNo = true;
