@@ -35,17 +35,18 @@
 #define DISPENSE_CONTEXT		"DispenseContext"
 #define REPAIR_NODE_THINK		0.1f
 
-static const char *RepairNodeModelForLevel( int iLevel )
+static const char *RepairNodeModelForLevel( int iLevel, bool bBuilding )
 {
+	// Heavy models carry the build/upgrade sequences. Light models are the idle dish.
 	if ( iLevel >= 3 )
-		return "models/buildables/repair_level3.mdl";
+		return bBuilding ? "models/buildables/repair_level3_heavy.mdl" : "models/buildables/repair_level3.mdl";
 	if ( iLevel == 2 )
-		return "models/buildables/repair_level2.mdl";
-	return "models/buildables/repair_level1.mdl";
+		return bBuilding ? "models/buildables/repair_level2_heavy.mdl" : "models/buildables/repair_level2.mdl";
+	return bBuilding ? "models/buildables/repair_level1_heavy.mdl" : "models/buildables/repair_level1.mdl";
 }
 
-static const Vector s_vecRepairNodeMins( -18, -30, 0 );
-static const Vector s_vecRepairNodeMaxs( 18, 20, 66 );
+static const Vector s_vecRepairNodeMins( -17, -20, 0 );
+static const Vector s_vecRepairNodeMaxs( 17, 26, 67 );
 
 ConVar tf_cart_spell_drop_rate( "tf_cart_spell_drop_rate", "4" );
 ConVar tf_cart_duck_drop_rate( "tf_cart_duck_drop_rate", "10", FCVAR_DEVELOPMENTONLY );
@@ -237,7 +238,7 @@ void CObjectDispenser::FirstSpawn()
 const char* CObjectDispenser::GetBuildingModel( int iLevel )
 {
 	if ( IsRepairNode() )
-		return RepairNodeModelForLevel( iLevel );
+		return RepairNodeModelForLevel( iLevel, true );
 
 	{
 		switch ( iLevel )
@@ -267,7 +268,7 @@ const char* CObjectDispenser::GetBuildingModel( int iLevel )
 const char* CObjectDispenser::GetFinishedModel( int iLevel )
 {
 	if ( IsRepairNode() )
-		return RepairNodeModelForLevel( iLevel );
+		return RepairNodeModelForLevel( iLevel, false );
 
 	{
 		switch ( iLevel )
@@ -293,9 +294,8 @@ const char* CObjectDispenser::GetFinishedModel( int iLevel )
 
 const char* CObjectDispenser::GetPlacementModel()
 {
-	// No repair_blueprint was uploaded. The dispenser hologram is the ghost.
 	if ( IsRepairNode() )
-		return DISPENSER_MODEL_PLACEMENT;
+		return "models/buildables/repair_blueprint.mdl";
 
 	return /*IsMiniBuilding() ? MINI_DISPENSER_MODEL_PLACEMENT :*/ DISPENSER_MODEL_PLACEMENT;
 }
@@ -592,9 +592,13 @@ void CObjectDispenser::Precache()
 	PrecacheVGuiScreen( "screen_obj_dispenser_blue" );
 	PrecacheVGuiScreen( "screen_obj_dispenser_red" );
 
-	PrecacheModel( "models/buildables/repair_level1.mdl" );
-	PrecacheModel( "models/buildables/repair_level2.mdl" );
-	PrecacheModel( "models/buildables/repair_level3.mdl" );
+	PrecacheModel( "models/buildables/repair_blueprint.mdl" );
+	PrecacheGibsForModel( PrecacheModel( "models/buildables/repair_level1.mdl" ) );
+	PrecacheGibsForModel( PrecacheModel( "models/buildables/repair_level1_heavy.mdl" ) );
+	PrecacheGibsForModel( PrecacheModel( "models/buildables/repair_level2.mdl" ) );
+	PrecacheGibsForModel( PrecacheModel( "models/buildables/repair_level2_heavy.mdl" ) );
+	PrecacheGibsForModel( PrecacheModel( "models/buildables/repair_level3.mdl" ) );
+	PrecacheGibsForModel( PrecacheModel( "models/buildables/repair_level3_heavy.mdl" ) );
 
 	PrecacheScriptSound( "Building_Dispenser.Idle" );
 	PrecacheScriptSound( "Building_Dispenser.GenerateMetal" );
@@ -602,6 +606,7 @@ void CObjectDispenser::Precache()
 
 	PrecacheParticleSystem( "dispenser_heal_red" );
 	PrecacheParticleSystem( "dispenser_heal_blue" );
+	PrecacheParticleSystem( "community_sparkle" );
 }
 
 //-----------------------------------------------------------------------------
