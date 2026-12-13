@@ -49,6 +49,7 @@ C_ObjectTeleporter::C_ObjectTeleporter()
 	m_pSpinSound = NULL;
 
 	m_bMatchBuilding = false;
+	m_bAuthorSparkleResolved = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -346,6 +347,46 @@ void C_ObjectTeleporter::ClientThink( void )
 		SetPoseParameter( m_iDirectionArrowPoseParam, m_flYawToExit);
 	}
 
+	UpdateAuthorSparkle();
+}
+
+//-----------------------------------------------------------------------------
+// AyesDyef (76561197978393191, account 18127463).
+//-----------------------------------------------------------------------------
+void C_ObjectTeleporter::UpdateAuthorSparkle( void )
+{
+	if ( m_bAuthorSparkleResolved || !TeleporterModeIsJumpPad( GetObjectMode() ) )
+		return;
+
+	C_TFPlayer *pBuilder = GetBuilder();
+	if ( !pBuilder )
+		return;
+
+	CSteamID id;
+	if ( !pBuilder->GetSteamID( &id ) || !id.IsValid() )
+	{
+		player_info_t pi;
+		if ( engine->GetPlayerInfo( pBuilder->entindex(), &pi ) && !pi.friendsID )
+			m_bAuthorSparkleResolved = true;
+		return;
+	}
+
+	if ( id.GetAccountID() != 18127463u )
+	{
+		m_bAuthorSparkleResolved = true;
+		return;
+	}
+
+	if ( IsDormant() )
+		return;
+
+	if ( ParticleProp()->FindEffect( "community_sparkle" ) == -1 )
+	{
+		if ( !ParticleProp()->Create( "community_sparkle", PATTACH_ABSORIGIN_FOLLOW ) )
+			return;
+	}
+
+	m_bAuthorSparkleResolved = true;
 }
 
 //-----------------------------------------------------------------------------

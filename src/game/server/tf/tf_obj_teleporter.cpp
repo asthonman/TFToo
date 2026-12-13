@@ -535,6 +535,7 @@ void CObjectTeleporter::Precache()
 	PrecacheParticleSystem( "jumppad_fan_air_blue" );
 	PrecacheParticleSystem( "jumppad_jump_puff_red" );
 	PrecacheParticleSystem( "jumppad_jump_puff_blue" );
+	PrecacheParticleSystem( "community_sparkle" );
 
 	PrecacheParticleSystem( "teleporter_red_charged" );
 	PrecacheParticleSystem( "teleporter_blue_charged" );
