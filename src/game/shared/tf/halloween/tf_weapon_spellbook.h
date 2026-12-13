@@ -35,6 +35,11 @@
 
 	#define CTFProjectile_SpellSpawnBoss			C_TFProjectile_SpellSpawnBoss
 	#define CTFProjectile_SpellMeteorShower			C_TFProjectile_SpellMeteorShower
+	#define CTFProjectile_SpellHeadFate				C_TFProjectile_SpellHeadFate
+	#define CTFProjectile_SpellJarateRain			C_TFProjectile_SpellJarateRain
+	#define CTFProjectile_SpellLowGravity			C_TFProjectile_SpellLowGravity
+	#define CTFProjectile_SpellDance				C_TFProjectile_SpellDance
+	#define CTFProjectile_SpellBleed				C_TFProjectile_SpellBleed
 	#define CTFProjectile_SpellTransposeTeleport	C_TFProjectile_SpellTransposeTeleport
 	#define CTFProjectile_SpellLightningOrb			C_TFProjectile_SpellLightningOrb
 	#define CTFProjectile_SpellVortex				C_TFProjectile_SpellVortex

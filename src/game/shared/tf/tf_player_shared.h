@@ -1056,11 +1056,11 @@ private:
 	void RadiusHealthkitCollectionCheck( void );
 	void RadiusSpyScan( void );
 
-	// Attr for Conditions
+public:
+	// Timed spell buffs apply and remove these. Not part of the condition list.
 	void ApplyAttributeToPlayer( const char* pszAttribName, float flValue );
 	void RemoveAttributeFromPlayer( const char* pszAttribName );
 
-public:
 	void SetAfterburnDuration( float flDuration ) { m_flAfterburnDuration = flDuration; }
 	float GetAfterburnDuration( void ) { return m_flAfterburnDuration; }
 	// 0 is full size, 1 is half size. Pitch and head scale follow the hull.
