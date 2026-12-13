@@ -7482,6 +7482,9 @@ void C_TFPlayer::UpdateChemDrips( void )
 
 //-----------------------------------------------------------------------------
 // SFM workshop 416722824. Maxxy (76561198033547232) built the mercenary.
+// Also Blaholtzen (76561197988141888), Coolchou Zhao (76561198293824540),
+// and Hex: HexSFM (76561198047437575) plus the later hXX account
+// (76561198085098321) used for the same animator's taunts.
 //-----------------------------------------------------------------------------
 void C_TFPlayer::UpdateMercenaryAuthorSparkle( void )
 {
@@ -7511,7 +7514,9 @@ void C_TFPlayer::UpdateMercenaryAuthorSparkle( void )
 		return;
 	}
 
-	if ( id.GetAccountID() != 73281504u )
+	const uint32 nAccount = id.GetAccountID();
+	const bool bAuthor = ( nAccount == 73281504u || nAccount == 27876160u || nAccount == 333558812u || nAccount == 87171847u || nAccount == 124832593u );
+	if ( !bAuthor )
 	{
 		m_bMercAuthorSparkleNo = true;
 		return;
