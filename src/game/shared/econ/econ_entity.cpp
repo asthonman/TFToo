@@ -25,6 +25,7 @@
 #include "c_playerresource.h"
 #include "tf_shareddefs.h"
 #include "newitemdefinitions.h"
+#include "cdll_int.h"
 #endif
 
 #else // defined( CLIENT_DLL )
@@ -523,6 +524,9 @@ const char* g_modelWhiteList[] =
 #endif
 
 #if defined( CLIENT_DLL )
+#if defined( TF_CLIENT_DLL )
+static bool IsBouncingBettyItem( const CEconItemView *pItem );
+#endif
 //-----------------------------------------------------------------------------
 // Purpose: TF prevents drawing of any entity attached to players that aren't items in the inventory of the player.
 //			This is to prevent servers creating fake cosmetic items and attaching them to players.
@@ -1083,6 +1087,14 @@ void CEconEntity::OnDataChanged( DataUpdateType_t updateType )
 	}
 
 	UpdateAttachmentModels();
+
+#if defined( TF_CLIENT_DLL )
+	// The author sparkle is client-side and the SteamID or viewmodel may show up a frame late.
+	if ( GetAttributeContainer() && IsBouncingBettyItem( GetAttributeContainer()->GetItem() ) )
+	{
+		SetNextClientThink( gpGlobals->curtime + 0.05f );
+	}
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1225,26 +1237,108 @@ void CEconEntity::UpdateAttachmentModels( void )
 }
 
 #if defined( TF_CLIENT_DLL )
-// Workshop item 1096115995. Ertz (76561198014201234) and Countess Kibbleknight (76561198031608022).
-static bool BouncingBettySelfMade( const CEconEntity *pEnt )
+// Workshop item 1096115995. Ertz (76561198014201234, account 53935506) and
+// Countess Kibbleknight (76561198031608022, account 71342294).
+static bool IsBouncingBettyItem( const CEconItemView *pItem )
 {
-	if ( !pEnt || !pEnt->GetAttributeContainer() )
-		return false;
+	return pItem && pItem->GetItemDefIndex() == ItemDefIndexFromAltId( "b104" );
+}
 
-	const CEconItemView *pItem = pEnt->GetAttributeContainer()->GetItem();
-	if ( !pItem || pItem->GetItemDefIndex() != ItemDefIndexFromAltId( "b104" ) )
-		return false;
+// 1 = one of the two authors, 0 = someone else, -1 = owner SteamID isn't in yet.
+static int BouncingBettyAuthorState( const CEconEntity *pEnt )
+{
+	if ( !pEnt || !pEnt->GetAttributeContainer() || !IsBouncingBettyItem( pEnt->GetAttributeContainer()->GetItem() ) )
+		return 0;
 
 	C_TFPlayer *pPlayer = ToTFPlayer( pEnt->GetOwnerEntity() );
 	if ( !pPlayer )
-		return false;
+		return -1;
 
 	CSteamID id;
-	if ( !pPlayer->GetSteamID( &id ) )
+	if ( !pPlayer->GetSteamID( &id ) || !id.IsValid() )
+		return -1;
+
+	const uint32 nAccount = id.GetAccountID();
+	if ( nAccount == 53935506u || nAccount == 71342294u )
+		return 1;
+
+	return 0;
+}
+
+static bool BouncingBettySelfMade( const CEconEntity *pEnt )
+{
+	return BouncingBettyAuthorState( pEnt ) == 1;
+}
+
+static bool EntityHasCommunitySparkle( C_BaseEntity *pEnt )
+{
+	if ( !pEnt || !pEnt->ParticleProp() )
 		return false;
 
-	const uint64 steam = id.ConvertToUint64();
-	return steam == 76561198014201234ull || steam == 76561198031608022ull;
+	if ( pEnt->ParticleProp()->FindEffect( "community_sparkle" ) != -1 )
+		return true;
+
+	return pEnt->ParticleProp()->FindEffect( "community_sparkle_vm" ) != -1;
+}
+
+static bool BettySparkleAttached( const CEconEntity *pEnt )
+{
+	if ( EntityHasCommunitySparkle( const_cast<CEconEntity *>( pEnt ) ) )
+		return true;
+
+	// First person hangs the sparkle on the viewmodel, not the weapon entity.
+	const CTFWeaponBase *pWeapon = dynamic_cast<const CTFWeaponBase *>( pEnt );
+	if ( pWeapon && pWeapon->GetPlayerOwner() )
+		return EntityHasCommunitySparkle( pWeapon->GetPlayerOwner()->GetViewModel() );
+
+	return false;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Retry the author sparkle. The first particle update often runs before
+// SteamID or the viewmodel exists, and that path latches "already built".
+//-----------------------------------------------------------------------------
+void CEconEntity::ClientThink( void )
+{
+	BaseClass::ClientThink();
+
+	const int nAuthor = BouncingBettyAuthorState( this );
+	if ( nAuthor == 0 )
+		return;
+
+	if ( nAuthor < 0 )
+	{
+		C_TFPlayer *pPlayer = ToTFPlayer( GetOwnerEntity() );
+		player_info_t pi;
+		if ( pPlayer && engine->GetPlayerInfo( pPlayer->entindex(), &pi ) && !pi.friendsID )
+		{
+			SetNextClientThink( CLIENT_THINK_NEVER );
+			return;
+		}
+
+		SetNextClientThink( gpGlobals->curtime + 0.25f );
+		return;
+	}
+
+	if ( !g_pParticleSystemMgr->FindParticleSystem( "community_sparkle" ) )
+	{
+		SetNextClientThink( CLIENT_THINK_NEVER );
+		return;
+	}
+
+	if ( !BettySparkleAttached( this ) )
+	{
+		// SetParticleSystemsVisible bails when the state already matches.
+		m_nParticleSystemsCreated = ( m_nParticleSystemsCreated == PARTICLE_SYSTEM_STATE_NOT_VISIBLE )
+			? PARTICLE_SYSTEM_STATE_VISIBLE
+			: PARTICLE_SYSTEM_STATE_NOT_VISIBLE;
+		UpdateParticleSystems();
+	}
+
+	if ( BettySparkleAttached( this ) || m_nParticleSystemsCreated == PARTICLE_SYSTEM_STATE_NOT_VISIBLE )
+		SetNextClientThink( CLIENT_THINK_NEVER );
+	else
+		SetNextClientThink( gpGlobals->curtime + 0.25f );
 }
 #endif
 
@@ -1485,7 +1579,7 @@ void CEconEntity::GetEconParticleSystems( CUtlVector<const attachedparticlesyste
 
 #if defined( TF_CLIENT_DLL )
 		// Same sparkle a Self-Made quality uses, for the two people who made this gun.
-		if ( BouncingBettySelfMade( this ) )
+		if ( BouncingBettySelfMade( this ) && iQualityParticleType <= 0 )
 		{
 			static CSchemaParticleHandle s_SelfMadeSparkle( "community_sparkle" );
 			if ( s_SelfMadeSparkle )
