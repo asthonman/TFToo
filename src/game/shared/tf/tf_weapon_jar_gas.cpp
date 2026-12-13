@@ -991,7 +991,6 @@ void Chemist_Impact( CTFPlayer *pPlayer, const Vector &pos, const Vector &normal
 		else if ( slot == CHEM_REPULSION )
 		{
 			TFPaint_CoatWithRepulsion( pEnemy, pPlayer );
-			pEnemy->m_Shared.AddWet( 10.f, pPlayer );
 			Vector vel = pEnemy->GetAbsVelocity();
 			if ( vel.z < 300.f )
 			{

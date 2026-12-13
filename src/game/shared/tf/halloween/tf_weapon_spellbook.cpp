@@ -1292,6 +1292,7 @@ void CTFSpellBook::PrimaryAttack()
 	{
 #ifdef GAME_DLL
 		SpeakSpellConceptIfAllowed();
+		CalcIsAttackCritical();
 		
 		// We need to do this before PrimaryAttack so we use the right spell index
 		if ( pPlayer->m_Shared.InCond( TF_COND_HALLOWEEN_KART ) )
@@ -1759,6 +1760,8 @@ void CTFSpellBook::CreateSpellRocket( const Vector &position, const QAngle &angl
 
 		pRocket->SetDamage( weaponInfo.GetWeaponData(TF_WEAPON_PRIMARY_MODE).m_nDamage );
 		pRocket->ChangeTeam( pOwner ? pOwner->GetTeamNumber() : TEAM_UNASSIGNED );
+		CTFPlayer *pTFOwner = ToTFPlayer( pOwner );
+		pRocket->SetCritical( IsCurrentAttackACrit() || ( pTFOwner && pTFOwner->m_Shared.IsCritBoosted() ) );
 
 		IPhysicsObject *pPhysicsObject = pRocket->VPhysicsGetObject();
 		if ( pPhysicsObject )
@@ -1795,7 +1798,9 @@ void CTFSpellBook::CreateSpellJar( const Vector &position, const QAngle &angles,
 
 		pGrenade->InitGrenade( velocity, vec3_origin, pOwner, weaponInfo );
 		pGrenade->m_flFullDamage = 0;
-		pGrenade->ApplyLocalAngularVelocityImpulse( vec3_origin );		
+		pGrenade->ApplyLocalAngularVelocityImpulse( vec3_origin );
+		CTFPlayer *pTFOwner = ToTFPlayer( pOwner );
+		pGrenade->SetCritical( IsCurrentAttackACrit() || ( pTFOwner && pTFOwner->m_Shared.IsCritBoosted() ) );		
 	}
 }
 
@@ -3165,6 +3170,7 @@ public:
 				pGrenade->m_flFullDamage = 0;
 				pGrenade->ApplyLocalAngularVelocityImpulse( angVelocity );
 				pGrenade->SetDetonateTimerLength( 2.0f + 0.05f * i );
+				pGrenade->SetCritical( IsCritical() );
 			}
 		}
 
@@ -3318,6 +3324,9 @@ public:
 	DECLARE_DATADESC();
 	DECLARE_CLASS( CTFSpell_MeteorShowerSpawner, CBaseEntity );
 
+	CTFSpell_MeteorShowerSpawner() : m_flFinishTime( 0.f ), m_bCrit( false ) {}
+	void SetCrit( bool bCrit ) { m_bCrit = bCrit; }
+
 	virtual void Spawn() OVERRIDE
 	{
 		CTFPlayer *pOwner = ToTFPlayer( GetOwnerEntity() );
@@ -3395,6 +3404,7 @@ public:
 			pRocket->SetAbsVelocity( velocity );
 			pRocket->SetDamage( 50.f );
 			pRocket->SetMeteor( true );
+			pRocket->SetCritical( m_bCrit || ( pOwner && pOwner->m_Shared.IsCritBoosted() ) );
 			pRocket->ChangeTeam( GetTeamNumber() );
 			const char *pszParticle = GetTeamNumber() == TF_TEAM_BLUE ? "spell_fireball_tendril_parent_blue" : "spell_fireball_tendril_parent_red";
 			pRocket->SetExplodeParticleName( pszParticle );
@@ -3414,6 +3424,7 @@ public:
 private:
 	float m_flFinishTime;
 	Vector m_vecImpactNormal;
+	bool m_bCrit;
 };
 
 // Meteor Shower
@@ -3462,6 +3473,7 @@ public:
 		if ( pSpawner )
 		{
 			pSpawner->SetImpaceNormal( pTrace->plane.normal );
+			pSpawner->SetCrit( IsCritical() );
 			pSpawner->ChangeTeam( GetTeamNumber() );
 			DispatchSpawn( pSpawner );
 		}

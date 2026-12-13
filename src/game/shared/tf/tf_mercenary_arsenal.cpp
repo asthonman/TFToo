@@ -687,10 +687,27 @@ static bool MercGiveConverted( CTFPlayer *pPlayer, const MercDropConvert_t &conv
 		int iAmmo = MercAmmoForClass( conv.pszClass );
 		int nBefore = ( iAmmo >= 0 ) ? pPlayer->GetAmmoCount( iAmmo ) : 0;
 		CBaseEntity *pGiven = pPlayer->GiveNamedItem( conv.pszClass, 0, NULL, true );
-		if ( !pGiven )
+		// Touch bails when the new gun is spawned in the floor, and still
+		// returns the entity. Don't eat the drop unless it is actually held.
+		if ( !pGiven || pGiven->IsMarkedForDeletion() )
 			return false;
 
-		CTFWeaponBase *pWeapon = dynamic_cast<CTFWeaponBase *>( pGiven );
+		CBaseCombatWeapon *pCombat = dynamic_cast< CBaseCombatWeapon * >( pGiven );
+		if ( pCombat && pCombat->GetOwner() != pPlayer )
+		{
+			if ( !pPlayer->Weapon_CanUse( pCombat ) || !g_pGameRules->CanHavePlayerItem( pPlayer, pCombat ) )
+			{
+				UTIL_Remove( pCombat );
+				return false;
+			}
+			pCombat->AddSolidFlags( FSOLID_NOT_SOLID );
+			pCombat->AddEffects( EF_NODRAW );
+			pPlayer->Weapon_Equip( pCombat );
+		}
+		if ( !pCombat || pCombat->IsMarkedForDeletion() || pCombat->GetOwner() != pPlayer )
+			return false;
+
+		CTFWeaponBase *pWeapon = static_cast< CTFWeaponBase * >( pCombat );
 		if ( pWeapon && bGrenade )
 		{
 			int nMax = pWeapon->GetMaxClip1();

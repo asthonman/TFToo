@@ -29,6 +29,8 @@ public:
 
 	virtual void ClientThink( void );
 
+	void UpdateAuthorSparkle( void );
+
 	virtual void UpdateOnRemove();
 
 	virtual CStudioHdr *OnNewModel( void );
@@ -73,6 +75,7 @@ private:
 	float m_flYawToExit;
 	bool m_bMatchBuilding;
 	bool m_bOldMatchBuilding;
+	bool m_bAuthorSparkleResolved;
 
 	int m_iDirectionArrowPoseParam;
 

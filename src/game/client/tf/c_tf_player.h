@@ -116,6 +116,7 @@ public:
 
 	virtual void PreThink( void );
 	virtual void ClientThink();
+	void	UpdateMercenaryAuthorSparkle();
 	void	UpdateJetBootParticles();
 	void	UpdateGlueParticles();
 	void	UpdateRepulseParticles();
@@ -632,6 +633,8 @@ private:
 	// Medic callout particle effect
 	CNewParticleEffect	*m_pSaveMeEffect;
 	CNewParticleEffect	*m_pTauntWithMeEffect;
+	CNewParticleEffect	*m_pMercAuthorSparkle;
+	bool				m_bMercAuthorSparkleNo;
 
 	bool m_bUpdateObjectHudState;
 	bool	m_bBodygroupsDirty;

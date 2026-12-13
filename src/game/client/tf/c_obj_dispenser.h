@@ -31,6 +31,8 @@ public:
 	virtual void OnDataChanged( DataUpdateType_t updateType );
 	virtual void ClientThink() OVERRIDE;
 
+	void UpdateAuthorSparkle( void );
+
 	virtual void SetInvisibilityLevel( float flValue );
 	void UpdateEffects( void );
 	void StopEffects( bool bRemoveAll = false );
@@ -52,6 +54,7 @@ private:
 	bool m_bRepairRecharging;
 
 	bool m_bPlayingSound;
+	bool m_bAuthorSparkleResolved;
 
 	struct healingtargeteffects_t
 	{
@@ -78,6 +81,7 @@ protected:
 private:
 	vgui::RotatingProgressBar *m_pAmmoProgress;
 	CHandle< C_ObjectDispenser > m_hDispenser;
+	bool m_bRepairMeters;
 };
 
 class CDispenserControlPanel_Red : public CDispenserControlPanel

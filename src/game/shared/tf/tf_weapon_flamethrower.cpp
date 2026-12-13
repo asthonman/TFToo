@@ -969,6 +969,88 @@ float AirBurstDamageForce( const Vector &size, float damage, float scale )
 	return force;
 }
 
+#ifdef GAME_DLL
+static bool AirblastIsPhysicsProp( CBaseEntity *pEnt )
+{
+	if ( !pEnt )
+		return false;
+	const char *pszClass = pEnt->GetClassname();
+	if ( !pszClass )
+		return false;
+	if ( !Q_strnicmp( pszClass, "prop_physics", 12 ) )
+		return true;
+	if ( !Q_strnicmp( pszClass, "func_physbox", 12 ) )
+		return true;
+	return false;
+}
+
+// HL2 gravity-gun punt. The shared deflect query only gathers players and
+// grenades, so a prop never reaches the weak prop_physics shove.
+static void AirblastPuntProps( CTFPlayer *pOwner, float flRadius )
+{
+	if ( !pOwner )
+		return;
+
+	Vector vecEye = pOwner->EyePosition();
+	Vector vecForward;
+	AngleVectors( pOwner->EyeAngles(), &vecForward );
+	const Vector vecCenter = vecEye + vecForward * flRadius;
+
+	const int nMax = 64;
+	CBaseEntity *pObjects[nMax];
+	const int count = UTIL_EntitiesInSphere( pObjects, nMax, vecCenter, flRadius, 0 );
+	for ( int i = 0; i < count; ++i )
+	{
+		CBaseEntity *pEnt = pObjects[i];
+		if ( !AirblastIsPhysicsProp( pEnt ) )
+			continue;
+		if ( pEnt->GetServerVehicle() )
+			continue;
+		if ( !pOwner->FVisible( pEnt, MASK_SOLID ) )
+			continue;
+
+		IPhysicsObject *pList[VPHYSICS_MAX_OBJECT_LIST_COUNT];
+		const int listCount = pEnt->VPhysicsGetObjectList( pList, ARRAYSIZE( pList ) );
+		if ( listCount <= 0 )
+			continue;
+
+		Vector forward = vecForward;
+		if ( forward.z < 0.f )
+			forward.z *= -0.65f;
+
+		float totalMass = 0.f;
+		for ( int j = 0; j < listCount; ++j )
+		{
+			pList[j]->EnableMotion( true );
+			pList[j]->Wake();
+			totalMass += pList[j]->GetMass();
+		}
+		if ( totalMass < 1.f )
+			totalMass = 1.f;
+		const float mass = MIN( totalMass, 250.f );
+		const Vector hit = pEnt->WorldSpaceCenter();
+
+		for ( int j = 0; j < listCount; ++j )
+		{
+			const float hitObjectFactor = 0.5f;
+			float ratio = pList[j]->GetMass() / totalMass;
+			if ( pList[j] == pEnt->VPhysicsGetObject() )
+			{
+				ratio += hitObjectFactor;
+				if ( ratio > 1.f )
+					ratio = 1.f;
+			}
+			else
+			{
+				ratio *= ( 1.0f - hitObjectFactor );
+			}
+			pList[j]->ApplyForceCenter( forward * 15000.f * ratio );
+			pList[j]->ApplyForceOffset( forward * mass * 600.f * ratio, hit );
+		}
+	}
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -998,6 +1080,7 @@ void CTFFlameThrower::FireAirBlast( int iAmmoPerShot )
 	if ( !nDash )
 	{
 		DeflectProjectiles();
+		AirblastPuntProps( pOwner, GetDeflectionRadius() );
 		Chemist_AirblastDispel( pOwner );
 	}
 	else

@@ -3844,6 +3844,7 @@ void CTFPlayer::PrecacheTFPlayer()
 	PrecacheParticleSystem( "crit_text" );
 	PrecacheParticleSystem( "miss_text" );
 	PrecacheParticleSystem( "cig_smoke" );
+	PrecacheParticleSystem( "community_sparkle" );
 	PrecacheParticleSystem( "speech_mediccall" );
 	PrecacheParticleSystem( "speech_mediccall_auto" );
 	PrecacheParticleSystem( "speech_taunt_all" );

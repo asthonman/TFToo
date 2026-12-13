@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture"	"models/buildables/repair/radar_blueprint_build"
+	"$surfaceprop"	"no_decal"
+}

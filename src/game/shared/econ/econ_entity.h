@@ -74,6 +74,9 @@ public:
 	virtual void			SetDormant( bool bDormant );
 	virtual void			OnPreDataChanged( DataUpdateType_t type );
 	virtual void			OnDataChanged( DataUpdateType_t updateType );
+#if defined( TF_CLIENT_DLL )
+	virtual void			ClientThink( void );
+#endif
 	virtual bool			ShouldShowToolTip( void	) { return true; }
 	virtual bool			InitializeAsClientEntity( const char *pszModelName, RenderGroup_t renderGroup );
 	virtual bool			OnInternalDrawModel( ClientModelRenderInfo_t *pInfo );

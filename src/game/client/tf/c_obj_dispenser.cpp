@@ -9,6 +9,7 @@
 #include "c_tf_player.h"
 #include "vgui/ILocalize.h"
 #include "c_obj_dispenser.h"
+#include "vgui_controls/ImagePanel.h"
 
 // NVNT haptics system interface
 #include "c_tf_haptics.h"
@@ -71,6 +72,7 @@ C_ObjectDispenser::C_ObjectDispenser()
 	m_bUpdateHealingTargets = false;
 	m_bPlayingSound = false;
 	m_bRepairRecharging = false;
+	m_bAuthorSparkleResolved = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -105,6 +107,9 @@ void C_ObjectDispenser::OnDataChanged( DataUpdateType_t updateType )
 		UpdateEffects();
 		m_bUpdateHealingTargets = false;
 	}
+
+	if ( DispenserModeIsRepairNode( GetObjectMode() ) && !m_bAuthorSparkleResolved )
+		SetNextClientThink( gpGlobals->curtime );
 }
 
 //-----------------------------------------------------------------------------
@@ -113,7 +118,69 @@ void C_ObjectDispenser::OnDataChanged( DataUpdateType_t updateType )
 void C_ObjectDispenser::ClientThink()
 {
 	BaseClass::ClientThink();
+	UpdateAuthorSparkle();
+}
 
+//-----------------------------------------------------------------------------
+// Workshop item 109919233, "The Rayzar". Created by neodos (36277404),
+// AtomApple (36713743) and VernoGuy (67513666).
+//-----------------------------------------------------------------------------
+void C_ObjectDispenser::UpdateAuthorSparkle( void )
+{
+	if ( !DispenserModeIsRepairNode( GetObjectMode() ) )
+	{
+		SetNextClientThink( CLIENT_THINK_NEVER );
+		return;
+	}
+
+	C_TFPlayer *pBuilder = GetBuilder();
+	if ( !pBuilder )
+	{
+		SetNextClientThink( gpGlobals->curtime + 0.25f );
+		return;
+	}
+
+	CSteamID id;
+	if ( !pBuilder->GetSteamID( &id ) || !id.IsValid() )
+	{
+		player_info_t pi;
+		if ( engine->GetPlayerInfo( pBuilder->entindex(), &pi ) && !pi.friendsID )
+		{
+			m_bAuthorSparkleResolved = true;
+			SetNextClientThink( CLIENT_THINK_NEVER );
+			return;
+		}
+
+		SetNextClientThink( gpGlobals->curtime + 0.25f );
+		return;
+	}
+
+	const uint32 nAccount = id.GetAccountID();
+	const bool bAuthor = ( nAccount == 36277404u || nAccount == 36713743u || nAccount == 67513666u );
+	if ( !bAuthor )
+	{
+		m_bAuthorSparkleResolved = true;
+		SetNextClientThink( CLIENT_THINK_NEVER );
+		return;
+	}
+
+	if ( IsDormant() )
+	{
+		SetNextClientThink( gpGlobals->curtime + 0.25f );
+		return;
+	}
+
+	if ( ParticleProp()->FindEffect( "community_sparkle" ) == -1 )
+	{
+		if ( !ParticleProp()->Create( "community_sparkle", PATTACH_ABSORIGIN_FOLLOW ) )
+		{
+			SetNextClientThink( gpGlobals->curtime + 0.25f );
+			return;
+		}
+	}
+
+	m_bAuthorSparkleResolved = true;
+	SetNextClientThink( CLIENT_THINK_NEVER );
 }
 
 //-----------------------------------------------------------------------------
@@ -346,6 +413,7 @@ CDispenserControlPanel::CDispenserControlPanel( vgui::Panel *parent, const char 
 : BaseClass( parent, "CDispenserControlPanel" ) 
 {
 	m_pAmmoProgress = new RotatingProgressBar( this, "MeterArrow" );
+	m_bRepairMeters = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -357,6 +425,22 @@ void CDispenserControlPanel::OnTickActive( C_BaseObject *pObj, C_TFPlayer *pLoca
 
 	Assert( dynamic_cast< C_ObjectDispenser* >( pObj ) );
 	m_hDispenser = static_cast< C_ObjectDispenser* >( pObj );
+
+	// The Rayzar dish draws its own screen. These VMTs are $no_draw so a repair
+	// node does not keep the stock dispenser gauge, and they are not the stock
+	// vgui/dispenser_meter_* materials.
+	if ( m_hDispenser && DispenserModeIsRepairNode( m_hDispenser->GetObjectMode() ) && !m_bRepairMeters )
+	{
+		m_bRepairMeters = true;
+		if ( m_pAmmoProgress )
+			m_pAmmoProgress->SetImage( "repair_meter_arrow" );
+
+		vgui::ImagePanel *pBG = dynamic_cast< vgui::ImagePanel * >( FindChildByName( "MeterBG" ) );
+		if ( pBG )
+		{
+			pBG->SetImage( ( pObj->GetTeamNumber() == TF_TEAM_RED ) ? "vgui/repair_meter_bg_red" : "vgui/repair_meter_bg_blue" );
+		}
+	}
 
 	float flProgress = m_hDispenser ? m_hDispenser->GetMetalAmmoCount() / (float)m_hDispenser->GetMaxMetal() : 0.f;
 
