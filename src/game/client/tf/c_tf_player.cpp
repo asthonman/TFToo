@@ -7493,7 +7493,9 @@ void C_TFPlayer::UpdateChemDrips( void )
 // led the project. Chickenman, now Matty Bennett (76561198039877070), and
 // Wendy modelled the guns; that sparkle is on the weapons, not the class.
 // Guard Dog: donkeymd (76561198001006248) and Maxxy (76561198033547232).
-// The dog model has no head attachment, so the sparkle follows the eyes.
+// Brick and Resupply: shounic (76561198012945016) and Alaxe
+// (76561197985651972). Those models have no head attachment, so the
+// sparkle follows the eyes.
 //-----------------------------------------------------------------------------
 void C_TFPlayer::UpdateAuthorSparkle( void )
 {
@@ -7506,6 +7508,10 @@ void C_TFPlayer::UpdateAuthorSparkle( void )
 			iClass = TF_CLASS_MOBSTER;
 		else if ( IsPlayerClass( TF_CLASS_GUARDDOG ) )
 			iClass = TF_CLASS_GUARDDOG;
+		else if ( IsPlayerClass( TF_CLASS_BRICK ) )
+			iClass = TF_CLASS_BRICK;
+		else if ( IsPlayerClass( TF_CLASS_RESUPPLY ) )
+			iClass = TF_CLASS_RESUPPLY;
 	}
 
 	if ( !iClass )
@@ -7525,7 +7531,7 @@ void C_TFPlayer::UpdateAuthorSparkle( void )
 	if ( m_pMercAuthorSparkle && m_nAuthorSparkleClass == iClass )
 		return;
 
-	const char *pszAttach = ( iClass == TF_CLASS_GUARDDOG ) ? "eyes" : "head";
+	const char *pszAttach = ( iClass == TF_CLASS_GUARDDOG || iClass == TF_CLASS_BRICK || iClass == TF_CLASS_RESUPPLY ) ? "eyes" : "head";
 	if ( LookupAttachment( pszAttach ) <= 0 )
 		return;
 
@@ -7553,6 +7559,10 @@ void C_TFPlayer::UpdateAuthorSparkle( void )
 	else if ( iClass == TF_CLASS_GUARDDOG )
 	{
 		bAuthor = ( nAccount == 40740520u || nAccount == 73281504u );
+	}
+	else if ( iClass == TF_CLASS_BRICK || iClass == TF_CLASS_RESUPPLY )
+	{
+		bAuthor = ( nAccount == 52679288u || nAccount == 25386244u );
 	}
 
 	if ( !bAuthor )
