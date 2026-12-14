@@ -4657,7 +4657,6 @@ void CTFPlayer::Spawn()
 	}
 
 	m_flSpawnTime = gpGlobals->curtime;
-	m_Shared.SetInUpgradeZone( false );
 
 	SetModelScale( 1.0f );
 	m_bBrickGrown = false;

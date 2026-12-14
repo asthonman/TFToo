@@ -43,48 +43,6 @@ static ConVar tf_stats_nogameplaycheck( "tf_stats_nogameplaycheck", "0", FCVAR_N
 
 CTFGameStats CTF_GameStats;
 
-// m_pCurrentGame is a separately new'd block. A bad class or weapon index
-// walks off that block and can smash the pointer itself, which then faults
-// here the next time a class change adds the previous life's score.
-static bool IsUsableStatsPtr( const void *p )
-{
-	const uintp n = (uintp)p;
-	return n >= 0x10000 && n <= 0x00007FFFFFFFFFFFull && ( n % sizeof( void * ) ) == 0;
-}
-
-static TF_Gamestats_LevelStats_t *CurrentGameStats( TFReportedStats_t &reported )
-{
-	TF_Gamestats_LevelStats_t *pGame = reported.m_pCurrentGame;
-	if ( !pGame )
-		return NULL;
-
-	if ( !IsUsableStatsPtr( pGame ) )
-	{
-		reported.m_pCurrentGame = NULL;
-		return NULL;
-	}
-
-	return pGame;
-}
-
-static TF_Gamestats_ClassStats_t *ClassGameStat( TFReportedStats_t &reported, int iClass )
-{
-	TF_Gamestats_LevelStats_t *pGame = CurrentGameStats( reported );
-	if ( !pGame || iClass < 0 || iClass >= TF_CLASS_COUNT_ALL )
-		return NULL;
-
-	return &pGame->m_aClassStats[iClass];
-}
-
-static TF_Gamestats_WeaponStats_t *WeaponGameStat( TFReportedStats_t &reported, int iWeapon )
-{
-	TF_Gamestats_LevelStats_t *pGame = CurrentGameStats( reported );
-	if ( !pGame || iWeapon < 0 || iWeapon >= TF_WEAPON_COUNT )
-		return NULL;
-
-	return &pGame->m_aWeaponStats[iWeapon];
-}
-
 const char *g_aClassNames[] =
 {
 	"TF_CLASS_UNDEFINED",
@@ -396,10 +354,10 @@ void CTFGameStats::LevelShutdownPreClearSteamAPIContext()
 //-----------------------------------------------------------------------------
 void CTFGameStats::Event_LevelShutdown( float flElapsed )
 {
-	if ( TF_Gamestats_LevelStats_t *pGame = CurrentGameStats( m_reportedStats ) )
+	if ( m_reportedStats.m_pCurrentGame )
 	{
-		flElapsed = gpGlobals->curtime - pGame->m_flRoundStartTime;
-		pGame->m_Header.m_iTotalTime += (int) flElapsed;
+		flElapsed = gpGlobals->curtime - m_reportedStats.m_pCurrentGame->m_flRoundStartTime;
+		m_reportedStats.m_pCurrentGame->m_Header.m_iTotalTime += (int) flElapsed;
 	}
 
 	// Store data for the vote system (for issues that present choices based on stats)
@@ -599,30 +557,18 @@ void CTFGameStats::SendStatsToPlayer( CTFPlayer *pPlayer, bool bIsAlive )
 //-----------------------------------------------------------------------------
 void CTFGameStats::AccumulateAndResetPerLifeStats( CTFPlayer *pPlayer )
 {
-	if ( !pPlayer || !pPlayer->GetPlayerClass() )
-		return;
+	int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
 
-	const int iPlayerIndex = pPlayer->entindex();
-	if ( !IsIndexIntoPlayerArrayValid( iPlayerIndex ) )
-		return;
+	PlayerStats_t &stats = m_aPlayerStats[pPlayer->entindex()];
 
-	PlayerStats_t &stats = m_aPlayerStats[iPlayerIndex];
-
-	// ForceRespawn reports this before it stamps a spawn time. The first class
-	// pick has no previous life, and the class is still undefined.
-	const int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
-	const bool bHadLife = pPlayer->GetSpawnTime() > 0.0f
-		&& iClass >= TF_FIRST_NORMAL_CLASS && iClass < TF_CLASS_COUNT_ALL;
-
-	if ( bHadLife )
+	// add score from previous life and reset current life stats
+	int iScore = TFGameRules()->CalcPlayerScore( &stats.statsCurrentLife, pPlayer );
+	if ( m_reportedStats.m_pCurrentGame != NULL )
 	{
-		int iScore = TFGameRules() ? TFGameRules()->CalcPlayerScore( &stats.statsCurrentLife, pPlayer ) : 0;
-		TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-		if ( pClass )
-			pClass->iScore += iScore;
-		stats.statsCurrentRound.m_iStat[TFSTAT_POINTSSCORED] += iScore;
-		stats.statsAccumulated.m_iStat[TFSTAT_POINTSSCORED] += iScore;
+		m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iScore += iScore;
 	}
+	stats.statsCurrentRound.m_iStat[TFSTAT_POINTSSCORED] += iScore;
+	stats.statsAccumulated.m_iStat[TFSTAT_POINTSSCORED] += iScore;
 	stats.statsCurrentLife.Reset();	
 }
 
@@ -654,9 +600,10 @@ void CTFGameStats::Event_PlayerDisconnectedTF( CTFPlayer *pTFPlayer )
 	if ( pTFPlayer->IsAlive() )
 	{
 		int iClass = pTFPlayer->GetPlayerClass()->GetClassIndex();
-		TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-		if ( pClass )
-			pClass->iTotalTime += (int) ( gpGlobals->curtime - pTFPlayer->GetSpawnTime() );
+		if ( m_reportedStats.m_pCurrentGame != NULL )
+		{
+			m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iTotalTime += (int) ( gpGlobals->curtime - pTFPlayer->GetSpawnTime() );
+		}
 	}
 
 	TF_Gamestats_RoundStats_t* round = GetRoundStatsForTeam( pTFPlayer->GetTeamNumber() );
@@ -673,9 +620,10 @@ void CTFGameStats::Event_PlayerChangedClass( CTFPlayer *pPlayer, int iOldClass, 
 {
 	if ( iNewClass >= TF_FIRST_NORMAL_CLASS && iNewClass <= TF_LAST_NORMAL_CLASS )
 	{
-		TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iNewClass );
-		if ( pClass )
-			pClass->iClassChanges += 1;
+		if ( m_reportedStats.m_pCurrentGame )
+		{
+			m_reportedStats.m_pCurrentGame->m_aClassStats[iNewClass].iClassChanges += 1;
+		}
 		IncrementStat( pPlayer, TFSTAT_CLASSCHANGES, 1 );
 
 		// Record this in steamworks stats also...
@@ -693,12 +641,13 @@ void CTFGameStats::Event_PlayerSpawned( CTFPlayer *pPlayer )
 	int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
 	if ( TEAM_UNASSIGNED != iTeam && TEAM_SPECTATOR != iTeam )
 	{
-		TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-		if ( pClass )
-			pClass->iSpawns++;
+		if ( m_reportedStats.m_pCurrentGame != NULL )
+		{
+			m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iSpawns++;
+		}
 	}
 
-	TF_Gamestats_LevelStats_t *map = CurrentGameStats( m_reportedStats );
+	TF_Gamestats_LevelStats_t *map = m_reportedStats.m_pCurrentGame;
 	if ( !map )
 		return;
 
@@ -718,16 +667,17 @@ void CTFGameStats::Event_PlayerSpawned( CTFPlayer *pPlayer )
 //-----------------------------------------------------------------------------	
 void CTFGameStats::Event_PlayerForceRespawn( CTFPlayer *pPlayer )
 {
-	if ( pPlayer->IsAlive() && pPlayer->GetSpawnTime() > 0.0f && !TFGameRules()->PrevRoundWasWaitingForPlayers() )
+	if ( pPlayer->IsAlive() && !TFGameRules()->PrevRoundWasWaitingForPlayers() )
 	{		
 		// send stats to player
 		SendStatsToPlayer( pPlayer, true );
 
 		// if player is alive before respawn, add time from this life to class stat
 		int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
-		TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-		if ( pClass )
-			pClass->iTotalTime += (int) ( gpGlobals->curtime - pPlayer->GetSpawnTime() );
+		if ( m_reportedStats.m_pCurrentGame != NULL )
+		{
+			m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iTotalTime += (int) ( gpGlobals->curtime - pPlayer->GetSpawnTime() );
+		}
 	}
 
 	AccumulateAndResetPerLifeStats( pPlayer );
@@ -845,10 +795,9 @@ void CTFGameStats::Event_AssistKill( CTFPlayer *pAttacker, CBaseEntity *pVictim 
 	IncrementStat( pAttacker, TFSTAT_KILLASSISTS, 1 );
 	// increment reported class stats
 	int iClass = pAttacker->GetPlayerClass()->GetClassIndex();
-	TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-	if ( pClass )
+	if ( m_reportedStats.m_pCurrentGame != NULL )
 	{
-		pClass->iAssists++;
+		m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iAssists++;
 
 		TF_Gamestats_RoundStats_t* round = GetRoundStatsForTeam( pAttacker->GetTeamNumber() );
 		if ( round )
@@ -1059,9 +1008,9 @@ void CTFGameStats::Event_PlayerFiredWeapon( CTFPlayer *pPlayer, bool bCritical )
 			// record shots fired in reported per-weapon stats
 			int iWeaponID = pTFWeapon->GetWeaponID();
 
-			TF_Gamestats_WeaponStats_t *pWeaponStats = WeaponGameStat( m_reportedStats, iWeaponID );
-			if ( pWeaponStats )
+			if ( m_reportedStats.m_pCurrentGame != NULL )
 			{
+				TF_Gamestats_WeaponStats_t *pWeaponStats = &m_reportedStats.m_pCurrentGame->m_aWeaponStats[iWeaponID];
 				pWeaponStats->iShotsFired++;
 				if ( bCritical )
 				{
@@ -1231,8 +1180,9 @@ void CTFGameStats::Event_PlayerDamage( CBasePlayer *pBasePlayer, const CTakeDama
 	if ( ( TFGameRules()->State_Get() == GR_STATE_RND_RUNNING ) && ( damage.iWeapon != TF_WEAPON_NONE  ) )
 	{
 		// record hits & damage in reported per-weapon stats
-		if ( TF_Gamestats_WeaponStats_t *pWeaponStats = WeaponGameStat( m_reportedStats, damage.iWeapon ) )
+		if ( m_reportedStats.m_pCurrentGame != NULL )
 		{
+			TF_Gamestats_WeaponStats_t *pWeaponStats = &m_reportedStats.m_pCurrentGame->m_aWeaponStats[damage.iWeapon];
 			pWeaponStats->iHits++;
 			pWeaponStats->iTotalDamage += iDamageTaken;
 
@@ -1287,9 +1237,10 @@ void CTFGameStats::Event_PlayerDamage( CBasePlayer *pBasePlayer, const CTakeDama
 	damage.iKill = ( pTarget->GetHealth() <= 0 );
 
 	// add it to the list of damages
-	if ( TF_Gamestats_LevelStats_t *pGame = CurrentGameStats( m_reportedStats ) )
+	if ( m_reportedStats.m_pCurrentGame != NULL )
 	{
-		pGame->m_bIsRealServer = true;
+		//m_reportedStats.m_pCurrentGame->m_aPlayerDamage.AddToTail( damage );
+		m_reportedStats.m_pCurrentGame->m_bIsRealServer = true;
 	}	
 }
 
@@ -1361,10 +1312,9 @@ void CTFGameStats::Event_PlayerKilledOther( CBasePlayer *pAttacker, CBaseEntity 
 	TrackKillStats( pAttacker, pPlayerVictim );
 
 	int iClass = pPlayerAttacker->GetPlayerClass()->GetClassIndex();
-	TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-	if ( pClass )
+	if ( m_reportedStats.m_pCurrentGame != NULL )
 	{
-		pClass->iKills++;
+		m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iKills++;
 
 		TF_Gamestats_RoundStats_t* round = GetRoundStatsForTeam( pAttacker->GetTeamNumber() );
 		if ( round )
@@ -1429,7 +1379,7 @@ void CTFGameStats::Event_RoundStart()
 //-----------------------------------------------------------------------------
 void CTFGameStats::Event_RoundEnd( int iWinningTeam, bool bFullRound, float flRoundTime, bool bWasSuddenDeathWin )
 {
-	TF_Gamestats_LevelStats_t *map = CurrentGameStats( m_reportedStats );
+	TF_Gamestats_LevelStats_t *map = m_reportedStats.m_pCurrentGame;
 	Assert( map );
 	if ( !map )
 		return;
@@ -1519,9 +1469,10 @@ void CTFGameStats::Event_PlayerCapturedPoint( CTFPlayer *pPlayer )
 	IncrementStat( pPlayer, TFSTAT_CAPTURES, 1 );
 	// increment reported stats
 	int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
-	TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-	if ( pClass )
-		pClass->iCaptures++;
+	if ( m_reportedStats.m_pCurrentGame != NULL )
+	{
+		m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iCaptures++;
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -1653,7 +1604,7 @@ void CTFGameStats::Event_PlayerKilled( CBasePlayer *pPlayer, const CTakeDamageIn
 	// death.iDistance = static_cast<unsigned short>( ( killerOrg - org ).Length() );
 
 	// add it to the list of deaths
-	TF_Gamestats_LevelStats_t *map = CurrentGameStats( m_reportedStats );
+	TF_Gamestats_LevelStats_t *map = m_reportedStats.m_pCurrentGame;
 	if ( map )
 	{
 		//const int MAX_REPORTED_DEATH_COORDS = 2000;	// limit list of death coords reported so it doesn't grow unbounded.
@@ -1664,11 +1615,10 @@ void CTFGameStats::Event_PlayerKilled( CBasePlayer *pPlayer, const CTakeDamageIn
 
 		int iClass = ToTFPlayer( pPlayer )->GetPlayerClass()->GetClassIndex();
 
-		TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-		if ( pClass )
+		if ( m_reportedStats.m_pCurrentGame != NULL )
 		{
-			pClass->iDeaths++;
-			pClass->iTotalTime += (int) ( gpGlobals->curtime - pTFPlayer->GetSpawnTime() );
+			m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iDeaths++;
+			m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iTotalTime += (int) ( gpGlobals->curtime - pTFPlayer->GetSpawnTime() );
 
 			TF_Gamestats_RoundStats_t* round = GetRoundStatsForTeam( pPlayer->GetTeamNumber() );
 			if ( round )
@@ -1779,7 +1729,7 @@ void CTFGameStats::AccumulateGameData()
 	// find or add a bucket for this level
 	TF_Gamestats_LevelStats_t *map = m_reportedStats.FindOrAddMapStats( STRING( gpGlobals->mapname ) );
 	// get current game data
-	TF_Gamestats_LevelStats_t *game = CurrentGameStats( m_reportedStats );
+	TF_Gamestats_LevelStats_t *game = m_reportedStats.m_pCurrentGame;
 	if ( !map || !game )
 		return;
 
@@ -1809,9 +1759,9 @@ void CTFGameStats::AccumulateVoteData( void )
 	int iIndex = m_MapsPlaytime.Find( CUtlConstString( STRING( gpGlobals->mapname ) ) );
 	if ( iIndex != m_MapsPlaytime.InvalidIndex() )
 	{
-		TF_Gamestats_LevelStats_t *CurrentGame = CurrentGameStats( m_reportedStats );
-		if ( CurrentGame )
-			m_MapsPlaytime[iIndex] += CurrentGame->m_Header.m_iTotalTime;
+		TF_Gamestats_LevelStats_t *CurrentGame = m_reportedStats.m_pCurrentGame;
+		//Msg( "%s -- old: %i  ", STRING( gpGlobals->mapname ), m_MapsPlaytime[iIndex] );
+		m_MapsPlaytime[iIndex] += CurrentGame->m_Header.m_iTotalTime;
 		//Msg( "new: %i\n", STRING( gpGlobals->mapname ), m_MapsPlaytime[iIndex] );
 	}
 }
@@ -1901,7 +1851,7 @@ bool CTFGameStats::GetVoteData( const char *szIssueName, int nNumOptions, CUtlVe
 //-----------------------------------------------------------------------------
 void CTFGameStats::ClearCurrentGameData()
 {
-	if ( IsUsableStatsPtr( m_reportedStats.m_pCurrentGame ) )
+	if ( m_reportedStats.m_pCurrentGame )
 	{
 		delete m_reportedStats.m_pCurrentGame;
 	}

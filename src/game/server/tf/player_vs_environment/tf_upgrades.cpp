@@ -118,7 +118,7 @@ void CUpgrades::UpgradeTouch( CBaseEntity *pOther )
 	{
 		if ( PassesTriggerFilters(pOther) )
 		{
-			if ( pOther->IsPlayer() && TFGameRules() && TFGameRules()->GameModeUsesUpgrades() )
+			if ( pOther->IsPlayer() )
 			{
 				CTFPlayer *pTFPlayer = ToTFPlayer( pOther );
 				pTFPlayer->m_Shared.SetInUpgradeZone( true );
