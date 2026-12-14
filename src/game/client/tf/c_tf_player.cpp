@@ -7492,6 +7492,8 @@ void C_TFPlayer::UpdateChemDrips( void )
 // concept. Lizard Of Oz (76561198022111274) and Wendy (76561198425205873)
 // led the project. Chickenman, now Matty Bennett (76561198039877070), and
 // Wendy modelled the guns; that sparkle is on the weapons, not the class.
+// Guard Dog: donkeymd (76561198001006248) and Maxxy (76561198033547232).
+// The dog model has no head attachment, so the sparkle follows the eyes.
 //-----------------------------------------------------------------------------
 void C_TFPlayer::UpdateAuthorSparkle( void )
 {
@@ -7502,6 +7504,8 @@ void C_TFPlayer::UpdateAuthorSparkle( void )
 			iClass = TF_CLASS_MERCENARY;
 		else if ( IsPlayerClass( TF_CLASS_MOBSTER ) )
 			iClass = TF_CLASS_MOBSTER;
+		else if ( IsPlayerClass( TF_CLASS_GUARDDOG ) )
+			iClass = TF_CLASS_GUARDDOG;
 	}
 
 	if ( !iClass )
@@ -7521,7 +7525,8 @@ void C_TFPlayer::UpdateAuthorSparkle( void )
 	if ( m_pMercAuthorSparkle && m_nAuthorSparkleClass == iClass )
 		return;
 
-	if ( LookupAttachment( "head" ) <= 0 )
+	const char *pszAttach = ( iClass == TF_CLASS_GUARDDOG ) ? "eyes" : "head";
+	if ( LookupAttachment( pszAttach ) <= 0 )
 		return;
 
 	CSteamID id;
@@ -7545,6 +7550,10 @@ void C_TFPlayer::UpdateAuthorSparkle( void )
 		bAuthor = ( nAccount == 90240106u || nAccount == 333558812u || nAccount == 1033386747u
 			|| nAccount == 61845546u || nAccount == 464940145u );
 	}
+	else if ( iClass == TF_CLASS_GUARDDOG )
+	{
+		bAuthor = ( nAccount == 40740520u || nAccount == 73281504u );
+	}
 
 	if ( !bAuthor )
 	{
@@ -7558,8 +7567,13 @@ void C_TFPlayer::UpdateAuthorSparkle( void )
 		return;
 	}
 
+	if ( m_pMercAuthorSparkle && m_nAuthorSparkleClass != iClass )
+	{
+		ParticleProp()->StopEmissionAndDestroyImmediately( m_pMercAuthorSparkle );
+		m_pMercAuthorSparkle = NULL;
+	}
 	if ( !m_pMercAuthorSparkle )
-		m_pMercAuthorSparkle = ParticleProp()->Create( "community_sparkle", PATTACH_POINT_FOLLOW, "head" );
+		m_pMercAuthorSparkle = ParticleProp()->Create( "community_sparkle", PATTACH_POINT_FOLLOW, pszAttach );
 	m_nAuthorSparkleClass = iClass;
 }
 
