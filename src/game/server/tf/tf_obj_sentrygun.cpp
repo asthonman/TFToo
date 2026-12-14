@@ -1154,6 +1154,9 @@ void CObjectSentrygun::FoundTarget( CBaseEntity *pTarget, const Vector &vecSound
 {
 	m_hEnemy = pTarget;
 
+	if ( !pTarget )
+		return;
+
 	if ( ( m_iAmmoShells > 0 ) || ( m_iAmmoRockets > 0 && m_iUpgradeLevel == 3 ) )
 	{
 		// Play one sound to everyone but the target.
@@ -1164,7 +1167,7 @@ void CObjectSentrygun::FoundTarget( CBaseEntity *pTarget, const Vector &vecSound
 			CTFPlayer *pPlayer = ToTFPlayer( pTarget );
 
 			// Play a specific sound just to the target and remove it from the general recipient list.
-			if ( !bNoSound )
+			if ( pPlayer && !bNoSound )
 			{
 				CSingleUserRecipientFilter singleFilter( pPlayer );
 				EmitSentrySound( singleFilter, entindex(), "Building_Sentrygun.AlertTarget" );
@@ -1172,7 +1175,7 @@ void CObjectSentrygun::FoundTarget( CBaseEntity *pTarget, const Vector &vecSound
 
 				// if the target is a bot, alert it
 				CTFBot *bot = ToTFBot( pPlayer );
-				if ( bot )
+				if ( bot && bot->GetVisionInterface() )
 				{
 					bot->GetVisionInterface()->AddKnownEntity( this );
 					bot->RememberEnemySentry( this, bot->GetAbsOrigin() );

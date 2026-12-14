@@ -683,7 +683,6 @@ static bool MercGiveConverted( CTFPlayer *pPlayer, const MercDropConvert_t &conv
 	}
 	else
 	{
-		CBaseCombatWeapon *pActive = pPlayer->GetActiveWeapon();
 		int iAmmo = MercAmmoForClass( conv.pszClass );
 		int nBefore = ( iAmmo >= 0 ) ? pPlayer->GetAmmoCount( iAmmo ) : 0;
 		CBaseEntity *pGiven = pPlayer->GiveNamedItem( conv.pszClass, 0, NULL, true );
@@ -729,14 +728,10 @@ static bool MercGiveConverted( CTFPlayer *pPlayer, const MercDropConvert_t &conv
 			}
 		}
 
-		if ( bMelee && pWeapon )
-		{
+		// A gun he did not already have comes out. A repeat pickup never
+		// reaches here; that path only refills ammo.
+		if ( pWeapon )
 			pPlayer->Weapon_Switch( pWeapon );
-		}
-		else if ( pActive && pActive != pPlayer->GetActiveWeapon() && !pActive->IsMarkedForDeletion() )
-		{
-			pPlayer->Weapon_Switch( pActive );
-		}
 	}
 
 	pPlayer->EmitSound( "BaseCombatCharacter.AmmoPickup" );
