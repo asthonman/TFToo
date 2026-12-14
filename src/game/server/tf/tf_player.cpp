@@ -5041,9 +5041,21 @@ void CTFPlayer::Spawn()
 	if ( IsPlayerClass( TF_CLASS_MOBSTER ) )
 		SetContextThink( &CTFPlayer::MobsterLeaveSpawnVoice, gpGlobals->curtime + random->RandomFloat( 1.f, 2.f ), "MobsterLeaveSpawnVoice" );
 
-	// A life starts outside the booth. UpgradeTouch sets the flag again if the
-	// player is actually standing in func_upgradestation.
-	m_Shared.SetInUpgradeZone( false );
+	// BaseClass::Spawn already teleported us, so UpgradeTouch has already run.
+	// Keep the booth flag only while a func_upgradestation is still touching
+	// this player. A stale true was opening the upgrade screen on spawn,
+	// including on maps that have no booth.
+	bool bInStation = false;
+	for ( CBaseEntity *pStation = NULL; ( pStation = gEntList.FindEntityByClassname( pStation, "func_upgradestation" ) ) != NULL; )
+	{
+		CBaseTrigger *pTrigger = dynamic_cast< CBaseTrigger * >( pStation );
+		if ( pTrigger && pTrigger->IsTouching( this ) )
+		{
+			bInStation = true;
+			break;
+		}
+	}
+	m_Shared.SetInUpgradeZone( bInStation );
 }
 
 //-----------------------------------------------------------------------------
