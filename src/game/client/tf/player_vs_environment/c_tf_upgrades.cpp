@@ -346,6 +346,7 @@ CHudUpgradePanel::CHudUpgradePanel( const char *pElementName ) : CHudElement( pE
 	m_bNavButtonPressed = true;
 	m_bUsingController = false;
 	m_bInspectMode = false;
+	m_bWasInZone = false;
 	m_hPlayer = NULL;
 
 	ListenForGameEvent( "player_currency_changed" );

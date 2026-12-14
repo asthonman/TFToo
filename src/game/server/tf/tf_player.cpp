@@ -5040,6 +5040,10 @@ void CTFPlayer::Spawn()
 	SetContextThink( &CTFPlayer::PostSpawnThink, gpGlobals->curtime + 0.1f, "PostSpawnThink" );
 	if ( IsPlayerClass( TF_CLASS_MOBSTER ) )
 		SetContextThink( &CTFPlayer::MobsterLeaveSpawnVoice, gpGlobals->curtime + random->RandomFloat( 1.f, 2.f ), "MobsterLeaveSpawnVoice" );
+
+	// A life starts outside the booth. UpgradeTouch sets the flag again if the
+	// player is actually standing in func_upgradestation.
+	m_Shared.SetInUpgradeZone( false );
 }
 
 //-----------------------------------------------------------------------------

@@ -41,6 +41,17 @@ static ConVar tf_stats_nogameplaycheck( "tf_stats_nogameplaycheck", "0", FCVAR_N
 //static ConVar tf_stats_track( "tf_stats_track", "1", FCVAR_NONE, "Turn on//off tf stats tracking." );
 //static ConVar tf_stats_verbose( "tf_stats_verbose", "0", FCVAR_NONE, "Turn on//off verbose logging of stats." );
 
+// The block ClearCurrentGameData() allocated. Class selection writes through
+// m_pCurrentGame. If that member is overwritten, put this pointer back instead
+// of following the garbage or throwing the life score away.
+static TF_Gamestats_LevelStats_t *s_pLiveCurrentGame = NULL;
+
+static void RepairCurrentGamePointer()
+{
+	if ( CTF_GameStats.m_reportedStats.m_pCurrentGame != s_pLiveCurrentGame )
+		CTF_GameStats.m_reportedStats.m_pCurrentGame = s_pLiveCurrentGame;
+}
+
 CTFGameStats CTF_GameStats;
 
 const char *g_aClassNames[] =
@@ -98,6 +109,12 @@ void CTFGameStats::Clear( void )
 	m_iEvents = 0;
 	m_iKillCount = 0;
 	m_iPlayerUpdates = 0;
+	// Clear() drops the pointer without freeing it. Free the block we allocated.
+	if ( s_pLiveCurrentGame )
+	{
+		delete s_pLiveCurrentGame;
+		s_pLiveCurrentGame = NULL;
+	}
 	m_reportedStats.Clear();
 	Q_memset( m_aPlayerStats, 0, sizeof( m_aPlayerStats ) );
 	m_rdStats.Clear();
@@ -563,7 +580,9 @@ void CTFGameStats::AccumulateAndResetPerLifeStats( CTFPlayer *pPlayer )
 
 	// add score from previous life and reset current life stats
 	int iScore = TFGameRules()->CalcPlayerScore( &stats.statsCurrentLife, pPlayer );
-	if ( m_reportedStats.m_pCurrentGame != NULL )
+	RepairCurrentGamePointer();
+	// TF_CLASS_RANDOM sits past the array. A bad index walks off the block.
+	if ( m_reportedStats.m_pCurrentGame != NULL && iClass >= 0 && iClass < TF_CLASS_COUNT_ALL )
 	{
 		m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iScore += iScore;
 	}
@@ -674,7 +693,8 @@ void CTFGameStats::Event_PlayerForceRespawn( CTFPlayer *pPlayer )
 
 		// if player is alive before respawn, add time from this life to class stat
 		int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
-		if ( m_reportedStats.m_pCurrentGame != NULL )
+		RepairCurrentGamePointer();
+		if ( m_reportedStats.m_pCurrentGame != NULL && iClass >= 0 && iClass < TF_CLASS_COUNT_ALL )
 		{
 			m_reportedStats.m_pCurrentGame->m_aClassStats[iClass].iTotalTime += (int) ( gpGlobals->curtime - pPlayer->GetSpawnTime() );
 		}
@@ -1851,11 +1871,13 @@ bool CTFGameStats::GetVoteData( const char *szIssueName, int nNumOptions, CUtlVe
 //-----------------------------------------------------------------------------
 void CTFGameStats::ClearCurrentGameData()
 {
-	if ( m_reportedStats.m_pCurrentGame )
+	if ( s_pLiveCurrentGame )
 	{
-		delete m_reportedStats.m_pCurrentGame;
+		delete s_pLiveCurrentGame;
+		s_pLiveCurrentGame = NULL;
 	}
 	m_reportedStats.m_pCurrentGame = new TF_Gamestats_LevelStats_t;
+	s_pLiveCurrentGame = m_reportedStats.m_pCurrentGame;
 }
 
 //-----------------------------------------------------------------------------
