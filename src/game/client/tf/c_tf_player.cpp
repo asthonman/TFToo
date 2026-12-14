@@ -4034,7 +4034,8 @@ C_TFPlayer::C_TFPlayer() :
 	m_pSaveMeEffect = NULL;
 	m_pTauntWithMeEffect = NULL;
 	m_pMercAuthorSparkle = NULL;
-	m_bMercAuthorSparkleNo = false;
+	m_nAuthorSparkleNo = 0;
+	m_nAuthorSparkleClass = 0;
 	m_hOldObserverTarget = NULL;
 	m_iOldObserverMode = OBS_MODE_NONE;
 	m_pStunnedEffect = NULL;
@@ -7486,21 +7487,38 @@ void C_TFPlayer::UpdateChemDrips( void )
 // and Hex: HexSFM (76561198047437575) plus the later hXX account
 // (76561198085098321) used for the same animator's taunts.
 // Stachekip (76561198006395451) voiced him.
+// SFM workshop 3473578015, The Mobster. Lerd (76561198050505834) built the
+// model. Coolchou Zhao animated him. Rami (76561198993652475) did the
+// concept. Lizard Of Oz (76561198022111274) and Wendy (76561198425205873)
+// led the project. Chickenman, now Matty Bennett (76561198039877070), and
+// Wendy modelled the guns; that sparkle is on the weapons, not the class.
 //-----------------------------------------------------------------------------
-void C_TFPlayer::UpdateMercenaryAuthorSparkle( void )
+void C_TFPlayer::UpdateAuthorSparkle( void )
 {
-	const bool bShow = IsAlive() && !IsDormant() && IsPlayerClass( TF_CLASS_MERCENARY );
-	if ( !bShow )
+	int iClass = 0;
+	if ( IsAlive() && !IsDormant() )
+	{
+		if ( IsPlayerClass( TF_CLASS_MERCENARY ) )
+			iClass = TF_CLASS_MERCENARY;
+		else if ( IsPlayerClass( TF_CLASS_MOBSTER ) )
+			iClass = TF_CLASS_MOBSTER;
+	}
+
+	if ( !iClass )
 	{
 		if ( m_pMercAuthorSparkle )
 		{
 			ParticleProp()->StopEmissionAndDestroyImmediately( m_pMercAuthorSparkle );
 			m_pMercAuthorSparkle = NULL;
 		}
+		m_nAuthorSparkleClass = 0;
 		return;
 	}
 
-	if ( m_pMercAuthorSparkle || m_bMercAuthorSparkleNo )
+	if ( m_nAuthorSparkleNo == iClass )
+		return;
+
+	if ( m_pMercAuthorSparkle && m_nAuthorSparkleClass == iClass )
 		return;
 
 	if ( LookupAttachment( "head" ) <= 0 )
@@ -7511,19 +7529,38 @@ void C_TFPlayer::UpdateMercenaryAuthorSparkle( void )
 	{
 		player_info_t pi;
 		if ( engine->GetPlayerInfo( entindex(), &pi ) && !pi.friendsID )
-			m_bMercAuthorSparkleNo = true;
+			m_nAuthorSparkleNo = iClass;
 		return;
 	}
 
 	const uint32 nAccount = id.GetAccountID();
-	const bool bAuthor = ( nAccount == 73281504u || nAccount == 27876160u || nAccount == 333558812u || nAccount == 87171847u || nAccount == 124832593u || nAccount == 46129723u );
+	bool bAuthor = false;
+	if ( iClass == TF_CLASS_MERCENARY )
+	{
+		bAuthor = ( nAccount == 73281504u || nAccount == 27876160u || nAccount == 333558812u
+			|| nAccount == 87171847u || nAccount == 124832593u || nAccount == 46129723u );
+	}
+	else if ( iClass == TF_CLASS_MOBSTER )
+	{
+		bAuthor = ( nAccount == 90240106u || nAccount == 333558812u || nAccount == 1033386747u
+			|| nAccount == 61845546u || nAccount == 464940145u );
+	}
+
 	if ( !bAuthor )
 	{
-		m_bMercAuthorSparkleNo = true;
+		if ( m_pMercAuthorSparkle )
+		{
+			ParticleProp()->StopEmissionAndDestroyImmediately( m_pMercAuthorSparkle );
+			m_pMercAuthorSparkle = NULL;
+		}
+		m_nAuthorSparkleClass = 0;
+		m_nAuthorSparkleNo = iClass;
 		return;
 	}
 
-	m_pMercAuthorSparkle = ParticleProp()->Create( "community_sparkle", PATTACH_POINT_FOLLOW, "head" );
+	if ( !m_pMercAuthorSparkle )
+		m_pMercAuthorSparkle = ParticleProp()->Create( "community_sparkle", PATTACH_POINT_FOLLOW, "head" );
+	m_nAuthorSparkleClass = iClass;
 }
 
 void C_TFPlayer::ClientThink()
@@ -7531,7 +7568,7 @@ void C_TFPlayer::ClientThink()
 	// Pass on through to the base class.
 	BaseClass::ClientThink();
 
-	UpdateMercenaryAuthorSparkle();
+	UpdateAuthorSparkle();
 
 	if ( IsPlayerClass( TF_CLASS_WITCH ) && m_Shared.IsWitchHoldingCast() )
 		DrawWitchSpellPreview( this );

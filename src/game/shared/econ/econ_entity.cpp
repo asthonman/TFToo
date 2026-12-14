@@ -525,7 +525,7 @@ const char* g_modelWhiteList[] =
 
 #if defined( CLIENT_DLL )
 #if defined( TF_CLIENT_DLL )
-static bool IsBouncingBettyItem( const CEconItemView *pItem );
+static bool IsAuthorSparkleItem( const CEconItemView *pItem );
 #endif
 //-----------------------------------------------------------------------------
 // Purpose: TF prevents drawing of any entity attached to players that aren't items in the inventory of the player.
@@ -1090,7 +1090,7 @@ void CEconEntity::OnDataChanged( DataUpdateType_t updateType )
 
 #if defined( TF_CLIENT_DLL )
 	// The author sparkle is client-side and the SteamID or viewmodel may show up a frame late.
-	if ( GetAttributeContainer() && IsBouncingBettyItem( GetAttributeContainer()->GetItem() ) )
+	if ( GetAttributeContainer() && IsAuthorSparkleItem( GetAttributeContainer()->GetItem() ) )
 	{
 		SetNextClientThink( gpGlobals->curtime + 0.05f );
 	}
@@ -1241,23 +1241,29 @@ void CEconEntity::UpdateAttachmentModels( void )
 // account 53935506) and Countess Kibbleknight (76561198031608022, account 71342294).
 // Workshop item 384927774, The Gilded Glory. Models and textures: OverPovered
 // (76561198027900325, account 67634597).
-static bool IsBouncingBettyItem( const CEconItemView *pItem )
+// Mobster stock guns, SFM workshop 3473578015. Chickenman, now Matty Bennett
+// (76561198039877070, account 79611342), modelled and textured them. Wendy
+// (76561198425205873, account 464940145) modelled them too. The credits do not
+// split the Tommy Gun, Money Bag, and Lead Pipe between those two.
+static bool IsAuthorSparkleItem( const CEconItemView *pItem )
 {
 	if ( !pItem )
 		return false;
 
 	const item_definition_index_t idx = pItem->GetItemDefIndex();
-	return idx == ItemDefIndexFromAltId( "b104" ) || idx == ItemDefIndexFromAltId( "b146" );
+	return idx == ItemDefIndexFromAltId( "b104" ) || idx == ItemDefIndexFromAltId( "b146" )
+		|| idx == ItemDefIndexFromAltId( "b3" ) || idx == ItemDefIndexFromAltId( "b4" )
+		|| idx == ItemDefIndexFromAltId( "b5" );
 }
 
 // 1 = an author of this gun, 0 = someone else, -1 = owner SteamID isn't in yet.
-static int BouncingBettyAuthorState( const CEconEntity *pEnt )
+static int AuthorSparkleState( const CEconEntity *pEnt )
 {
 	if ( !pEnt || !pEnt->GetAttributeContainer() )
 		return 0;
 
 	const CEconItemView *pItem = pEnt->GetAttributeContainer()->GetItem();
-	if ( !IsBouncingBettyItem( pItem ) )
+	if ( !IsAuthorSparkleItem( pItem ) )
 		return 0;
 
 	C_TFPlayer *pPlayer = ToTFPlayer( pEnt->GetOwnerEntity() );
@@ -1274,13 +1280,15 @@ static int BouncingBettyAuthorState( const CEconEntity *pEnt )
 		return ( nAccount == 53935506u || nAccount == 71342294u ) ? 1 : 0;
 	if ( idx == ItemDefIndexFromAltId( "b146" ) )
 		return ( nAccount == 67634597u ) ? 1 : 0;
+	if ( idx == ItemDefIndexFromAltId( "b3" ) || idx == ItemDefIndexFromAltId( "b4" ) || idx == ItemDefIndexFromAltId( "b5" ) )
+		return ( nAccount == 79611342u || nAccount == 464940145u ) ? 1 : 0;
 
 	return 0;
 }
 
-static bool BouncingBettySelfMade( const CEconEntity *pEnt )
+static bool AuthorSparkleSelfMade( const CEconEntity *pEnt )
 {
-	return BouncingBettyAuthorState( pEnt ) == 1;
+	return AuthorSparkleState( pEnt ) == 1;
 }
 
 static bool EntityHasCommunitySparkle( C_BaseEntity *pEnt )
@@ -1315,7 +1323,7 @@ void CEconEntity::ClientThink( void )
 {
 	BaseClass::ClientThink();
 
-	const int nAuthor = BouncingBettyAuthorState( this );
+	const int nAuthor = AuthorSparkleState( this );
 	if ( nAuthor == 0 )
 		return;
 
@@ -1361,7 +1369,7 @@ void CEconEntity::ClientThink( void )
 bool CEconEntity::HasCustomParticleSystems( void ) const
 {
 #if defined( TF_CLIENT_DLL )
-	if ( BouncingBettySelfMade( this ) )
+	if ( AuthorSparkleSelfMade( this ) )
 		return true;
 #endif
 	return m_bHasParticleSystems;
@@ -1592,7 +1600,7 @@ void CEconEntity::GetEconParticleSystems( CUtlVector<const attachedparticlesyste
 
 #if defined( TF_CLIENT_DLL )
 		// Same sparkle a Self-Made quality uses, for the authors of these guns.
-		if ( BouncingBettySelfMade( this ) && iQualityParticleType <= 0 )
+		if ( AuthorSparkleSelfMade( this ) && iQualityParticleType <= 0 )
 		{
 			static CSchemaParticleHandle s_SelfMadeSparkle( "community_sparkle" );
 			if ( s_SelfMadeSparkle )

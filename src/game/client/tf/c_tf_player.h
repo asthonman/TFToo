@@ -116,7 +116,7 @@ public:
 
 	virtual void PreThink( void );
 	virtual void ClientThink();
-	void	UpdateMercenaryAuthorSparkle();
+	void	UpdateAuthorSparkle();
 	void	UpdateJetBootParticles();
 	void	UpdateGlueParticles();
 	void	UpdateRepulseParticles();
@@ -634,7 +634,8 @@ private:
 	CNewParticleEffect	*m_pSaveMeEffect;
 	CNewParticleEffect	*m_pTauntWithMeEffect;
 	CNewParticleEffect	*m_pMercAuthorSparkle;
-	bool				m_bMercAuthorSparkleNo;
+	int					m_nAuthorSparkleNo;
+	int					m_nAuthorSparkleClass;
 
 	bool m_bUpdateObjectHudState;
 	bool	m_bBodygroupsDirty;
