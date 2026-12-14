@@ -606,17 +606,23 @@ void CTFGameStats::AccumulateAndResetPerLifeStats( CTFPlayer *pPlayer )
 	if ( !IsIndexIntoPlayerArrayValid( iPlayerIndex ) )
 		return;
 
-	int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
-
 	PlayerStats_t &stats = m_aPlayerStats[iPlayerIndex];
 
-	// add score from previous life and reset current life stats
-	int iScore = TFGameRules() ? TFGameRules()->CalcPlayerScore( &stats.statsCurrentLife, pPlayer ) : 0;
-	TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
-	if ( pClass )
-		pClass->iScore += iScore;
-	stats.statsCurrentRound.m_iStat[TFSTAT_POINTSSCORED] += iScore;
-	stats.statsAccumulated.m_iStat[TFSTAT_POINTSSCORED] += iScore;
+	// ForceRespawn reports this before it stamps a spawn time. The first class
+	// pick has no previous life, and the class is still undefined.
+	const int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
+	const bool bHadLife = pPlayer->GetSpawnTime() > 0.0f
+		&& iClass >= TF_FIRST_NORMAL_CLASS && iClass < TF_CLASS_COUNT_ALL;
+
+	if ( bHadLife )
+	{
+		int iScore = TFGameRules() ? TFGameRules()->CalcPlayerScore( &stats.statsCurrentLife, pPlayer ) : 0;
+		TF_Gamestats_ClassStats_t *pClass = ClassGameStat( m_reportedStats, iClass );
+		if ( pClass )
+			pClass->iScore += iScore;
+		stats.statsCurrentRound.m_iStat[TFSTAT_POINTSSCORED] += iScore;
+		stats.statsAccumulated.m_iStat[TFSTAT_POINTSSCORED] += iScore;
+	}
 	stats.statsCurrentLife.Reset();	
 }
 
@@ -712,7 +718,7 @@ void CTFGameStats::Event_PlayerSpawned( CTFPlayer *pPlayer )
 //-----------------------------------------------------------------------------	
 void CTFGameStats::Event_PlayerForceRespawn( CTFPlayer *pPlayer )
 {
-	if ( pPlayer->IsAlive() && !TFGameRules()->PrevRoundWasWaitingForPlayers() )
+	if ( pPlayer->IsAlive() && pPlayer->GetSpawnTime() > 0.0f && !TFGameRules()->PrevRoundWasWaitingForPlayers() )
 	{		
 		// send stats to player
 		SendStatsToPlayer( pPlayer, true );
