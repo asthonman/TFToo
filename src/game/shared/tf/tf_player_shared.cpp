@@ -339,9 +339,9 @@ EXTERN_RECV_TABLE(DT_TFPlayerConditionListExclusive);
 BEGIN_RECV_TABLE_NOBASE( CTFPlayerShared, DT_TFPlayerSharedLocal )
 	RecvPropInt( RECVINFO( m_nDesiredDisguiseTeam ) ),
 	RecvPropInt( RECVINFO( m_nDesiredDisguiseClass ) ),
+	RecvPropBool( RECVINFO( m_bLastDisguisedAsOwnTeam ) ),
 	RecvPropTime( RECVINFO( m_flStealthNoAttackExpire ) ),
 	RecvPropTime( RECVINFO( m_flStealthNextChangeTime ) ),
-	RecvPropBool( RECVINFO( m_bLastDisguisedAsOwnTeam ) ),
 	RecvPropFloat( RECVINFO( m_flRageMeter ) ),
 	RecvPropBool( RECVINFO( m_bRageDraining ) ),
 	RecvPropTime( RECVINFO( m_flNextRageEarnTime ) ),

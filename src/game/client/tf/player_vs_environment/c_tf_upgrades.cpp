@@ -346,6 +346,7 @@ CHudUpgradePanel::CHudUpgradePanel( const char *pElementName ) : CHudElement( pE
 	m_bNavButtonPressed = true;
 	m_bUsingController = false;
 	m_bInspectMode = false;
+	m_bWasInZone = false;
 	m_hPlayer = NULL;
 
 	ListenForGameEvent( "player_currency_changed" );
@@ -474,6 +475,8 @@ bool CHudUpgradePanel::ShouldDraw( void )
 		}
 
 		bool bInZone = m_hPlayer->m_Shared.IsInUpgradeZone();
+		if ( bInZone && TFGameRules() && !TFGameRules()->GameModeUsesUpgrades() )
+			bInZone = false;
 
 		// check for other popups
 		if ( bInZone && !CHudElement::ShouldDraw() ) 
@@ -614,7 +617,7 @@ void CHudUpgradePanel::OnTick( void )
 
 		if ( m_hPlayer )
 		{
-			if ( !m_hPlayer->m_Shared.IsInUpgradeZone() && !m_bInspectMode )
+			if ( ( !m_hPlayer->m_Shared.IsInUpgradeZone() || ( TFGameRules() && !TFGameRules()->GameModeUsesUpgrades() ) ) && !m_bInspectMode )
 			{
 				OnCommand( "cancel" );
 			}
