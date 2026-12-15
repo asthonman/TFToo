@@ -1099,3 +1099,7 @@ void CTFMatchmakingDashboard::UpdateJoinPartyLobbyPanel()
 		g_pClientMode->GetViewportAnimationController()->RunAnimationCommand( m_pJoinPartyLobbyPanel, "ypos", -YRES(50), 0.0f, tf_dashboard_slide_time.GetFloat(), vgui::AnimationController::INTERPOLATOR_GAIN, 0.8f, true, false );
 	}
 }
+
+// Compiled here so the generated client vcxproj does not need a VPC regen.
+// See the note at the top of tf_hostserver_dialog.cpp.
+#include "tf_hostserver_dialog.cpp"

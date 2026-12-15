@@ -2,6 +2,11 @@
 //
 // Purpose: Listen-server dialog that does not rebuild or leak a map list.
 //
+// Not a standalone vpc $File. client_win64_tf.vcxproj is generated and
+// stores a CRC of client_tf.vpc; adding a $File makes that check fail
+// until VPC is regenerated. tf_matchmaking_dashboard.cpp includes this
+// file so it builds as part of a translation unit already in the project.
+//
 //=============================================================================//
 
 #include "cbase.h"
