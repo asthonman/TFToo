@@ -28,6 +28,7 @@
 #include "tf_matchmaking_dashboard_side_panel.h"
 #include "tf_matchmaking_dashboard_explanations.h"
 #include "tf_matchmaking_dashboard_mvm_criteria.h"
+#include "tf_hostserver_dialog.h"
 
 using namespace vgui;
 using namespace GCSDK;
@@ -613,8 +614,9 @@ void CTFMatchmakingDashboard::OnPlayCommunity()
 void CTFMatchmakingDashboard::OnCreateServer()
 {
 	ClearAllStacks();
-	// Just call the command directly
-	engine->ClientCmd_Unrestricted( "gamemenucommand OpenCreateMultiplayerGameDialog" );
+	// GameUI rebuilds this dialog on every open: one button and one leaked
+	// KeyValues per mounted map. That scan is the hitch. Open ours instead.
+	OpenTFHostServerDialog();
 }
 
 void CTFMatchmakingDashboard::OnPlayEvent()
