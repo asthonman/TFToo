@@ -148,6 +148,10 @@ bool CTFPlayerPanel::Update( void )
 				if ( iClass != TF_CLASS_UNDEFINED && !bAlive )
 				{
 					float flRespawnAt = g_TF_PR->GetNextRespawnTime( m_iPlayerIndex );
+					if ( flRespawnAt <= gpGlobals->curtime && TFGameRules() )
+					{
+						flRespawnAt = TFGameRules()->GetNextRespawnWave( g_TF_PR->GetTeam( m_iPlayerIndex ), NULL );
+					}
 					iRespawnWait = (flRespawnAt - gpGlobals->curtime);
 					if ( iRespawnWait <= 0 )
 						iRespawnWait = -1;

@@ -838,6 +838,26 @@ void CCharInfoLoadoutSubPanel::OpenSubPanel( charinfo_activepanels_t iPanel )
 	RequestInventoryRefresh();
 }
 
+static int PlayingClassForMenuPage( void )
+{
+	C_TFPlayer *pPlayer = C_TFPlayer::GetLocalTFPlayer();
+	if ( !pPlayer )
+		return TF_CLASS_UNDEFINED;
+
+	const int iDesired = pPlayer->m_Shared.GetDesiredPlayerClassIndex();
+	if ( iDesired > TF_CLASS_UNDEFINED && iDesired < TF_CLASS_COUNT_ALL )
+		return iDesired;
+
+	if ( pPlayer->GetPlayerClass() )
+	{
+		const int iClass = pPlayer->GetPlayerClass()->GetClassIndex();
+		if ( iClass > TF_CLASS_UNDEFINED && iClass < TF_CLASS_COUNT_ALL )
+			return iClass;
+	}
+
+	return TF_CLASS_UNDEFINED;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -897,6 +917,24 @@ void CCharInfoLoadoutSubPanel::UpdateModelPanels( bool bOpenClassLoadout )
 	else
 	{
 		m_iLabelSetToClass = iLabelClassToSet;
+
+		// Back on the class grid. Open the page that holds the class we are,
+		// not whichever page was left up from the last visit.
+		if ( m_iShowingPanel == CHAP_LOADOUT )
+		{
+			const int iPlaying = PlayingClassForMenuPage();
+			if ( iPlaying != TF_CLASS_UNDEFINED )
+			{
+				const int nPage = CTFClassMenu::PageForClass( iPlaying );
+				if ( nPage != m_nLoadoutClassPage )
+				{
+					m_nLoadoutClassPage = nPage;
+					ApplyLoadoutClassPage();
+					m_bSnapClassLayout = true;
+				}
+			}
+		}
+
 		m_bClassLayoutDirty = true;
 		InvalidateLayout();
 	}

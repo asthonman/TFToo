@@ -533,7 +533,10 @@ int GetClassIndexFromString( const char *pClassName, int nLastClassIndex/*=TF_LA
 // menu buttons are not in the same order as the defines.
 // Slots 1-9 are the nine class-menu button positions (keys 1-9 on page A).
 // Which class sits on a later page is g_ClassMenuPages above.
-// Key 0 is not a slot.
+// Key 0 is not a slot. TF_CLASS_RANDOM has to stay at index TF_CLASS_RANDOM.
+// The zeros in between are the classes added after Engineer (and Civilian /
+// COUNT_ALL). Leaving Random at the old index made "select 12" and the
+// random button disagree with the class the player actually is.
 int iRemapIndexToClass[TF_CLASS_MENU_BUTTONS] =
 {
 	0,
@@ -546,12 +549,16 @@ int iRemapIndexToClass[TF_CLASS_MENU_BUTTONS] =
 		TF_CLASS_MEDIC,
 		TF_CLASS_SNIPER,
 		TF_CLASS_SPY,
-		0,
-		0,
-		0,
-		0,
-		0,
-		0,
+		0,					// TF_CLASS_MADCAP
+		0,					// TF_CLASS_MOBSTER
+		0,					// TF_CLASS_RESUPPLY
+		0,					// TF_CLASS_BRICK
+		0,					// TF_CLASS_WITCH
+		0,					// TF_CLASS_GUARDDOG
+		0,					// TF_CLASS_CHEMIST
+		0,					// TF_CLASS_MERCENARY
+		0,					// TF_CLASS_CIVILIAN
+		0,					// TF_CLASS_COUNT_ALL
 		TF_CLASS_RANDOM
 };
 

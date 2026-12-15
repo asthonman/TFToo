@@ -57,6 +57,7 @@ private:
 	void AttachToTopMostPopup();
 
 	bool m_bAttachedToGameUI;
+	bool m_bUpdatingParent;
 
 	class CUtlSortVectorPanelZPos
 	{

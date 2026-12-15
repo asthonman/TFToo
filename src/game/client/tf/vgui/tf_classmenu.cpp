@@ -453,6 +453,8 @@ CTFClassMenu::CTFClassMenu( IViewPort *pViewPort )
 	m_iClassMenuKey = BUTTON_CODE_INVALID;
 	m_iCurrentClassIndex = TF_CLASS_HEAVYWEAPONS;
 	m_nClassPage = 0;
+	m_iQueuedClass = TF_CLASS_UNDEFINED;
+	m_iClassBeforeQueue = TF_CLASS_UNDEFINED;
 	m_flLastClassPageChange = -1.f;
 	Q_memset( m_nSlotClass, 0, sizeof( m_nSlotClass ) );
 
@@ -604,15 +606,38 @@ void CTFClassMenu::PerformLayout()
 //-----------------------------------------------------------------------------
 int CTFClassMenu::GetCurrentPlayerClass()
 {
-	int iClass = TF_CLASS_HEAVYWEAPONS;
 	C_TFPlayer *pLocalPlayer = C_TFPlayer::GetLocalTFPlayer();
+	const int iDesired = ( pLocalPlayer ) ? pLocalPlayer->m_Shared.GetDesiredPlayerClassIndex() : TF_CLASS_UNDEFINED;
 
-	if ( pLocalPlayer && pLocalPlayer->m_Shared.GetDesiredPlayerClassIndex() != TF_CLASS_UNDEFINED )
+	// joinclass has not come back yet. Stay on the page of the class we picked,
+	// not the page of the class we used to be.
+	if ( m_iQueuedClass > TF_CLASS_UNDEFINED )
 	{
-		iClass = pLocalPlayer->m_Shared.GetDesiredPlayerClassIndex();
+		if ( iDesired == m_iQueuedClass )
+		{
+			m_iQueuedClass = TF_CLASS_UNDEFINED;
+		}
+		else if ( iDesired == m_iClassBeforeQueue || iDesired <= TF_CLASS_UNDEFINED )
+		{
+			return m_iQueuedClass;
+		}
+		else
+		{
+			m_iQueuedClass = TF_CLASS_UNDEFINED;
+		}
 	}
 
-	return iClass;
+	if ( iDesired > TF_CLASS_UNDEFINED )
+		return iDesired;
+
+	if ( pLocalPlayer && pLocalPlayer->GetPlayerClass() )
+	{
+		const int iActual = pLocalPlayer->GetPlayerClass()->GetClassIndex();
+		if ( iActual > TF_CLASS_UNDEFINED && iActual < TF_CLASS_COUNT_ALL )
+			return iActual;
+	}
+
+	return TF_CLASS_HEAVYWEAPONS;
 }
 
 //-----------------------------------------------------------------------------
@@ -673,17 +698,22 @@ void CTFClassMenu::ShowPanel( bool bShow )
 		engine->CheckPoint( "ClassMenu" );
 
 		// Open on the page that actually contains this player's class.
-		m_nClassPage = PageForClass( GetCurrentPlayerClass() );
+		// Scheme reload can run ApplyClassPage before we're done, so paint again after it.
+		const int iClass = GetCurrentPlayerClass();
+		m_nClassPage = PageForClass( iClass );
 
 		// Force us to reload our scheme, in case Steam Controller stuff has changed.
 		InvalidateLayout( true, true );
+
+		m_nClassPage = PageForClass( iClass );
+		ApplyClassPage();
 
 		Activate();
 
 		m_iClassMenuKey = gameuifuncs->GetButtonCodeForBind( "changeclass" );
 		m_iScoreBoardKey = gameuifuncs->GetButtonCodeForBind( "showscores" );
 
-		SelectClass( GetCurrentPlayerClass() );
+		SelectClass( iClass );
 	}
 	else
 	{
@@ -1513,6 +1543,14 @@ void CTFClassMenu::Go()
 	// Check class limits
 	if ( TFGameRules() && !TFGameRules()->CanPlayerChooseClass( C_TFPlayer::GetLocalTFPlayer(), iClass ) )
 		return;
+
+	// Remember the page of the class we just chose. Desired-class networking
+	// still has the old class for a moment, and reopening the menu was snapping
+	// back to that page.
+	C_TFPlayer *pLocalPlayer = C_TFPlayer::GetLocalTFPlayer();
+	m_iClassBeforeQueue = pLocalPlayer ? pLocalPlayer->m_Shared.GetDesiredPlayerClassIndex() : TF_CLASS_UNDEFINED;
+	m_iQueuedClass = iClass;
+	m_nClassPage = PageForClass( iClass );
 
 #if defined( REPLAY_ENABLED )
 	// Display replay recording message if appropriate

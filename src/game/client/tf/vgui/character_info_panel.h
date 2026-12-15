@@ -126,6 +126,7 @@ private:
 	void NotifyListenersOfCloseEvent();
 
 	vgui::Panel					*m_pNotificationsPresentPanel;
+	vgui::Panel					*m_pSyncLoadoutButton;
 	CCharInfoLoadoutSubPanel	*m_pLoadoutPanel;
 	bool						m_bCheckForRoomOnExit;
 	bool						m_bPreventClosure;

@@ -48,6 +48,7 @@ private:
 	void UpdateControls();
 
 	CSteamID m_steamID;
+	bool m_bRequestedRichPresence;
 	CAvatarImagePanel* m_pAvatar;
 	vgui::Label* m_pStatusLabel;
 	CExButton* m_pInteractButton;

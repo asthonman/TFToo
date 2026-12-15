@@ -113,6 +113,7 @@ CCharacterInfoPanel::CCharacterInfoPanel( Panel *parent ) : PropertyDialog(paren
 	m_pLoadoutPanel->SetVisible( false );
 
 	m_pNotificationsPresentPanel = NULL;
+	m_pSyncLoadoutButton = NULL;
 	m_bPreventClosure = false;
 	m_iClosePanel = ECONUI_BASEUI;
 	m_iDefaultTeam = TF_TEAM_RED;
@@ -138,6 +139,9 @@ void CCharacterInfoPanel::ApplySchemeSettings( vgui::IScheme *pScheme )
 	SetCancelButtonVisible(false);
 
 	m_pNotificationsPresentPanel = FindChildByName( "NotificationsPresentPanel" );
+	// Once. Searching every frame walks whatever got parented under this
+	// panel, including the dashboard, and a parent cycle never returns.
+	m_pSyncLoadoutButton = FindChildByName( "ResetButton", true );
 }
 
 //-----------------------------------------------------------------------------
@@ -432,9 +436,8 @@ void CCharacterInfoPanel::OnKeyCodePressed(vgui::KeyCode code)
 //-----------------------------------------------------------------------------
 void CCharacterInfoPanel::OnThink()
 {
-	vgui::Panel *pSync = FindChildByName( "ResetButton", true );
-	if ( pSync )
-		pSync->SetVisible( GetInspectedVanillaLoadoutClass() != TF_CLASS_UNDEFINED );
+	if ( m_pSyncLoadoutButton )
+		m_pSyncLoadoutButton->SetVisible( GetInspectedVanillaLoadoutClass() != TF_CLASS_UNDEFINED );
 
 	if ( g_pClientMode && g_pClientMode->GetViewport() && g_pClientMode->GetViewportAnimationController() )
 	{

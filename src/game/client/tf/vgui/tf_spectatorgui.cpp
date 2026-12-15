@@ -348,7 +348,7 @@ void CTFSpectatorGUI::UpdateReinforcements( void )
 	C_TFPlayer *pPlayer = C_TFPlayer::GetLocalTFPlayer();
 	if ( !pPlayer || pPlayer->IsHLTV() ||
 		( pPlayer->GetTeamNumber() != TF_TEAM_RED && pPlayer->GetTeamNumber() != TF_TEAM_BLUE ) ||
-		( pPlayer->m_Shared.GetState() != TF_STATE_OBSERVER && pPlayer->m_Shared.GetState() != TF_STATE_DYING ) ||
+		( pPlayer->IsAlive() && pPlayer->m_Shared.GetState() != TF_STATE_OBSERVER && pPlayer->m_Shared.GetState() != TF_STATE_DYING ) ||
 		( pPlayer->GetObserverMode() == OBS_MODE_FREEZECAM ) )
 	{
 		m_pReinforcementsLabel->SetVisible( false );
@@ -385,7 +385,11 @@ void CTFSpectatorGUI::UpdateReinforcements( void )
 		{
 			flNextRespawn = g_TF_PR->GetNextRespawnTime( pPlayer->entindex() );
 		}
-		else if ( !bQuickSpawn )
+
+		// The per-player time stays 0 until the player resource has it. The team
+		// wave is already on the gamerules table, so use that instead of hiding
+		// the countdown.
+		if ( !flNextRespawn && !bQuickSpawn && TFGameRules() )
 		{
 			flNextRespawn = TFGameRules()->GetNextRespawnWave( pPlayer->GetTeamNumber(), pPlayer );
 		}

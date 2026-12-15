@@ -143,6 +143,10 @@ private:
 	ButtonCode_t	m_iClassMenuKey;
 	int				m_iCurrentClassIndex;
 	int				m_nClassPage;
+	// Class this menu just asked to join. The networked desired class is still
+	// the previous one until the server answers, so the page has to follow this.
+	int				m_iQueuedClass;
+	int				m_iClassBeforeQueue;
 	int				m_nSlotClass[CLASS_MENU_SLOT_COUNT];
 	float			m_flLastClassPageChange;
 	vgui::CKeyRepeatHandler	m_KeyRepeat;

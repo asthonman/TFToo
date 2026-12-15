@@ -59,6 +59,7 @@ public:
 
 CMMDashboardParentManager::CMMDashboardParentManager()
 	: m_bAttachedToGameUI( false )
+	, m_bUpdatingParent( false )
 {
 	ListenForGameEvent( "gameui_activated" );
 	ListenForGameEvent( "gameui_hidden" );
@@ -95,7 +96,15 @@ void CMMDashboardParentManager::FireGameEvent( IGameEvent *event )
 
 void CMMDashboardParentManager::UpdateParenting()
 {
+	// SetParent can layout the new parent, which can fire gameui_activated and
+	// call back in here. Doing it again parents the dashboard under a panel it
+	// already owns and the items menu never comes back.
+	if ( m_bUpdatingParent )
+		return;
+
+	m_bUpdatingParent = true;
 	m_bAttachedToGameUI ? AttachToGameUI() : AttachToTopMostPopup();
+	m_bUpdatingParent = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -128,6 +137,23 @@ void CMMDashboardParentManager::AttachToGameUI()
 		// Don't adopt the parent's proportionalness
 		pPanel->SetProportional( true );
 	}
+}
+
+// SetParent only refuses "already my parent". It will parent a panel onto its
+// own child, and the items menu then walks that loop forever.
+static bool PanelIsUnder( Panel *pAncestor, Panel *pMaybeChild )
+{
+	if ( !pAncestor || !pMaybeChild )
+		return false;
+
+	Panel *pWalk = pMaybeChild;
+	for ( int n = 0; pWalk && n < 64; ++n, pWalk = pWalk->GetParent() )
+	{
+		if ( pWalk == pAncestor )
+			return true;
+	}
+
+	return false;
 }
 
 void CMMDashboardParentManager::AttachToTopMostPopup()
@@ -165,6 +191,27 @@ void CMMDashboardParentManager::AttachToTopMostPopup()
 				Panel *pPopup = ipanel()->GetPanel( (VPANEL)top, GetControlsModuleName());
 				if ( pPopup && pPopup->GetParent() != g_pClientMode->GetViewport() )
 				{
+					// The items menu is a fullscreen GameUI popup. Parenting the
+					// dashboard (and its screen-sized dimmer) onto it puts that
+					// dimmer over the create-server dialog and the dialog never
+					// gets a click. Host/find then sit there forever.
+					bool bItemsMenu = false;
+					Panel *pWalk = pPopup;
+					for ( int n = 0; pWalk && n < 64; ++n, pWalk = pWalk->GetParent() )
+					{
+						const char *pszName = pWalk->GetName();
+						if ( pszName && FStrEq( pszName, "character_info" ) )
+						{
+							bItemsMenu = true;
+							break;
+						}
+					}
+					if ( bItemsMenu )
+					{
+						top = NULL;
+						continue;
+					}
+
 					int nPanelWide, nPanelTall;
 					pPopup->GetSize( nPanelWide, nPanelTall );
 
@@ -195,6 +242,11 @@ void CMMDashboardParentManager::AttachToTopMostPopup()
 			Panel *pPanel = m_vecPanels[ i ];
 
 			if ( pPanel->GetParent() == pPopup )
+				continue;
+
+			// pPopup is already inside this dashboard panel. SetParent would
+			// cycle, and FindChildByName on the items menu would never return.
+			if ( PanelIsUnder( pPanel, pPopup ) )
 				continue;
 
 			// No longer a popup

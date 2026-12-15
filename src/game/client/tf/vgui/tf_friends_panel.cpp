@@ -125,10 +125,15 @@ CSteamFriendPanel::CSteamFriendPanel( Panel *parent, const char *panelName )
 
 	m_pInteractButton = new CExButton( this, "InteractButton", (const char*)NULL );
 	m_pInteractButton->SetMouseClickEnabled( MOUSE_RIGHT, true );
+
+	m_bRequestedRichPresence = false;
 }
 
 void CSteamFriendPanel::SetSteamID( const CSteamID& steamID )
 {
+	if ( m_steamID != steamID )
+		m_bRequestedRichPresence = false;
+
 	m_steamID = steamID;
 	m_pAvatar->SetPlayer( steamID, k_EAvatarSize64x64 );
 	UpdateControls();
@@ -277,7 +282,14 @@ void CSteamFriendPanel::UpdateControls()
 			if ( gameInfo.m_gameID.AppID() == (uint32)engine->GetAppID() )
 			{
 				// Same Steam app as this mod. Do not call that "Playing TF2".
-				pSteamFriends->RequestFriendRichPresence( m_steamID );
+				// PerformLayout calls this. Requesting every time posts
+				// FriendRichPresenceUpdate immediately when Steam already has
+				// the data, which invalidates the layout and asks again.
+				if ( !m_bRequestedRichPresence )
+				{
+					pSteamFriends->RequestFriendRichPresence( m_steamID );
+					m_bRequestedRichPresence = true;
+				}
 				pwzStatus = g_pVGuiLocalize->Find( "#TFToo_Friends_Playing" );
 				if ( !pwzStatus )
 					pwzStatus = L"Playing TFToo";
@@ -286,6 +298,7 @@ void CSteamFriendPanel::UpdateControls()
 			}
 			else
 			{
+				m_bRequestedRichPresence = false;
 				pwzStatus = g_pVGuiLocalize->Find( "#TF_Friends_PlayingOther" );
 				m_pStatusLabel->SetFgColor( colorOnline );
 				m_pInteractButton->SetVisible( true );
@@ -293,6 +306,7 @@ void CSteamFriendPanel::UpdateControls()
 		}
 		else
 		{
+			m_bRequestedRichPresence = false;
 			EPersonaState eState = pSteamFriends->GetFriendPersonaState( m_steamID );
 
 			// Set label text
