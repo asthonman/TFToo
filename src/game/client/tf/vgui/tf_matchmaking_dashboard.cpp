@@ -28,7 +28,6 @@
 #include "tf_matchmaking_dashboard_side_panel.h"
 #include "tf_matchmaking_dashboard_explanations.h"
 #include "tf_matchmaking_dashboard_mvm_criteria.h"
-#include "tf_hostserver_dialog.h"
 
 using namespace vgui;
 using namespace GCSDK;
@@ -925,9 +924,8 @@ void CTFMatchmakingDashboard::OnPlayCommunity()
 void CTFMatchmakingDashboard::OnCreateServer()
 {
 	ClearAllStacks();
-	// GameUI rebuilds this dialog on every open: one button and one leaked
-	// KeyValues per mounted map. That scan is the hitch. Open ours instead.
-	OpenTFHostServerDialog();
+	// Just call the command directly
+	engine->ClientCmd_Unrestricted( "gamemenucommand OpenCreateMultiplayerGameDialog" );
 }
 
 void CTFMatchmakingDashboard::OnPlayEvent()
@@ -1467,7 +1465,3 @@ void CTFMatchmakingDashboard::UpdateJoinPartyLobbyPanel()
 		g_pClientMode->GetViewportAnimationController()->RunAnimationCommand( m_pJoinPartyLobbyPanel, "ypos", -YRES(50), 0.0f, tf_dashboard_slide_time.GetFloat(), vgui::AnimationController::INTERPOLATOR_GAIN, 0.8f, true, false );
 	}
 }
-
-// Compiled here so the generated client vcxproj does not need a VPC regen.
-// See the note at the top of tf_hostserver_dialog.cpp.
-#include "tf_hostserver_dialog.cpp"
