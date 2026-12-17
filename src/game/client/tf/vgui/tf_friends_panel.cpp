@@ -175,13 +175,23 @@ void CSteamFriendPanel::OnCommand( const char *command )
 				{
 					contextMenuBuilder.AddMenuItem( "#TFToo_Friends_JoinGame", new KeyValues( "Context_JoinGame" ), "server" );
 				}
+
+				// You can join someone if you're not in a party, or in a party of just you
+				if ( GTFPartyClient()->BCanRequestToJoinPlayer( m_steamID ) && GTFPartyClient()->GetNumPartyMembers() == 1 )
+				{
+					contextMenuBuilder.AddMenuItem( "#TF_Friends_JoinParty", new KeyValues( "Context_JoinParty" ), "party" );
+				}
 			}
 		}
 
 		EPersonaState eState = steamapicontext->SteamFriends()->GetFriendPersonaState( m_steamID );
 		if ( eState != k_EPersonaStateOffline )
 		{
-			// Valve's party invite talks to the matchmaking coordinator, which this mod does not use.
+			// You can always invite your online friends
+			if ( GTFPartyClient()->BCanInvitePlayer( m_steamID ) )
+			{
+				contextMenuBuilder.AddMenuItem( "#TF_Friends_InviteParty", new KeyValues( "Context_InviteParty" ), "party" );
+			}
 			contextMenuBuilder.AddMenuItem( "#TFToo_Friends_InviteGame", new KeyValues( "Context_InviteGame" ), "server" );
 			contextMenuBuilder.AddMenuItem( "#TF_Friends_SendMessage", new KeyValues( "Context_SendMessage" ), "chat" );
 		}
