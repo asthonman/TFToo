@@ -177,9 +177,12 @@ CTFProjectile_JarGas* CTFProjectile_JarGas::Create( const Vector &position, cons
 void CTFProjectile_JarGas::SetCustomPipebombModel()
 {
 	int iFestivized = 0;
-	CTFPlayer* pThrower = ToTFPlayer(GetThrower());
-	if (pThrower && pThrower->GetActiveWeapon()){ CALL_ATTRIB_HOOK_INT_ON_OTHER(pThrower->GetActiveWeapon(), iFestivized, is_festivized); }
-	SetModel((iFestivized) ? TF_WEAPON_JAR_GAS_JAR_MODEL_FESTIVIZED : TF_WEAPON_JAR_GAS_JAR_MODEL);
+	CTFPlayer *pThrower = ToTFPlayer( GetThrower() );
+	if ( pThrower && pThrower->GetActiveWeapon() )
+	{
+		CALL_ATTRIB_HOOK_INT_ON_OTHER( pThrower->GetActiveWeapon(), iFestivized, is_festivized );
+	}
+	SetModel( iFestivized ? TF_WEAPON_JAR_GAS_JAR_MODEL_FESTIVIZED : TF_WEAPON_JAR_GAS_JAR_MODEL );
 }
 
 //-----------------------------------------------------------------------------

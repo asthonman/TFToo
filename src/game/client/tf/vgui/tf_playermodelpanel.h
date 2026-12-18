@@ -28,10 +28,10 @@ public:
 
 	void	ApplySettings( KeyValues *inResourceData );
 
-	void	SetToPlayerClass( int iClass, bool bForceRefresh = false, const char *pszPlayerModelOverride = NULL, bool bOverrideUsesClassAnimations = false );
-	bool	HoldItemInSlot( int iSlot, bool bPreserveModelOverride = false );
+	void	SetToPlayerClass( int iClass, bool bForceRefresh = false, const char *pszPlayerModelOverride = NULL );
+	bool	HoldItemInSlot( int iSlot );
 	bool	HoldItem( int iItemNumber );
-	void	SwitchHeldItemTo( CEconItemView *pItem, bool bPreserveModelOverride = false );
+	void	SwitchHeldItemTo( CEconItemView *pItem );
 	void	EquipRequiredLoadoutSlot( int iRequiredLoadoutSlot );
 	CEconItemView	*GetHeldItem() { return m_pHeldItem; }
 
@@ -126,14 +126,14 @@ private:
 	void	InitPhonemeMappings( void );
 	void	SetupMappings( char const *pchFileRoot );
 
-	void	HoldFirstValidItem( bool bPreserveModelOverride = false );
+	void	HoldFirstValidItem( void );
 	void	SetWeaponlessIdleSequence( void );
 	void	BeginClassSelectSequence( void );
 	void	AdvanceClassSelectSequence( void );
 	void	PlayClassSelectSequence( int iSequence, bool bWaitForClock );
 	void	EquipAllWearables( CEconItemView *pHeldItem );
 	void	EquipItem( CEconItemView *pItem );
-	bool	UpdateHeldItem( int iDesiredSlot, bool bPreserveModelOverride = false );
+	bool	UpdateHeldItem( int iDesiredSlot );
 	void	UpdateWeaponBodygroups( bool bModifyDeployedOnlyBodygroups );
 	void	UpdateHiddenBodyGroups( CEconItemView* pItem );
 	CEconItemView *GetItemInSlot( int iSlot );
@@ -225,7 +225,8 @@ private:
 	bool					RenderStatTrack( CStudioHdr *pStudioHdr, matrix3x4_t *pWorldMatrix );
 	MDLData_t				m_StatTrackModel;
 	float					m_flStatTrackScale;
-	bool					RenderAttachedModels( CStudioHdr* pStudioHdr, matrix3x4_t* pWorldMatrix );
+
+	bool					RenderAttachedModels( CStudioHdr *pStudioHdr, matrix3x4_t *pWorldMatrix );
 	CUtlVector< MDLData_t > m_AttachedModels;
 };
 

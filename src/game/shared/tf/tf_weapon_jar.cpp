@@ -284,7 +284,7 @@ static int JarProjectileOverride( CEconItemView *pItem )
 void CTFProjectile_Jar::Precache()
 {
 	PrecacheModel( TF_WEAPON_PEEJAR_MODEL );
-	PrecacheModel( TF_WEAPON_PEEJAR_MODEL_FESTIVIZED);
+	PrecacheModel( TF_WEAPON_PEEJAR_MODEL_FESTIVIZED );
 	PrecacheModel( TF_WEAPON_FESTIVE_PEEJAR_MODEL );
 	PrecacheModel( "models/weapons/c_models/c_breadmonster/c_breadmonster.mdl" );
 	PrecacheModel( "models/weapons/c_models/c_breadmonster/c_breadmonster_festivizer_projectile.mdl" );
@@ -1049,7 +1049,7 @@ CTFProjectile_Jar *CTFJarMilk::CreateJarProjectile( const Vector &position, cons
 void CTFProjectile_JarMilk::Precache()
 {
 	PrecacheModel( TF_WEAPON_MILKJAR_MODEL );
-	PrecacheModel( TF_WEAPON_MILKJAR_MODEL_FESTIVIZED);
+	PrecacheModel( TF_WEAPON_MILKJAR_MODEL_FESTIVIZED );
 	PrecacheModel( "models/weapons/c_models/c_breadmonster/c_breadmonster_milk.mdl" );
 	PrecacheModel( "models/weapons/c_models/c_breadmonster/c_breadmonster_milk_festivizer_projectile.mdl" );
 
@@ -1243,9 +1243,12 @@ void CTFProjectile_Cleaver::Precache()
 void CTFProjectile_Cleaver::SetCustomPipebombModel()
 {
 	int iFestivized = 0;
-	CTFPlayer* pThrower = ToTFPlayer(GetThrower());
-	if (pThrower && pThrower->GetActiveWeapon()) { CALL_ATTRIB_HOOK_INT_ON_OTHER(pThrower->GetActiveWeapon(), iFestivized, is_festivized); }
-	SetModel((iFestivized) ? TF_WEAPON_CLEAVER_MODEL_FESTIVIZED : TF_WEAPON_CLEAVER_MODEL);
+	CTFPlayer *pThrower = ToTFPlayer( GetThrower() );
+	if ( pThrower && pThrower->GetActiveWeapon() )
+	{
+		CALL_ATTRIB_HOOK_INT_ON_OTHER( pThrower->GetActiveWeapon(), iFestivized, is_festivized );
+	}
+	SetModel( iFestivized ? TF_WEAPON_CLEAVER_MODEL_FESTIVIZED : TF_WEAPON_CLEAVER_MODEL );
 }
 
 CTFProjectile_Cleaver::CTFProjectile_Cleaver()

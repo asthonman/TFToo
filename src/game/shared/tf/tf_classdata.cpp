@@ -329,6 +329,9 @@ void CTFPlayerClassDataMgr::LevelInitPostEntity( void )
 //-----------------------------------------------------------------------------
 TFPlayerClassData_t *CTFPlayerClassDataMgr::Get( unsigned int iClass )
 {
+	Assert( iClass < TF_CLASS_COUNT_ALL );
+	// An out-of-range class still needs a real class file. Undefined is the
+	// random slot, and reading it here is what produced empty class names.
 	if ( iClass >= TF_CLASS_COUNT_ALL )
 		iClass = TF_CLASS_SCOUT;
 	return &m_aTFPlayerClassData[iClass];
