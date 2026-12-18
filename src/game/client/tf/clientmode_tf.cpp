@@ -2245,9 +2245,32 @@ void ClientModeTFNormal::UpdateSteamRichPresence() const
 	pSteamFriends->SetRichPresence( "state", pszState );
 	pSteamFriends->SetRichPresence( "matchgrouploc", pszMatchGroupLoc );
 
-	// 'status' is the plain string Steam shows. Do not use TF2's steam_display token.
-	pSteamFriends->SetRichPresence( "steam_display", nullptr );
-	pSteamFriends->SetRichPresence( "status", "Playing TFToo" );
+	//
+	// 'steam_display' embeds our state and matchgrouploc set above.
+	//
+	// Do not clear this. The engine calls AdvertiseGame() as soon as a listen
+	// server starts, and Steam uses that session to reach the item server.
+	// Forcing a status here was only there so friends didn't say "Playing TF2"
+	// while matchmaking was stubbed. The party client does that again now.
+	pSteamFriends->SetRichPresence( "steam_display", "#TF_RichPresence_Display" );
+
+	//
+	// 'status' field -- used by legacy steam client only right now
+	//
+	// If we're connecting or connected, the source engine called AdvertiseGame() which shows a this-server status we
+	// don't want to override -- except if we're in a match which cannot be ad-hoc joined.
+	wchar_t wzStatus[256] = { 0 };
+	if ( ( bInMatch || ( !bConnecting && !bConnected ) ) &&
+	     BuildRichPresenceStatus( wzStatus, pszState, pszMatchGroupLoc, pszPrettyMap ))
+	{
+			char szStatus[256] = { 0 };
+			V_UnicodeToUTF8( wzStatus, szStatus, sizeof( szStatus ) );
+			pSteamFriends->SetRichPresence( "status", szStatus );
+	}
+	else
+	{
+		pSteamFriends->SetRichPresence( "status", nullptr );
+	}
 }
 
 //----------------------------------------------------------------------------
