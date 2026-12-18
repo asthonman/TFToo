@@ -38,17 +38,14 @@ public:
 	const CSteamID& GetFriendSteamID() const { return m_steamID; }
 
 	MESSAGE_FUNC( DoInviteToParty, "Context_InviteParty" );
-	MESSAGE_FUNC( DoInviteToGame, "Context_InviteGame" );
 	MESSAGE_FUNC( DoJoinParty, "Context_JoinParty" );
 	MESSAGE_FUNC( DoJoinServer, "Context_JoinServer" );
-	MESSAGE_FUNC( DoJoinGame, "Context_JoinGame" );
 	MESSAGE_FUNC( DoSendMessage, "Context_SendMessage" );
 
 private:
 	void UpdateControls();
 
 	CSteamID m_steamID;
-	bool m_bRequestedRichPresence;
 	CAvatarImagePanel* m_pAvatar;
 	vgui::Label* m_pStatusLabel;
 	CExButton* m_pInteractButton;

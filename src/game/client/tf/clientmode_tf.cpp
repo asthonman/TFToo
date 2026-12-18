@@ -2107,9 +2107,6 @@ void ClientModeTFNormal::UpdateSteamRichPresence() const
 	if ( !pSteamFriends )
 		{ return; }
 
-	// Same Steam app as TF2. This key is how friends can tell the mod apart.
-	pSteamFriends->SetRichPresence( "tftoo", "1" );
-
 	bool bConnected = ( m_eConnectState == k_eConnectState_Connected );
 	bool bConnecting = ( m_eConnectState == k_eConnectState_Connecting );
 	// BConnectedToMatchServer includes the connecting state
@@ -2248,10 +2245,6 @@ void ClientModeTFNormal::UpdateSteamRichPresence() const
 	//
 	// 'steam_display' embeds our state and matchgrouploc set above.
 	//
-	// Do not clear this. The engine calls AdvertiseGame() as soon as a listen
-	// server starts, and Steam uses that session to reach the item server.
-	// Forcing a status here was only there so friends didn't say "Playing TF2"
-	// while matchmaking was stubbed. The party client does that again now.
 	pSteamFriends->SetRichPresence( "steam_display", "#TF_RichPresence_Display" );
 
 	//

@@ -1502,38 +1502,27 @@ void CTFGCServerSystem::PreClientUpdate( )
 	}
 
 	//
-	// Check for updating the caches that we're listening to.
-	// Only a managed match should subscribe the server's Steam ID. Doing it on
-	// a normal listen server drops the item-server session now that party and
-	// lobby objects are registered again.
+	// Check for updating the caches that we're listening to
 	//
-	if ( m_bMMServerMode || GetMatch() || GetLobby() )
+	CSteamID const *pSteamID = engine->GetGameServerSteamID();
+	if ( pSteamID && m_ourSteamID != *pSteamID )
 	{
-		CSteamID const *pSteamID = engine->GetGameServerSteamID();
-		if ( pSteamID && m_ourSteamID != *pSteamID )
+		Assert( pSteamID->BGameServerAccount() );
+
+		// If we were previously listening to somebody else, stop listening.  This
+		// means we were connected, then reconnected and got a different Steam ID,
+		// and is weird, but possible
+		if ( m_ourSteamID.IsValid() )
 		{
-			Assert( pSteamID->BGameServerAccount() );
-
-			// If we were previously listening to somebody else, stop listening.  This
-			// means we were connected, then reconnected and got a different Steam ID,
-			// and is weird, but possible
-			if ( m_ourSteamID.IsValid() )
-			{
-				MMLog( "CTFGCServerSystem - removing listener to old Steam ID %s\n", m_ourSteamID.Render() );
-				GCClientSystem()->GetGCClient()->RemoveSOCacheListener( m_ourSteamID, this );
-			}
-
-			// Remember our new Steam ID
-			m_ourSteamID = *pSteamID;
-
-			// And start listening
-			GCClientSystem()->GetGCClient()->AddSOCacheListener( m_ourSteamID, this );
+			MMLog( "CTFGCServerSystem - removing listener to old Steam ID %s\n", m_ourSteamID.Render() );
+			GCClientSystem()->GetGCClient()->RemoveSOCacheListener( m_ourSteamID, this );
 		}
-	}
-	else if ( m_ourSteamID.IsValid() )
-	{
-		GCClientSystem()->GetGCClient()->RemoveSOCacheListener( m_ourSteamID, this );
-		m_ourSteamID.Clear();
+
+		// Remember our new Steam ID
+		m_ourSteamID = *pSteamID;
+
+		// And start listening
+		GCClientSystem()->GetGCClient()->AddSOCacheListener( m_ourSteamID, this );
 	}
 
 	MatchPlayerAbandonThink();
@@ -2754,12 +2743,6 @@ ConVar dbg_spew_connected_players_level( "dbg_spew_connected_players_level", "0"
 // Inform the GC of any change in the connected players
 void CTFGCServerSystem::UpdateConnectedPlayersAndServerInfo( CMsgGameServerMatchmakingStatus_Event event, bool bForceSendMessages )
 {
-	// A listen server that is not in a managed match must not send matchmaking
-	// heartbeats. That message drops the item-server session. Equipment still
-	// runs from WebapiEquipmentThink in PreClientUpdate.
-	if ( !m_bMMServerMode && !GetMatch() && !GetLobby() )
-		return;
-
 	VPROF_BUDGET( "CTFGCServerSystem::UpdateConnectedPlayersAndServerInfo", VPROF_BUDGETGROUP_OTHER_NETWORKING );
 
 	// Don't bother sending if we aren't initialized yet
