@@ -52,6 +52,7 @@ BEGIN_PREDICTION_DATA( CTFWeaponBaseGrenade )
 	DEFINE_PRED_FIELD( m_bThrow, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bCookHeld, FIELD_BOOLEAN, 0 ),
 	DEFINE_PRED_FIELD( m_flPrimeStart, FIELD_FLOAT, 0 ),
+	DEFINE_PRED_FIELD( m_bThrown, FIELD_BOOLEAN, 0 ),
 #endif
 END_PREDICTION_DATA()
 
@@ -66,6 +67,7 @@ CTFWeaponBaseGrenade::CTFWeaponBaseGrenade()
 {
 	m_bCookHeld = false;
 	m_flPrimeStart = 0.0f;
+	m_bThrown = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -104,13 +106,15 @@ bool CTFWeaponBaseGrenade::Deploy( void )
 	if ( GetGrenadeAmmoCount() <= 0 )
 		return false;
 
-	if ( BaseClass::Deploy() )
-	{
-		Prime();
-		return true;
-	}
+	// Switching to the grenade only draws it. Attack or the grenade key pulls the pin.
+	m_bPrimed = false;
+	m_bThrow = false;
+	m_bCookHeld = false;
+	m_flThrowTime = 0.0f;
+	m_flPrimeStart = 0.0f;
+	m_bThrown = false;
 
-	return false;
+	return BaseClass::Deploy();
 }
 
 //-----------------------------------------------------------------------------
@@ -160,6 +164,7 @@ void CTFWeaponBaseGrenade::Throw()
 
 	m_bPrimed = false;
 	m_bThrow = false;
+	m_bThrown = true;
 	ConsumeGrenadeAmmo();
 
 #ifdef GAME_DLL
@@ -267,6 +272,16 @@ void CTFWeaponBaseGrenade::ItemPostFrame()
 	if ( !pPlayer )
 		return;
 
+	if ( !m_bPrimed && !m_bThrow )
+	{
+		// A fresh press pulls the pin. Holding fire from the previous weapon does not.
+		const int nThrowButtons = IN_ATTACK | IN_GRENADE1 | IN_GRENADE2;
+		if ( ( pPlayer->m_afButtonPressed & nThrowButtons ) && GetGrenadeAmmoCount() > 0 )
+		{
+			Prime();
+		}
+	}
+
 	if ( m_bPrimed )
 	{
 		// Is our timer up? If so, blow up immediately
@@ -277,15 +292,13 @@ void CTFWeaponBaseGrenade::ItemPostFrame()
 		}
 
 		// Hold attack or the grenade key to cook. Releasing throws.
-		// A tap of slot 5 never holds a button, so the pin pull becomes a quick throw.
 		const int nCookButtons = IN_ATTACK | IN_GRENADE1 | IN_GRENADE2;
 		const bool bHoldingCook = ( pPlayer->m_nButtons & nCookButtons ) != 0;
 		if ( bHoldingCook )
 			m_bCookHeld = true;
 
 		const bool bReleased = m_bCookHeld && !bHoldingCook;
-		const bool bQuickThrow = !m_bCookHeld && ( gpGlobals->curtime >= m_flPrimeStart + 0.4f );
-		if ( !m_bThrow && ( bReleased || bQuickThrow ) )
+		if ( !m_bThrow && bReleased )
 		{
 			// Start throwing
 			pPlayer->DoAnimationEvent( PLAYERANIMEVENT_ATTACK_GRENADE );
@@ -313,7 +326,7 @@ void CTFWeaponBaseGrenade::ItemPostFrame()
 		return;
 	}
 
-	if ( !m_bPrimed && !m_bThrow )
+	if ( m_bThrown && !m_bPrimed && !m_bThrow )
 	{
 		// Once we've finished being holstered, we'll be hidden. When that happens,
 		// tell our player that we're all done with the grenade throw.

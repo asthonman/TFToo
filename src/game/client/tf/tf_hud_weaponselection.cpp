@@ -106,6 +106,10 @@ protected:
 
 	void		 DrawSelection( C_BaseCombatWeapon *pSelectedWeapon );
 
+	C_BaseCombatWeapon *GetDisplayedWeapon( void );
+	void HideExtraPanels( void );
+	void PlaceWeaponPanel( CItemModelPanel *pPanel, C_BaseCombatWeapon *pWeapon, int x, int y, int wide, int tall, bool bSelected );
+
 	virtual bool IsWeaponSelectable()
 	{ 
 		if (IsInSelectionMode())
@@ -180,6 +184,10 @@ private:
 	CTFImagePanel *m_pActiveWeaponBG;
 
 	CItemModelPanel	*m_pModelPanels[MAX_WEAPON_SLOTS];
+	// Other weapons in the active slot, drawn to the left of that slot's box.
+	CItemModelPanel	*m_pExtraPanels[MAX_WEAPON_POSITIONS];
+	CItemModelPanel	*m_pHighlightedPanel;
+	CHandle< C_BaseCombatWeapon > m_hLayoutWeapon;
 
 
 	float m_flDemoStartTime;
@@ -227,12 +235,20 @@ CHudWeaponSelection::CHudWeaponSelection( const char *pElementName ) : CBaseHudW
 	m_flDemoModeChangeTime = 0;
 	m_iDemoModeSlot = -1;
 	m_iActiveSlot = -1;
+	m_pHighlightedPanel = NULL;
 
 	ListenForGameEvent( "localplayer_changeclass" );
 
 	for ( int i = 0; i < MAX_WEAPON_SLOTS; i++ )
 	{
 		m_pModelPanels[i] = new CItemModelPanel( this, VarArgs( "modelpanel%d", i ) );
+	}
+
+	for ( int i = 0; i < MAX_WEAPON_POSITIONS; i++ )
+	{
+		m_pExtraPanels[i] = new CItemModelPanel( this, VarArgs( "extrapanel%d", i ) );
+		m_pExtraPanels[i]->SetMouseInputEnabled( false );
+		m_pExtraPanels[i]->SetVisible( false );
 	}
 }
 
@@ -274,6 +290,13 @@ void CHudWeaponSelection::OnThink()
 		{
 			HideSelection();
 		}
+	}
+
+	C_BaseCombatWeapon *pDisplayed = GetDisplayedWeapon();
+	if ( pDisplayed != m_hLayoutWeapon.Get() )
+	{
+		m_hLayoutWeapon = pDisplayed;
+		InvalidateLayout();
 	}
 }
 
@@ -371,6 +394,7 @@ void CHudWeaponSelection::LevelInit()
 	{
 		m_pModelPanels[i]->SetVisible( false );
 	}
+	HideExtraPanels();
 	InvalidateLayout( false, true );
 }
 
@@ -391,6 +415,8 @@ void CHudWeaponSelection::LevelShutdown( void )
 			m_pModelPanels[i]->SetItem( NULL );
 		}
 	}
+
+	HideExtraPanels();
 }
 
 //-------------------------------------------------------------------------
@@ -503,6 +529,68 @@ void CHudWeaponSelection::ComputeSlotLayout( SlotLayout_t *rSlot, int nActiveSlo
 
 
 //-----------------------------------------------------------------------------
+// Purpose: The weapon the selection HUD should treat as current.
+//-----------------------------------------------------------------------------
+C_BaseCombatWeapon *CHudWeaponSelection::GetDisplayedWeapon( void )
+{
+	C_TFPlayer *pPlayer = C_TFPlayer::GetLocalTFPlayer();
+	if ( !pPlayer )
+		return NULL;
+
+	int fastswitch = hud_fastswitch.GetInt();
+	if ( ::input->IsSteamControllerActive() )
+	{
+		fastswitch = HUDTYPE_FASTSWITCH;
+	}
+
+	if ( fastswitch == HUDTYPE_FASTSWITCH )
+		return pPlayer->GetActiveWeapon();
+
+	return GetSelectedWeapon();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CHudWeaponSelection::HideExtraPanels( void )
+{
+	for ( int i = 0; i < MAX_WEAPON_POSITIONS; i++ )
+	{
+		if ( !m_pExtraPanels[i] )
+			continue;
+
+		m_pExtraPanels[i]->SetVisible( false );
+		m_pExtraPanels[i]->SetItem( NULL );
+	}
+
+	m_pHighlightedPanel = NULL;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CHudWeaponSelection::PlaceWeaponPanel( CItemModelPanel *pPanel, C_BaseCombatWeapon *pWeapon, int x, int y, int wide, int tall, bool bSelected )
+{
+	if ( !pPanel || !pWeapon )
+		return;
+
+	pPanel->SetItem( pWeapon->GetAttributeContainer()->GetItem() );
+	pPanel->SetSize( wide, tall );
+	pPanel->SetPos( x, y );
+	pPanel->SetVisible( true );
+	pPanel->SetMouseInputEnabled( false );
+
+	vgui::IScheme *pScheme = vgui::scheme()->GetIScheme( GetScheme() );
+	const char *pszBorder = "TFFatLineBorder";
+	if ( bSelected )
+	{
+		C_TFPlayer *pPlayer = C_TFPlayer::GetLocalTFPlayer();
+		pszBorder = ( pPlayer && pPlayer->GetTeamNumber() == TF_TEAM_BLUE ) ? "TFFatLineBorderBlueBG" : "TFFatLineBorderRedBG";
+	}
+	pPanel->SetBorder( pScheme->GetBorder( pszBorder ) );
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
 void CHudWeaponSelection::PerformLayout( void )
@@ -518,32 +606,27 @@ void CHudWeaponSelection::PerformLayout( void )
 		return;
 
 	// find and display our current selection
-	C_BaseCombatWeapon *pSelectedWeapon = NULL;
+	C_BaseCombatWeapon *pSelectedWeapon = GetDisplayedWeapon();
+	if ( !pSelectedWeapon )
+	{
+		HideExtraPanels();
+		return;
+	}
+
 	int fastswitch = hud_fastswitch.GetInt();
 	if ( ::input->IsSteamControllerActive() )
 	{
 		fastswitch = HUDTYPE_FASTSWITCH;
 	}
 
-	switch ( fastswitch )
-	{
-	case HUDTYPE_FASTSWITCH:
-		pSelectedWeapon = pPlayer->GetActiveWeapon();
-		break;
-	default:
-		pSelectedWeapon = GetSelectedWeapon();
-		break;
-	}
-	if ( !pSelectedWeapon )
-		return;
-
-
 	// calculate where to start drawing
 
-	int iActiveSlot = (pSelectedWeapon ? pSelectedWeapon->GetSlot() : -1);
+	int iActiveSlot = pSelectedWeapon->GetSlot();
 
 	SlotLayout_t rSlot[ MAX_WEAPON_SLOTS ];
 	ComputeSlotLayout( rSlot, iActiveSlot, fastswitch );
+
+	HideExtraPanels();
 
 	// iterate over all the weapon slots
 	for ( int i = 0; i < m_iMaxSlots; i++ )
@@ -552,32 +635,56 @@ void CHudWeaponSelection::PerformLayout( void )
 
 		if ( i == iActiveSlot )
 		{
+			C_BaseCombatWeapon *pInSlot[MAX_WEAPON_POSITIONS];
+			int nInSlot = 0;
 			for ( int slotpos = 0; slotpos < MAX_WEAPON_POSITIONS; slotpos++ )
 			{
-				C_BaseCombatWeapon *pWeapon = GetWeaponInSlot(i, slotpos);
-				if ( !pWeapon )
+				C_BaseCombatWeapon *pWeapon = GetWeaponInSlot( i, slotpos );
+				if ( !pWeapon || !pWeapon->VisibleInWeaponSelection() )
 					continue;
 
-				if ( !pWeapon->VisibleInWeaponSelection() )
-					continue;
-
-				m_pModelPanels[i]->SetItem( pWeapon->GetAttributeContainer()->GetItem() );
-
-				m_pModelPanels[i]->SetSize( rSlot[i].wide, rSlot[ i ].tall );
-
-				vgui::IScheme *pScheme = vgui::scheme()->GetIScheme( GetScheme() );
-				if ( pPlayer->GetTeamNumber() == TF_TEAM_BLUE )
-				{
-					m_pModelPanels[i]->SetBorder( pScheme->GetBorder("TFFatLineBorderBlueBG") );
-				}
-				else
-				{
-					m_pModelPanels[i]->SetBorder( pScheme->GetBorder("TFFatLineBorderRedBG") );
-				}
-
-				m_pModelPanels[i]->SetPos( rSlot[i].x, rSlot[ i ].y );
-				m_pModelPanels[i]->SetVisible( true );
+				pInSlot[nInSlot++] = pWeapon;
 			}
+
+			if ( nInSlot <= 0 )
+				continue;
+
+			// The carried weapon keeps this slot's box. The rest of the slot lines up to its left.
+			C_BaseCombatWeapon *pHome = pPlayer->GetActiveWeapon();
+			if ( !pHome || pHome->GetSlot() != i || !pHome->VisibleInWeaponSelection() )
+				pHome = pSelectedWeapon;
+
+			bool bHomeInList = false;
+			for ( int n = 0; n < nInSlot; n++ )
+			{
+				if ( pInSlot[n] == pHome )
+				{
+					bHomeInList = true;
+					break;
+				}
+			}
+			if ( !bHomeInList )
+				pHome = pInSlot[nInSlot - 1];
+
+			const int nExtras = nInSlot - 1;
+			int iExtra = 0;
+			for ( int n = 0; n < nInSlot; n++ )
+			{
+				if ( pInSlot[n] == pHome )
+					continue;
+
+				const bool bSelected = ( pInSlot[n] == pSelectedWeapon );
+				int x = (int)( rSlot[i].x - ( nExtras - iExtra ) * ( rSlot[i].wide + m_flBoxGap ) );
+				PlaceWeaponPanel( m_pExtraPanels[iExtra], pInSlot[n], x, (int)rSlot[i].y, (int)rSlot[i].wide, (int)rSlot[i].tall, bSelected );
+				if ( bSelected )
+					m_pHighlightedPanel = m_pExtraPanels[iExtra];
+				iExtra++;
+			}
+
+			const bool bHomeSelected = ( pHome == pSelectedWeapon );
+			PlaceWeaponPanel( m_pModelPanels[i], pHome, (int)rSlot[i].x, (int)rSlot[i].y, (int)rSlot[i].wide, (int)rSlot[i].tall, bHomeSelected );
+			if ( bHomeSelected || !m_pHighlightedPanel )
+				m_pHighlightedPanel = m_pModelPanels[i];
 		}
 		else
 		{
@@ -588,13 +695,7 @@ void CHudWeaponSelection::PerformLayout( void )
 				if ( !pWeapon )
 					continue;
 
-				m_pModelPanels[i]->SetItem( pWeapon->GetAttributeContainer()->GetItem() );
-				
-				m_pModelPanels[i]->SetSize( rSlot[i].wide, rSlot[ i ].tall );
-				vgui::IScheme *pScheme = vgui::scheme()->GetIScheme( GetScheme() );
-				m_pModelPanels[i]->SetBorder( pScheme->GetBorder("TFFatLineBorder") );
-				m_pModelPanels[i]->SetVisible( true );
-				m_pModelPanels[i]->SetPos( rSlot[i].x, rSlot[ i ].y );
+				PlaceWeaponPanel( m_pModelPanels[i], pWeapon, (int)rSlot[i].x, (int)rSlot[i].y, (int)rSlot[i].wide, (int)rSlot[i].tall, false );
 			}
 		}
 	}
@@ -736,41 +837,29 @@ void CHudWeaponSelection::DrawSelection( C_BaseCombatWeapon *pSelectedWeapon )
 
 		if ( i == iActiveSlot )
 		{
-			bool bFirstItem = true;
-			for ( int slotpos = 0; slotpos < MAX_WEAPON_POSITIONS; slotpos++ )
+			if ( IsPC() && nFastswitchMode != HUDTYPE_PLUS && m_pModelPanels[i]->IsVisible() )
 			{
-				C_BaseCombatWeapon *pWeapon = GetWeaponInSlot(i, slotpos);
-				if ( !pWeapon )
-					continue;
+				Color numberColor = m_NumberColor;
+				numberColor[3] *= m_flSelectionAlphaOverride / 255.0f;
+				surface()->DrawSetTextColor(numberColor);
+				surface()->DrawSetTextFont(m_hNumberFont);
+				wchar_t wch = '0' + i + 1;
+				surface()->DrawSetTextPos( xpos + wide - XRES(5) - m_flSelectionNumberXPos, ypos + YRES(5) + m_flSelectionNumberYPos );
+				surface()->DrawUnicodeChar(wch);
+			}
 
-				if ( !pWeapon->VisibleInWeaponSelection() )
-					continue;
+			if ( pSelectedWeapon && pSelectedWeapon->GetSlot() == i && !pSelectedWeapon->CanBeSelected() )
+			{
+				int msgX = xpos;
+				int msgY = ypos;
+				if ( m_pHighlightedPanel )
+					m_pHighlightedPanel->GetPos( msgX, msgY );
 
-				if ( !pWeapon->CanBeSelected() )
-				{
-					int msgX = xpos + ( m_flLargeBoxWide * 0.5 );
-					int msgY = ypos + (int)m_flErrorYPos;
-					Color ammoColor = Color( 255, 0, 0, 255 );
-					wchar_t *pText = g_pVGuiLocalize->Find( "#TF_OUT_OF_AMMO" );
-					DrawString( pText, msgX, msgY, ammoColor, true );
-				}
-
-				if ( pWeapon == pSelectedWeapon || ( m_iDemoModeSlot == i ) )
-				{
-					// draw the number
-					int shortcut = bFirstItem ? i + 1 : -1;
-					if ( IsPC() && shortcut >= 0 && nFastswitchMode != HUDTYPE_PLUS )
-					{
-						Color numberColor = m_NumberColor;
-						numberColor[3] *= m_flSelectionAlphaOverride / 255.0f;
-						surface()->DrawSetTextColor(numberColor);
-						surface()->DrawSetTextFont(m_hNumberFont);
-						wchar_t wch = '0' + shortcut;
-						surface()->DrawSetTextPos( xpos + wide - XRES(5) - m_flSelectionNumberXPos, ypos + YRES(5) + m_flSelectionNumberYPos );
-						surface()->DrawUnicodeChar(wch);
-					}
-				}
-				bFirstItem = false;
+				msgX += (int)( m_flLargeBoxWide * 0.5 );
+				msgY += (int)m_flErrorYPos;
+				Color ammoColor = Color( 255, 0, 0, 255 );
+				wchar_t *pText = g_pVGuiLocalize->Find( "#TF_OUT_OF_AMMO" );
+				DrawString( pText, msgX, msgY, ammoColor, true );
 			}
 		}
 		else
@@ -913,6 +1002,25 @@ void CHudWeaponSelection::ApplySchemeSettings(vgui::IScheme *pScheme)
 	{
 		m_pActiveWeaponBG->SetVisible( false );
 	}
+
+	for ( int i = 0; i < MAX_WEAPON_POSITIONS; i++ )
+	{
+		if ( !m_pExtraPanels[i] )
+			continue;
+
+		KeyValues *pKV = new KeyValues( "extrapanel" );
+		pKV->SetString( "bgcolor_override", "0 0 0 0" );
+		pKV->SetString( "PaintBackgroundType", "2" );
+		pKV->SetString( "paintborder", "1" );
+		pKV->SetString( "name_only", "1" );
+		pKV->SetString( "model_ypos", "5" );
+		pKV->SetString( "standard_text_color", "1" );
+		KeyValues *pItem = pKV->FindKey( "itemmodelpanel", true );
+		pItem->SetString( "use_item_rendertarget", "0" );
+		pItem->SetString( "allow_rot", "0" );
+		m_pExtraPanels[i]->ApplySettings( pKV );
+		pKV->deleteThis();
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -942,6 +1050,7 @@ void CHudWeaponSelection::HideSelection( void )
 			m_pModelPanels[i]->SetVisible( false );
 		}
 	}
+	HideExtraPanels();
 
 	m_flSelectionTime = 0;
 	CBaseHudWeaponSelection::HideSelection();
@@ -1221,6 +1330,7 @@ void CHudWeaponSelection::FireGameEvent( IGameEvent *event )
 				m_pModelPanels[i]->SetVisible( false );
 			}
 		}
+		HideExtraPanels();
 
 		int nUpdateType = event->GetInt( "updateType" );
 		bool bIsCreationUpdate = ( nUpdateType == DATA_UPDATE_CREATED );
@@ -1275,6 +1385,7 @@ void CHudWeaponSelection::FastWeaponSwitch( int iWeaponSlot )
 	{
 		// select the new weapon
 		::input->MakeWeaponSelection( pNextWeapon );
+		SetSelectedWeapon( pNextWeapon );
 	}
 	else if ( pNextWeapon != pActiveWeapon )
 	{

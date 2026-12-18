@@ -76,6 +76,7 @@ protected:
 	// Local to the predicted weapon. True once attack or the grenade key was held after the pin pull.
 	bool					m_bCookHeld;
 	float					m_flPrimeStart;
+	bool					m_bThrown;
 
 private:
 
