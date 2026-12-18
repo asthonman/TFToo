@@ -47,6 +47,7 @@ extern CBaseEntity *FindPickerEntity( CBasePlayer *pPlayer );
 extern bool			g_fGameOver;
 
 extern ConVar tf_allow_player_name_change;
+extern ConVar tf_kill_enable_custom_ragdolls;
 
 
 void FinishClientPutInServer( CTFPlayer *pPlayer )
@@ -264,4 +265,70 @@ void GameStartFrame( void )
 void InstallGameRules()
 {
 	CreateGameRulesObject( "CTFGameRules" );
+}
+
+//-----------------------------------------------------------------------------
+// Same targeting rules as kill and explode. A name only works with sv_cheats.
+//-----------------------------------------------------------------------------
+static void CustomRagdollKill( const CCommand &args, int iRagdollType )
+{
+	if ( args.ArgC() > 1 && sv_cheats && sv_cheats->GetBool() )
+	{
+		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+		{
+			CTFPlayer *pPlayer = ToTFPlayer( UTIL_PlayerByIndex( i ) );
+			if ( pPlayer && Q_strstr( pPlayer->GetPlayerName(), args[1] ) )
+			{
+				if ( tf_kill_enable_custom_ragdolls.GetBool() )
+					pPlayer->CommitSuicideWithCustomRagdoll( iRagdollType );
+				else
+					pPlayer->CommitSuicide();
+			}
+		}
+		return;
+	}
+
+	CTFPlayer *pPlayer = ToTFPlayer( UTIL_GetCommandClient() );
+	if ( !pPlayer )
+		return;
+
+	if ( tf_kill_enable_custom_ragdolls.GetBool() )
+		pPlayer->CommitSuicideWithCustomRagdoll( iRagdollType );
+	else
+		pPlayer->CommitSuicide();
+}
+
+CON_COMMAND( burn, "Kills the player and burns the ragdoll" )
+{
+	CustomRagdollKill( args, TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_BURN );
+}
+
+CON_COMMAND( freeze, "Kills the player and freezes the ragdoll" )
+{
+	CustomRagdollKill( args, TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_FREEZE );
+}
+
+CON_COMMAND( incinerate, "Kills the player and turns the ragdoll to ash" )
+{
+	CustomRagdollKill( args, TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_INCINERATE );
+}
+
+CON_COMMAND( disintegrate, "Kills the player and dissolves the ragdoll" )
+{
+	CustomRagdollKill( args, TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_DISINTEGRATE );
+}
+
+CON_COMMAND( atomize, "Kills the player and dissolves the ragdoll into gibs" )
+{
+	CustomRagdollKill( args, TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_ATOMIZE );
+}
+
+CON_COMMAND( mistify, "Kills the player and turns the ragdoll to mist" )
+{
+	CustomRagdollKill( args, TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_MISTIFY );
+}
+
+CON_COMMAND( vanish, "Kills the player and cloaks the ragdoll" )
+{
+	CustomRagdollKill( args, TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_VANISH );
 }

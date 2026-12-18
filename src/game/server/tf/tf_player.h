@@ -179,6 +179,7 @@ public:
 	virtual void		PlayerRunCommand( CUserCmd *ucmd, IMoveHelper *moveHelper );
 
 	virtual void		CommitSuicide( bool bExplode = false, bool bForce = false );
+	virtual void		CommitSuicideWithCustomRagdoll( int iCustomRagdoll = TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_NONE );
 
 	// Combats
 	virtual void		TraceAttack( const CTakeDamageInfo &info, const Vector &vecDir, trace_t *ptr, CDmgAccumulator *pAccumulator );

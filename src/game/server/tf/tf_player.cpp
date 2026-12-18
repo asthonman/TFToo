@@ -8577,11 +8577,6 @@ bool CTFPlayer::ClientCommand( const CCommand &args )
 		return true;
 	}
 #ifdef _DEBUG
-	else if ( FStrEq( pcmd, "burn" ) ) 
-	{
-		m_Shared.Burn( this, GetActiveTFWeapon() );
-		return true;
-	}
 	else if ( FStrEq( pcmd, "bleed" ) )
 	{
 		m_Shared.MakeBleed( this, GetActiveTFWeapon(), 10.0f );
@@ -11650,6 +11645,57 @@ void CTFPlayer::CommitSuicide( bool bExplode /* = false */, bool bForce /*= fals
 	m_iSuicideCustomKillFlags = TF_DMG_CUSTOM_SUICIDE;
 
 	BaseClass::CommitSuicide( bExplode, bForce );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Suicide, then stamp a custom ragdoll the way the killbind PR does.
+//-----------------------------------------------------------------------------
+void CTFPlayer::CommitSuicideWithCustomRagdoll( int iCustomRagdoll /*= TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_NONE*/ )
+{
+	if ( !IsAlive() )
+		return;
+
+	CommitSuicide();
+
+	// CommitSuicide bails out during bonus time, ghost mode, and the cooldown.
+	if ( IsAlive() )
+		return;
+
+	CTFRagdoll *pRagdoll = dynamic_cast<CTFRagdoll*>( m_hRagdoll.Get() );
+	if ( !pRagdoll )
+		return;
+
+	switch ( iCustomRagdoll )
+	{
+	case TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_BURN:
+		pRagdoll->m_bBurning = true;
+		pRagdoll->EmitSound( "Taunt.Pyro02Fire" );
+		break;
+	case TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_FREEZE:
+		pRagdoll->m_bIceRagdoll = true;
+		break;
+	case TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_INCINERATE:
+		pRagdoll->m_bBecomeAsh = true;
+		pRagdoll->EmitSound( "Taunt.Pyro02Fire" );
+		break;
+	case TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_DISINTEGRATE:
+		pRagdoll->m_iDamageCustom = TF_DMG_CUSTOM_PLASMA;
+		break;
+	case TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_ATOMIZE:
+		pRagdoll->m_iDamageCustom = TF_DMG_CUSTOM_PLASMA_CHARGED;
+		// Charged Cow Mangler doesn't play the dissolve sound on its own.
+		pRagdoll->EmitSound( "TFPlayer.Dissolve" );
+		break;
+	case TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_MISTIFY:
+		pRagdoll->m_bCritOnHardHit = true;
+		pRagdoll->m_bGib = true;
+		break;
+	case TF_KILLBIND_CUSTOM_RAGDOLL_TYPE_VANISH:
+		pRagdoll->m_bCloaked = true;
+		break;
+	default:
+		break;
+	}
 }
 
 //-----------------------------------------------------------------------------
